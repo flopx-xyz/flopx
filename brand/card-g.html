@@ -45,8 +45,8 @@ const K = {
     stats: [["Endpoints", "7"], ["Auth", "none"], ["CORS", "open"]] },
   gpu: { shot: "gpu", y: 0, url: "flopx.xyz/gpu?id=H100_SXM", h: "H100 SXM,<br>up close.", p: "Every GPU has its own page: history, providers, depth and what you can rent now.",
     stats: [["Index", "$2.68"], ["Range", "2.56–2.80"], ["Free", "7/66"]] },
-  changelog: { shot: "changelog", y: 0, url: "flopx.xyz/changelog", h: "Shipped,<br>in public.", p: "Five releases in two days. Each one logged with what changed and why.",
-    stats: [["Releases", "5"], ["Latest", "v0.5"], ["Code", "MIT"]] },
+  changelog: { shot: "changelog", y: 0, url: "flopx.xyz/changelog", h: "Shipped,<br>in public.", p: "Six releases in two days. Each one logged with what changed and why.",
+    stats: [["Releases", "6"], ["Latest", "v0.6"], ["Code", "MIT"]] },
 };
 const d = K[k] || K.markets;
 for (const key of ["h", "p", "url"]) if (q.get(key)) d[key] = q.get(key);

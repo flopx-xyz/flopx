@@ -4,6 +4,8 @@ import { GPUS, GPU_BY_ID, HEADLINE } from "./gpus.js";
 import { METHOD_VERSION } from "./indexer.js";
 import { XFLOP, tokenStats } from "./token.js";
 import { syncSwaps, swapCandles } from "./swaps.js";
+import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
+import { pushOracle, DEVIATION, HEARTBEAT } from "./oracle.js";
 
 const TOKEN_TF = { "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
 
@@ -112,6 +114,25 @@ export async function handle(request, env, fetchFn = fetch) {
         const data = await latestIndex(env.DB);
         return data ? json(data) : json({ error: "no data yet" }, 503, 0);
       }
+      if (p === "/v1/oracle") return json({ chain: "Robinhood Chain", chainId: 4663, address: env.ORACLE_ADDRESS || null, live: !!(env.ORACLE_ADDRESS && env.ORACLE_KEY), decimals: 6, deviation: DEVIATION, heartbeatSeconds: HEARTBEAT, source: "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" }, 200, 300);
+      if (p === "/v1/models") return json({ models: MODELS.map(({ id, label, params }) => ({ id, label, params })), quant: Object.keys(QUANT) }, 200, 3600);
+      if (p === "/v1/fit") {
+        // Either a known model (+quant, ctx, batch) or a raw memory need in GB.
+        const sp = url.searchParams, quant = sp.get("quant") ?? "fp16";
+        const ctx = Math.min(Math.max(+(sp.get("ctx") ?? 8192) || 8192, 256), 1_000_000), batch = Math.min(Math.max(+(sp.get("batch") ?? 1) || 1, 1), 256);
+        let need, model = null;
+        if (sp.get("gb")) need = { total: +sp.get("gb") };
+        else {
+          model = MODEL_BY_ID[sp.get("model") ?? ""];
+          if (!model) return json({ error: "model must be one of " + MODELS.map((m) => m.id).join(", ") + " (or pass gb=<memory in GB>)" }, 400);
+          if (!QUANT[quant]) return json({ error: "quant must be one of " + Object.keys(QUANT).join(", ") }, 400);
+          need = requiredGb(model, { quant, ctx, batch });
+        }
+        if (!(need.total > 0 && need.total < 10_000)) return json({ error: "gb must be between 0 and 10000" }, 400);
+        const data = await latestIndex(env.DB);
+        if (!data) return json({ error: "no data yet" }, 503, 0);
+        return json({ model: model?.id ?? null, quant: model ? quant : null, ctx: model ? ctx : null, batch: model ? batch : null, needGb: need, updatedAt: data.updatedAt, setups: fit(data.gpus, need.total) });
+      }
       const h = p.match(/^\/v1\/history\/([A-Z0-9_]+)$/);
       if (h) {
         const gpu = h[1], range = url.searchParams.get("range") ?? "7d";
@@ -163,6 +184,9 @@ export default {
         for (const pr of run.providers) if (!pr.ok) console.warn(`provider ${pr.id} failed: ${pr.error}`);
         await store(env.DB, run);
         console.log(`stored ${run.rows.length} GPUs at ${new Date(run.at).toISOString()}`);
+        // On-chain oracle (no-op until ORACLE_ADDRESS and ORACLE_KEY are set).
+        const tx = await pushOracle(env, run).catch((e) => console.warn(`oracle push failed: ${e.shortMessage || e.message}`));
+        if (tx) console.log(`oracle push ${tx}`);
       })(),
     );
     // $XFLOP swaps for the token chart; independent of the index run.

@@ -21,7 +21,7 @@ curl -s https://flopx.xyz/v1/index | jq '.gpus[] | {gpu, index, available, offer
 
 ```
 cron, every 5 min
-  ├─ adapters (Akash, Lium) ──▶ normalize GPU names ──▶ index v1 ──▶ D1 (points)
+  ├─ adapters (Akash, Lium, Nosana) ──▶ normalize GPU names ──▶ index v1 ──▶ D1 (points)
   └─ Robinhood Chain RPC ──▶ $XFLOP Uniswap v4 Swap events ──▶ D1 (token_swaps)
 
 Cloudflare Worker ──▶ /v1/* JSON API + static site (web/)
@@ -57,6 +57,7 @@ Only sources whose terms allow use in an index.
 | --- | --- | --- |
 | Akash Network | enabled | public Console API, prices from on-chain provider bids |
 | Lium | enabled | public nodes feed, built for aggregators and agents; we poll once per 5 minutes |
+| Nosana | enabled | public market list behind the open explorer; prices are on-chain market parameters on Solana |
 | Vast.ai, RunPod | disabled | adapters in `src/adapters/pending/`, enabled only with written permission |
 
 ## Repository

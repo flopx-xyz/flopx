@@ -20,6 +20,16 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.6.0</span><span class="date">2026-12-02</span></div>
+    <ul>
+      <li>Model fit: pick a model, precision, context and load, get the cheapest 1/2/4/8-GPU setup that can serve it at live prices, rentable setups first. Page <a class="acc" href="fit.html">Model fit</a>, API <code class="acc">GET /v1/fit</code> and <code class="acc">GET /v1/models</code>.</li>
+      <li>MCP server <code class="acc">flopx-mcp</code>: five tools (prices, one GPU, history, model fit, models) for Claude, Cursor and any MCP agent. No key, no dependencies. Source in <code class="acc">mcp/</code>.</li>
+      <li>Embeddable widget: <code class="acc">&lt;div data-flopx="H100_SXM"&gt;</code> plus one script tag shows the live index on any site.</li>
+      <li>New source: Nosana. Its market prices are on-chain parameters on Solana; host reward plus network fee, confidential-computing and ambiguous H100/A100 markets left out.</li>
+      <li>FLOPX Oracle contract for Robinhood Chain: prices with 6 decimals, pushed on a 1% move or hourly, stale rounds can never overwrite newer ones. Source, tests and status endpoint <code class="acc">GET /v1/oracle</code>; mainnet deploy next.</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.5.0</span><span class="date">2026-12-02</span></div>
     <ul>
       <li>Availability: every GPU now reports how many units are rentable right now next to how many are listed. New <code class="acc">available</code> field in <code class="acc">/v1/index</code>.</li>

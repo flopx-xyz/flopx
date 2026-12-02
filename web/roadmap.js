@@ -7,7 +7,7 @@
     { n: "01", name: "Index", when: "Shipped · Dec 2026", status: "done",
       lead: "A live, open price for every GPU-hour.",
       items: [
-        ["done", "Open-market collectors", "Akash and Lium, every 5 minutes, only sources whose terms allow it"],
+        ["done", "Open-market collectors", "Akash, Lium and Nosana, every 5 minutes, only sources whose terms allow it"],
         ["done", "Index method v1", "Median of provider medians, outliers, spot and MIG out", "docs.html#method"],
         ["done", "19-GPU catalog", "RTX 3090 to B300, one id per chip across providers"],
         ["done", "Public API", "Index, history and OHLC candles. No key, CORS open", "docs.html#api"],
@@ -19,16 +19,18 @@
     { n: "02", name: "On-chain", when: "Building now", status: "building",
       lead: "The same price, readable by any smart contract on Robinhood Chain.",
       items: [
-        ["building", "FLOPX Oracle", "Signed index rounds for H100, H200, B200 and RTX feeds on Robinhood Chain"],
+        ["building", "FLOPX Oracle", "Contract and pusher are open source and tested; mainnet deploy next", "docs.html#oracle"],
+        ["done", "MCP server", "Prices, history and model sizing inside Claude, Cursor and any MCP agent", "docs.html#agents"],
+        ["done", "Model fit", "Pick a model, get the cheapest GPU setup you can rent now", "fit.html"],
+        ["done", "Embeddable widget", "Live index on any site with two lines of HTML", "docs.html#widget"],
         ["next", "TypeScript SDK", "Typed client on npm: index, history, candles, availability"],
-        ["next", "MCP server", "GPU prices and availability inside Claude, Cursor and any MCP agent"],
         ["next", "Status page", "Public health of every collector and oracle round"],
         ["next", "$XFLOP holder access", "Wallet sign-in, higher API limits for holders"],
       ] },
     { n: "03", name: "Signals", when: "Next", status: "next",
       lead: "From a number to something that tells you when to act.",
       items: [
-        ["next", "Daily index bot", "Auto-posts the FLOPX daily GPU index to X and Telegram"],
+        ["building", "Daily index post", "Daily card and text from live data; auto-posting to X and Telegram next"],
         ["next", "Price & availability alerts", "Webhook and Telegram: \"H100 under $2\", \"B200 free capacity back\""],
         ["next", "More providers", "New sources added through data partnerships, with permission"],
         ["next", "Sub-indices", "Per region and per provider views of every GPU"],
@@ -82,7 +84,7 @@
   const daysLive = Math.max(1, Math.ceil((Date.now() - Date.UTC(2026, 11, 1)) / 86400000));
   FX.load().then(({ data: D }) => {
     const gpus = D ? D.gpus.length : "—", offers = D ? D.gpus.reduce((a, g) => a + g.offers, 0) : "—";
-    const stats = [["Items shipped", `${doneN} / ${all.length}`], ["GPUs indexed", gpus], ["GPUs tracked", offers.toLocaleString ? offers.toLocaleString("en-US") : offers], ["Releases", "5"], ["Days live", daysLive]];
+    const stats = [["Items shipped", `${doneN} / ${all.length}`], ["GPUs indexed", gpus], ["GPUs tracked", offers.toLocaleString ? offers.toLocaleString("en-US") : offers], ["Releases", "6"], ["Days live", daysLive]];
     $("rm-stats").innerHTML = stats.map(([k, v]) => `<div><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join("");
     document.querySelectorAll("#rm-stats .v").forEach((el) => FXA.countUp(el));
   });

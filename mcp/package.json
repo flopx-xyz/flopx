@@ -1,0 +1,13 @@
+{
+  "name": "flopx-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for the FLOPX GPU-hour price index: live GPU prices, availability and model-to-GPU sizing for AI agents.",
+  "type": "module",
+  "bin": { "flopx-mcp": "index.js" },
+  "files": ["index.js", "README.md"],
+  "engines": { "node": ">=18" },
+  "keywords": ["mcp", "gpu", "pricing", "h100", "ai-agents", "flopx"],
+  "homepage": "https://flopx.xyz",
+  "repository": { "type": "git", "url": "git+https://github.com/flopx-xyz/flopx.git", "directory": "mcp" },
+  "license": "MIT"
+}

@@ -6,13 +6,17 @@ import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
 import * as akash from "../src/adapters/akash.js";
 import * as lium from "../src/adapters/lium.js";
+import * as nosana from "../src/adapters/nosana.js";
 import { collect, ADAPTERS } from "../src/collect.js";
 import { handle, store, toCandles } from "../src/worker.js";
 import { decodeSwap } from "../src/swaps.js";
+import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
+import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import vastFx from "./fixtures/vast.js";
 import runpodFx from "./fixtures/runpod.js";
 import akashFx from "./fixtures/akash.js";
 import liumFx from "./fixtures/lium.js";
+import nosanaFx from "./fixtures/nosana.js";
 
 function eq(a, b, msg = "") {
   const A = JSON.stringify(a), B = JSON.stringify(b);
@@ -128,7 +132,7 @@ export const tests = [
   }],
 
   ["only permitted providers are enabled", () => {
-    eq(ADAPTERS.map((a) => a.id).sort(), ["akash", "lium"]);
+    eq(ADAPTERS.map((a) => a.id).sort(), ["akash", "lium", "nosana"]);
   }],
 
   ["collect isolates a failing provider", async () => {
@@ -222,6 +226,58 @@ export const tests = [
     const env = { DB: stubDb({ first: { ts: 5, method: 1, providers: "[]" }, all: [row] }) };
     const body = await (await handle(new Request("https://x.test/v1/index"), env)).json();
     eq(body.gpus[0].label, "H100 SXM"); eq(body.gpus[0].byProvider, { vast: 1.9 }); eq(body.headline, "H100_SXM");
+  }],
+
+  ["fit: memory sizing and cheapest setups", () => {
+    const r = requiredGb(MODEL_BY_ID["llama-3.1-70b"], { quant: "fp16", ctx: 8192 });
+    eq(r.weights, 141.2); ok(r.kv > 2 && r.kv < 3, "kv " + r.kv); ok(r.total > 155 && r.total < 160, "total " + r.total);
+    eq(requiredGb(MODEL_BY_ID["llama-3.1-70b"], { quant: "int4" }).weights, 35.3);
+    const rows = [
+      { gpu: "H100_SXM", label: "H100", vram: 80, index: 2.5, available: 8 },
+      { gpu: "A100_80", label: "A100", vram: 80, index: 1.2, available: 0 },
+      { gpu: "H200", label: "H200", vram: 141, index: 3.5, available: null },
+      { gpu: "RTX_4090", label: "4090", vram: 24, index: 0.4, available: 20 },
+    ];
+    const s = fit(rows, 157);
+    eq(s.map((x) => [x.gpu, x.count]), [["RTX_4090", 8], ["H200", 2], ["H100_SXM", 4], ["A100_80", 4]]);
+    eq(s[0].perHour, 3.2); eq(s[3].rentableNow, false); eq(s[1].rentableNow, null);
+    eq(fit(rows, 5000), []);
+  }],
+
+  ["API /v1/fit validates input", async () => {
+    const row = { gpu: "H100_SXM", ts: 5, idx: 2, min: 1.5, max: 3, providers: 1, offers: 4, available: 3, by_provider: "{}" };
+    const env = { DB: stubDb({ first: { ts: 5, method: 1, providers: "[]" }, all: [row] }) };
+    const get = (p) => handle(new Request("https://x.test" + p), env);
+    eq((await get("/v1/fit?model=nope")).status, 400);
+    eq((await get("/v1/fit?model=llama-3.1-8b&quant=fp3")).status, 400);
+    eq((await get("/v1/fit?gb=-1")).status, 400);
+    const b = await (await get("/v1/fit?model=llama-3.1-8b")).json();
+    eq(b.setups[0].gpu, "H100_SXM"); eq(b.setups[0].count, 1); eq(b.quant, "fp16");
+    eq((await (await get("/v1/models")).json()).models.length, 10);
+  }],
+
+  ["oracle: encoding and push policy", () => {
+    eq(gpuId("H100_SXM"), "0x483130305f53584d" + "0".repeat(48)); eq(gpuName(gpuId("RTX4090")), "RTX4090");
+    const t = 1_800_000_000_000;
+    const [a, b] = toPrices([{ gpu: "H100_SXM", index: 2.5612, min: 2.5, max: 2.8, providers: 2, available: 6 }, { gpu: "RTX4090", index: 0.39, providers: 1, available: null }], t);
+    eq([String(a.price.price), a.price.updatedAt, b.price.available, String(b.price.min)], ["2561200", 1_800_000_000, UNKNOWN, "390000"]);
+    const on = new Map([[a.id, { price: 2561200n, updatedAt: 1_800_000_000 - 300 }]]);
+    eq(toPush([a], on).length, 0, "small move, within heartbeat");
+    eq(toPush([b], on).length, 1, "new gpu");
+    eq(toPush([{ ...a, price: { ...a.price, price: 2600000n } }], on).length, 1, "1.5% move");
+    eq(toPush([{ ...a, price: { ...a.price, updatedAt: 1_800_000_000 - 300 + 3600 } }], on).length, 1, "heartbeat");
+    eq(toPush([{ ...a, price: { ...a.price, updatedAt: 1 } }], on).length, 0, "older than on-chain");
+  }],
+
+  ["nosana adapter: fee, bundles, skips", () => {
+    const o = nosana.parse(nosanaFx);
+    ok(o.every((x) => x.provider === "nosana" && x.gpu && x.price > 0), "shape");
+    eq(o.filter((x) => x.gpu === "H100_SXM" || x.gpu === "H100_PCIE").length, 0, "bare H100 skipped");
+    const g = (id) => o.filter((x) => x.gpu === id).map((x) => Math.round(x.price * 1e4) / 1e4).sort();
+    eq(g("RTX4090"), [0.385, 0.4, 0.4], "reward + 10% fee, TEE skipped, host-named market kept");
+    eq(g("RTX_PRO_6000"), [2.2], "6x bundle priced per GPU");
+    eq(g("RTX6000_ADA"), [0.7]);
+    eq(nosana.parse({}), []);
   }],
 ];
 

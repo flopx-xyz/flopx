@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model fit · FLOPX</title>
+<meta name="description" content="Pick a model, get the cheapest GPU setup that can serve it, priced at the live FLOPX index and filtered by what is rentable now.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<style>
+.fit-in{grid-template-columns:2fr 1fr 1fr 1fr}
+.fit-need{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:18px}
+.fit-need div{background:#0a0a0b;padding:14px 18px;font:500 11px var(--mono);letter-spacing:.06em;color:var(--muted)}
+.fit-need b{display:block;margin-top:6px;font:600 22px var(--mono);color:var(--text);letter-spacing:-.02em}
+.fit-bar{display:inline-block;width:80px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);vertical-align:middle;margin-right:8px;overflow:hidden}
+.fit-bar i{display:block;height:100%;background:#fff}
+.fit-st{font:500 11px var(--mono);letter-spacing:.04em}
+.fit-st.no{color:var(--muted)}
+.fit-api{margin-top:18px;font:13px var(--mono);color:var(--muted);word-break:break-all}
+.fit-api a{color:var(--text)}
+tr.off td{opacity:.45}
+@media (max-width:900px){.fit-in,.fit-need{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body data-page="Model fit">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx fit llama-3.1-70b</div>
+  <h1>Which GPU runs<br>your model?</h1>
+  <p class="lede">Pick a model. Get the cheapest setup that can serve it, priced at the live index and checked against what is rentable right now.</p>
+</div></section>
+
+<main class="wrap">
+  <section class="sec">
+    <div class="panel calc">
+      <div class="calc-in fit-in">
+        <label>Model<select id="f-model"></select></label>
+        <label>Precision<select id="f-quant"><option value="fp16">FP16 / BF16</option><option value="fp8">FP8</option><option value="int8">INT8</option><option value="int4">INT4</option></select></label>
+        <label>Context (tokens)<select id="f-ctx"><option>4096</option><option selected>8192</option><option>32768</option><option>131072</option></select></label>
+        <label>Concurrent requests<select id="f-batch"><option selected>1</option><option>4</option><option>16</option><option>64</option></select></label>
+      </div>
+      <div id="f-out"><p class="mu">Loading…</p></div>
+      <div class="fit-api">GET <a id="f-link" href="/v1/fit?model=llama-3.1-70b" target="_blank" rel="noopener"></a></div>
+    </div>
+    <p class="mu small" style="margin-top:16px">Estimate: weights at the chosen precision + fp16 KV cache for the context and requests + 10% overhead; a GPU's usable memory is taken as 92% of its VRAM. Setups are 1, 2, 4 or 8 identical GPUs. "Rentable now" means enough of that GPU are free on tracked marketplaces at the last update, not that they sit on one host. Also available to agents through <a class="acc" href="docs.html#agents">the API and the MCP server</a>.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id), { usd, esc } = FX;
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const q = new URLSearchParams(location.search);
+  let seq = 0;
+
+  async function run() {
+    const p = new URLSearchParams({ model: $("f-model").value, quant: $("f-quant").value, ctx: $("f-ctx").value, batch: $("f-batch").value });
+    const path = "/v1/fit?" + p;
+    $("f-link").textContent = "https://flopx.xyz" + path; $("f-link").href = BASE + path;
+    history.replaceState(null, "", "?" + p);
+    const my = ++seq;
+    let d;
+    try { const r = await fetch(BASE + path); d = await r.json(); if (!r.ok) throw new Error(d.error); }
+    catch (e) { if (my === seq) $("f-out").innerHTML = `<p class="mu">Could not load: ${esc(e.message || e)}</p>`; return; }
+    if (my !== seq) return;
+    const n = d.needGb, best = d.setups.find((s) => s.rentableNow !== false) || d.setups[0];
+    const need = `<div class="fit-need"><div>Needs<b>${n.total} GB</b></div><div>Weights<b>${n.weights} GB</b></div><div>KV cache<b>${n.kv} GB</b></div><div>Prices as of<b>${d.updatedAt.slice(11, 16)} UTC</b></div></div>`;
+    if (!best) { $("f-out").innerHTML = need + `<p class="mu">No tracked setup of up to 8 GPUs holds ${n.total} GB. Try a lower precision or shorter context.</p>`; return; }
+    const st = (s) => s.rentableNow === true ? `<span class="fit-st">● rentable now · ${s.available} free</span>` : s.rentableNow === false ? `<span class="fit-st no">○ only ${s.available} free</span>` : `<span class="fit-st no">availability n/a</span>`;
+    $("f-out").innerHTML = need + `<div class="calc-best"><div class="k">Cheapest setup you can rent now</div>
+      <div class="v"><a href="gpu.html?id=${best.gpu}">${best.count}× ${esc(best.label)}</a> <span class="acc">${usd(best.perHour)}/h</span></div>
+      <div class="mu small">${best.vram} GB total · about $${best.perMonth.toLocaleString("en-US")}/month at 24/7</div></div>
+      <table><thead><tr><th>Setup</th><th>Memory used</th><th>Per hour</th><th>Per month</th><th>Now</th></tr></thead><tbody>${d.setups.map((s) =>
+        `<tr${s.rentableNow === false ? ' class="off"' : ""}><td><b><a href="gpu.html?id=${s.gpu}">${s.count}× ${esc(s.label)}</a></b></td>
+        <td class="mono"><span class="fit-bar"><i style="width:${Math.min(100, (n.total / s.vram) * 100)}%"></i></span>${n.total}/${s.vram} GB</td>
+        <td class="mono">${usd(s.perHour)}</td><td class="mono mu">$${s.perMonth.toLocaleString("en-US")}</td><td>${st(s)}</td></tr>`).join("")}</tbody></table>`;
+  }
+
+  fetch(BASE + "/v1/models").then((r) => r.json()).then(({ models }) => {
+    $("f-model").innerHTML = models.map((m) => `<option value="${m.id}">${esc(m.label)}</option>`).join("");
+    $("f-model").value = models.some((m) => m.id === q.get("model")) ? q.get("model") : "llama-3.1-70b";
+    for (const k of ["quant", "ctx", "batch"]) if (q.get(k) && [...$("f-" + k).options].some((o) => o.value === q.get(k))) $("f-" + k).value = q.get(k);
+    for (const k of ["model", "quant", "ctx", "batch"]) $("f-" + k).addEventListener("change", run);
+    run();
+  }).catch(() => { $("f-out").innerHTML = `<p class="mu">Could not load the model list.</p>`; });
+})();
+</script>
+</body>
+</html>

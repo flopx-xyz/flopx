@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+// FLOPX MCP server: GPU-hour prices for AI agents. Zero dependencies, stdio transport (newline-delimited JSON-RPC).
+// Data: the public FLOPX API (https://flopx.xyz), no key needed. Set FLOPX_API to point elsewhere.
+import { createInterface } from "node:readline";
+
+const API = (process.env.FLOPX_API || "https://flopx.xyz").replace(/\/+$/, "");
+const VERSION = "0.1.0";
+
+async function api(path) {
+  const r = await fetch(API + path, { headers: { "user-agent": "flopx-mcp/" + VERSION } });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
+  return body;
+}
+
+const usd = (x) => (x == null ? "n/a" : "$" + Number(x).toFixed(2));
+const norm = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, "");
+/** Match "H100 SXM", "h100_sxm", "rtx 4090" ... against index rows. */
+export function findGpu(gpus, q) {
+  const k = norm(q);
+  return gpus.find((g) => norm(g.gpu) === k) || gpus.find((g) => norm(g.label) === k) || gpus.find((g) => norm(g.gpu).startsWith(k) || norm(g.label).startsWith(k));
+}
+
+const TOOLS = [
+  {
+    name: "gpu_prices",
+    description: "Current FLOPX index: fair USD price per GPU-hour for every tracked GPU (B300, B200, H200, H100, A100, L40S, RTX 4090 ...), with min/max across providers, 24h change and how many are rentable now.",
+    inputSchema: { type: "object", properties: {} },
+    async run() {
+      const d = await api("/v1/index");
+      const lines = d.gpus.map((g) => `${g.label.padEnd(14)} ${usd(g.index).padStart(7)}/h  range ${usd(g.min)}-${usd(g.max)}  24h ${g.change24h == null ? "n/a" : (g.change24h > 0 ? "+" : "") + g.change24h + "%"}  available ${g.available ?? "n/a"}  providers ${g.providers}`);
+      return { text: `FLOPX index, updated ${d.updatedAt}\n` + lines.join("\n"), data: d };
+    },
+  },
+  {
+    name: "gpu_price",
+    description: "Fair price per hour for one GPU, its range, per-provider prices and live availability. Example gpu: \"H100 SXM\", \"A100 80GB\", \"RTX 4090\".",
+    inputSchema: { type: "object", properties: { gpu: { type: "string", description: "GPU name or FLOPX id" } }, required: ["gpu"] },
+    async run({ gpu }) {
+      const d = await api("/v1/index");
+      const g = findGpu(d.gpus, gpu);
+      if (!g) return { text: `Unknown GPU "${gpu}". Tracked: ${d.gpus.map((x) => x.label).join(", ")}`, isError: true };
+      const by = Object.entries(g.byProvider || {}).map(([p, v]) => `${p} ${usd(v)}`).join(", ");
+      return { text: `${g.label} (${g.vram} GB): index ${usd(g.index)}/h, range ${usd(g.min)}-${usd(g.max)}, ${g.offers} offers from ${g.providers} provider(s) [${by}], ${g.available ?? "n/a"} rentable now. Updated ${d.updatedAt}.`, data: g };
+    },
+  },
+  {
+    name: "price_history",
+    description: "Index history for one GPU, as [unix_ms, usd_per_hour] points.",
+    inputSchema: { type: "object", properties: { gpu: { type: "string" }, range: { type: "string", enum: ["24h", "7d", "30d", "90d"], default: "7d" } }, required: ["gpu"] },
+    async run({ gpu, range = "7d" }) {
+      const idx = await api("/v1/index");
+      const g = findGpu(idx.gpus, gpu);
+      if (!g) return { text: `Unknown GPU "${gpu}".`, isError: true };
+      const d = await api(`/v1/history/${g.gpu}?range=${encodeURIComponent(range)}`);
+      const v = d.points.map((p) => p[1]);
+      const sum = v.length ? `first ${usd(v[0])}, last ${usd(v[v.length - 1])}, low ${usd(Math.min(...v))}, high ${usd(Math.max(...v))}, ${v.length} points` : "no points";
+      return { text: `${g.label} ${range}: ${sum}`, data: d };
+    },
+  },
+  {
+    name: "fit_model",
+    description: "Cheapest GPU setups (1, 2, 4 or 8 identical GPUs) that can serve a model, priced at the live index, rentable setups first. Give a known model id, or a raw memory need in GB.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        model: { type: "string", description: "e.g. llama-3.1-70b, qwen2.5-72b, deepseek-v3, mixtral-8x7b (list_models shows all)" },
+        quant: { type: "string", enum: ["fp16", "fp8", "int8", "int4"], default: "fp16" },
+        ctx: { type: "number", description: "context length in tokens", default: 8192 },
+        batch: { type: "number", description: "concurrent sequences", default: 1 },
+        gb: { type: "number", description: "raw memory need in GB, instead of model" },
+      },
+    },
+    async run({ model, quant, ctx, batch, gb }) {
+      const qs = new URLSearchParams();
+      if (gb) qs.set("gb", gb);
+      else { qs.set("model", model || ""); if (quant) qs.set("quant", quant); if (ctx) qs.set("ctx", ctx); if (batch) qs.set("batch", batch); }
+      const d = await api("/v1/fit?" + qs);
+      const head = d.model
+        ? `${d.model} ${d.quant}, ctx ${d.ctx}, batch ${d.batch}: needs ~${d.needGb.total} GB (weights ${d.needGb.weights} + KV cache ${d.needGb.kv} + 10% overhead)`
+        : `Need ${d.needGb.total} GB`;
+      const rows = d.setups.map((s) => `${s.count}x ${s.label} (${s.vram} GB)  ${usd(s.perHour)}/h  ~$${s.perMonth}/mo  ${s.rentableNow === true ? "rentable now" : s.rentableNow === false ? "not enough free now" : "availability unknown"}`);
+      return { text: head + "\n" + (rows.join("\n") || "No tracked setup of up to 8 GPUs fits."), data: d };
+    },
+  },
+  {
+    name: "list_models",
+    description: "Models that fit_model knows by id.",
+    inputSchema: { type: "object", properties: {} },
+    async run() {
+      const d = await api("/v1/models");
+      return { text: d.models.map((m) => `${m.id}  ${m.label}  ${m.params}B`).join("\n"), data: d };
+    },
+  },
+];
+
+const send = (m) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...m }) + "\n");
+const reply = (id, result) => send({ id, result });
+const fail = (id, code, message) => send({ id, error: { code, message } });
+
+async function onMessage({ id, method, params }) {
+  if (id === undefined) return; // notifications (initialized, cancelled) need no answer
+  switch (method) {
+    case "initialize":
+      return reply(id, {
+        protocolVersion: params?.protocolVersion || "2025-06-18",
+        capabilities: { tools: {} },
+        serverInfo: { name: "flopx", version: VERSION },
+        instructions: "FLOPX is an open GPU-hour price index. Use gpu_prices / gpu_price for fair rental prices and fit_model to size and price a deployment.",
+      });
+    case "ping":
+      return reply(id, {});
+    case "tools/list":
+      return reply(id, { tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) });
+    case "tools/call": {
+      const tool = TOOLS.find((t) => t.name === params?.name);
+      if (!tool) return fail(id, -32602, "unknown tool " + params?.name);
+      try {
+        const r = await tool.run(params.arguments || {});
+        return reply(id, { content: [{ type: "text", text: r.text }], isError: !!r.isError });
+      } catch (e) {
+        return reply(id, { content: [{ type: "text", text: "FLOPX API error: " + e.message }], isError: true });
+      }
+    }
+    default:
+      return fail(id, -32601, "method not found: " + method);
+  }
+}
+
+createInterface({ input: process.stdin }).on("line", (line) => {
+  if (!line.trim()) return;
+  let msg;
+  try { msg = JSON.parse(line); } catch { return fail(null, -32700, "parse error"); }
+  onMessage(msg).catch((e) => fail(msg.id ?? null, -32603, e.message));
+});

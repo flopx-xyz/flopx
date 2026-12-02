@@ -24,7 +24,7 @@
   <aside class="toc">
     <b>On this page</b>
     <a href="#quick">Quick start</a><a href="#api">API reference</a><a href="#objects">Objects</a><a href="#gpus">GPU ids</a>
-    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
+    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
   </aside>
   <div>
     <h2 id="quick">Quick start</h2>
@@ -39,6 +39,8 @@ const h100 = gpus.find((g) => g.gpu === "H100_SXM").index; // USD per GPU-hour</
       <tr><td><code>GET /v1/index</code></td><td>Latest index for every GPU, per-provider medians, 24h change, provider status</td><td>30 s</td></tr>
       <tr><td><code>GET /v1/history/{gpu}?range=</code></td><td><code>[timestamp_ms, price]</code> points. <code>range</code>: <code>24h</code> (raw, 5 min), <code>7d</code> (1 h buckets), <code>30d</code> (4 h), <code>90d</code> (12 h)</td><td>60 s</td></tr>
       <tr><td><code>GET /v1/candles/{gpu}?interval=</code></td><td>OHLC candles <code>[t, open, high, low, close, samples]</code>. <code>interval</code>: <code>5m</code> (last 24h), <code>1h</code> (7d), <code>4h</code> (30d), <code>1d</code> (180d)</td><td>60 s</td></tr>
+      <tr><td><code>GET /v1/fit?model=&amp;quant=&amp;ctx=&amp;batch=</code></td><td>Cheapest 1/2/4/8-GPU setups that can serve a model, at live prices, rentable first. <code>quant</code>: <code>fp16</code> <code>fp8</code> <code>int8</code> <code>int4</code>; or pass <code>gb=</code> for a raw memory need. Try it on <a class="acc" href="fit.html">Model fit</a></td><td>30 s</td></tr>
+      <tr><td><code>GET /v1/models</code></td><td>Model ids <code>/v1/fit</code> knows</td><td>1 h</td></tr>
       <tr><td><code>GET /v1/gpus</code></td><td>GPU catalog: id, label, VRAM, tier</td><td>1 h</td></tr>
       <tr><td><code>GET /health</code></td><td><code>{"ok": true}</code></td><td>none</td></tr>
     </tbody></table>
@@ -78,26 +80,50 @@ const h100 = gpus.find((g) => g.gpu === "H100_SXM").index; // USD per GPU-hour</
     </ul>
 
     <h2 id="sources">Data sources</h2>
-    <p>Only feeds whose terms allow use in an index. Currently: <span data-fx="providers">Akash Network, Lium</span>. Collected every 5 minutes.</p>
+    <p>Only feeds whose terms allow use in an index. Currently: <span data-fx="providers">Akash Network, Lium, Nosana</span>. Collected every 5 minutes.</p>
     <table><thead><tr><th>Source</th><th>Feed</th><th>Notes</th></tr></thead><tbody>
       <tr><td>Akash Network</td><td>Console API, GPU prices from on-chain provider bids</td><td>median per model, weighted by GPU count</td></tr>
       <tr><td>Lium</td><td>Public nodes feed, built for aggregators and agents</td><td>secure tier only, spot skipped</td></tr>
+      <tr><td>Nosana</td><td>Public market list (open explorer data; prices are on-chain parameters on Solana)</td><td>host reward + network fee; TEE/confidential and reserved markets skipped; bare "H100" / "A100 80GB" skipped (form factor not stated); no availability</td></tr>
     </tbody></table>
     <p>More providers are added only with their permission.</p>
 
     <h2 id="agents">For AI agents</h2>
-    <p>Point your agent at <a class="acc" href="llms.txt">/llms.txt</a>: a plain-text description of the API made for LLMs. A typed SDK and an MCP server are on the <a class="acc" href="roadmap.html">roadmap</a>.</p>
+    <p>Point your agent at <a class="acc" href="llms.txt">/llms.txt</a>: a plain-text description of the API made for LLMs.</p>
+    <h3>MCP server</h3>
+    <p><code>flopx-mcp</code> gives any MCP client (Claude, Cursor, your own agent) five tools: <code>gpu_prices</code>, <code>gpu_price</code>, <code>price_history</code>, <code>fit_model</code>, <code>list_models</code>. No key, no dependencies. Source: <a class="acc" href="https://github.com/flopx-xyz/flopx/tree/main/mcp" target="_blank" rel="noopener">github.com/flopx-xyz/flopx/mcp</a>.</p>
+<pre class="code">git clone https://github.com/flopx-xyz/flopx
+claude mcp add flopx -- node ./flopx/mcp/index.js
+
+# any client with a JSON config
+{ "mcpServers": { "flopx": { "command": "node", "args": ["/path/to/flopx/mcp/index.js"] } } }</pre>
 <pre class="code"># what an agent should do
 1. GET /v1/index
 2. filter gpus by vram >= need
 3. sort by index, cite byProvider and updatedAt in the answer</pre>
+
+    <h2 id="widget">Widget</h2>
+    <p>Show the live index on any page. Two lines, no key, no cookies; it refreshes every 5 minutes. <code>data-flopx</code> takes one GPU id, a comma list or <code>all</code>; <code>data-theme="light"</code> for light pages.</p>
+<pre class="code">&lt;div data-flopx="H100_SXM,H200,RTX4090"&gt;&lt;/div&gt;
+&lt;script src="https://flopx.xyz/widget.js" async&gt;&lt;/script&gt;</pre>
+    <div data-flopx="H100_SXM,H200,RTX4090" style="max-width:360px;margin:16px 0 8px"></div>
+    <script src="widget.js" async></script>
+
+    <h2 id="oracle">On-chain oracle</h2>
+    <p><code>FlopxOracle</code> keeps the index on Robinhood Chain (chain id 4663) so contracts can read a GPU-hour price directly. Prices have 6 decimals; GPU ids are the FLOPX ids as <code>bytes32</code>. The updater pushes when any price moves 1% or more, and at least once an hour. Contract address and status: <a class="acc" href="/v1/oracle">/v1/oracle</a>. Source: <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" target="_blank" rel="noopener">FlopxOracle.sol</a> (MIT).</p>
+<pre class="code">interface IFlopxOracle {
+  function getPrice(bytes32 gpu) external view returns (uint64 price, uint32 updatedAt);
+}
+
+(uint64 p, uint32 t) = IFlopxOracle(ORACLE).getPrice(bytes32("H100_SXM"));
+require(block.timestamp - t &lt; 2 hours, "stale");   // p = 2_560000 means $2.56 per GPU-hour</pre>
 
     <h2 id="limits">Limits &amp; caching</h2>
     <p>Responses are edge-cached (see the table above). Data changes every 5 minutes, so polling more often than once a minute gains nothing. Please be reasonable; abusive traffic may be rate-limited.</p>
 
     <h2 id="errors">Errors</h2>
     <table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
-      <tr><td><code>400</code></td><td>bad <code>range</code></td></tr><tr><td><code>404</code></td><td>unknown GPU id or route</td></tr>
+      <tr><td><code>400</code></td><td>bad <code>range</code>, <code>interval</code>, <code>model</code>, <code>quant</code> or <code>gb</code></td></tr><tr><td><code>404</code></td><td>unknown GPU id or route</td></tr>
       <tr><td><code>405</code></td><td>only GET is supported</td></tr><tr><td><code>503</code></td><td>no data collected yet</td></tr>
     </tbody></table>
   </div>

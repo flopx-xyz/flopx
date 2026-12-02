@@ -6,8 +6,11 @@
 
 - GET https://flopx.xyz/v1/index : latest index for every GPU. Fields per GPU: gpu (id), label, vram (GB), index (USD per GPU-hour), min, max, providers, offers (GPUs listed), available (GPUs rentable right now, or null), byProvider ({provider: median}), change24h (percent or null). Top level: updatedAt (ISO time), method, headline, providers (source status).
 - GET https://flopx.xyz/v1/history/{gpu}?range=24h|7d|30d|90d : points as [timestamp_ms, price].
+- GET https://flopx.xyz/v1/fit?model={id}&quant=fp16|fp8|int8|int4&ctx={tokens}&batch={n} (or ?gb={memory}) : memory needed (needGb: weights, kv, total) and setups: cheapest n x GPU (n = 1,2,4,8) that fit, with perHour, perMonth, available, rentableNow. Rentable setups come first.
+- GET https://flopx.xyz/v1/models : model ids for /v1/fit (llama-3.1-8b, llama-3.1-70b, llama-3.1-405b, qwen2.5-32b, qwen2.5-72b, mistral-7b, mixtral-8x7b, gemma-2-27b, deepseek-v3, flux.1-dev).
 - GET https://flopx.xyz/v1/gpus : catalog of GPU ids with label, vram, tier.
 - OpenAPI 3.1: https://flopx.xyz/openapi.json
+- MCP server (stdio, no key): https://github.com/flopx-xyz/flopx/tree/main/mcp
 
 ## GPU ids
 
@@ -16,7 +19,7 @@ B300, B200, H200, H200_NVL, H100_SXM, H100_PCIE, H100_NVL, A100_SXM, A100_PCIE, 
 ## How to answer GPU price questions
 
 1. Fetch /v1/index once; data updates every 5 minutes.
-2. Filter by vram when the user needs a minimum memory size.
+2. Filter by vram when the user needs a minimum memory size. For "what GPU do I need to run model X", call /v1/fit.
 3. Sort by index for "cheapest". Quote the index, the providers it came from (byProvider) and updatedAt.
 4. Prices are on-demand marketplace prices, not quotes; actual rental prices can differ.
 
@@ -26,7 +29,7 @@ USD per single GPU per hour, on-demand only (spot and MIG slices excluded). Per 
 
 ## Sources
 
-Akash Network (console API, on-chain provider bids) and Lium (public nodes feed). Only sources whose terms allow index use.
+Akash Network (console API, on-chain provider bids), Lium (public nodes feed) and Nosana (public market list, on-chain prices on Solana). Only sources whose terms allow index use.
 
 ## Official accounts
 

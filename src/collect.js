@@ -1,11 +1,12 @@
 // Runs every provider adapter, isolates failures, and computes the index.
 import * as akash from "./adapters/akash.js";
 import * as lium from "./adapters/lium.js";
+import * as nosana from "./adapters/nosana.js";
 import { computeIndex } from "./indexer.js";
 
 // Only sources whose terms allow use in an index. Vast.ai and RunPod live in
 // adapters/pending/ until they grant written permission (see its README).
-export const ADAPTERS = [akash, lium];
+export const ADAPTERS = [akash, lium, nosana];
 
 /**
  * @param {typeof fetch} fetchFn

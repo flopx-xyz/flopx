@@ -1,0 +1,77 @@
+// Push the index on-chain to FlopxOracle on Robinhood Chain (contracts/FlopxOracle.sol).
+// Off unless both secrets are set: ORACLE_ADDRESS (the deployed contract) and ORACLE_KEY (the updater's private key).
+// Pushes when a price moves by DEVIATION or more, a new GPU appears, or HEARTBEAT has passed since the last push.
+import { createPublicClient, createWalletClient, http, defineChain, parseAbi, stringToHex, hexToString } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { RPC } from "./swaps.js";
+
+export const DEVIATION = 0.01; // 1%
+export const HEARTBEAT = 3600; // seconds
+export const UNKNOWN = 0xffffffff; // `available` when a source does not report it
+
+export const robinhood = defineChain({
+  id: 4663, name: "Robinhood Chain", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+  rpcUrls: { default: { http: [RPC] } },
+});
+
+export const ORACLE_ABI = parseAbi([
+  "struct Price { uint64 price; uint64 min; uint64 max; uint32 updatedAt; uint16 providers; uint32 available; }",
+  "function push(bytes32[] ids, Price[] prices)",
+  "function getPrice(bytes32 gpu) view returns (uint64 price, uint32 updatedAt)",
+  "function getRecord(bytes32 gpu) view returns (Price)",
+  "function getAll() view returns (bytes32[] ids, Price[] prices)",
+  "function updater() view returns (address)",
+  "function owner() view returns (address)",
+  "function setUpdater(address updater)",
+  "event PriceUpdated(bytes32 indexed gpu, uint64 price, uint32 updatedAt)",
+]);
+
+/** "H100_SXM" -> left-aligned bytes32, same as Solidity bytes32("H100_SXM"). */
+export const gpuId = (id) => stringToHex(id, { size: 32 });
+export const gpuName = (b) => hexToString(b, { size: 32 }).replace(/\0+$/, "");
+const e6 = (x) => BigInt(Math.round(x * 1e6));
+
+/** Index rows of one run -> contract Price structs. */
+export function toPrices(rows, atMs) {
+  const updatedAt = Math.floor(atMs / 1000);
+  return rows.filter((r) => r.index > 0).map((r) => ({
+    gpu: r.gpu,
+    id: gpuId(r.gpu),
+    price: { price: e6(r.index), min: e6(r.min ?? r.index), max: e6(r.max ?? r.index), updatedAt, providers: Math.min(r.providers ?? 0, 65535), available: r.available == null ? UNKNOWN : Math.min(r.available, UNKNOWN - 1) },
+  }));
+}
+
+/**
+ * Which entries to push, given what is on-chain now.
+ * @param {{id:string, price:{price:bigint, updatedAt:number}}[]} next
+ * @param {Map<string, {price:bigint, updatedAt:number}>} onchain  keyed by bytes32 id
+ */
+export function toPush(next, onchain) {
+  return next.filter(({ id, price: p }) => {
+    const cur = onchain.get(id);
+    if (!cur) return true;
+    if (p.updatedAt <= cur.updatedAt) return false;
+    if (p.updatedAt - cur.updatedAt >= HEARTBEAT) return true;
+    return Math.abs(Number(p.price - cur.price)) / Number(cur.price) >= DEVIATION;
+  });
+}
+
+/**
+ * Push a run if anything changed enough. Returns the tx hash, or null when there was nothing to do or the oracle is off.
+ * @param {{ORACLE_ADDRESS?: string, ORACLE_KEY?: string}} env
+ * @param {{at:number, rows:any[]}} run
+ */
+export async function pushOracle(env, run) {
+  if (!env.ORACLE_ADDRESS || !env.ORACLE_KEY) return null;
+  const address = /** @type {`0x${string}`} */ (env.ORACLE_ADDRESS);
+  const pub = createPublicClient({ chain: robinhood, transport: http(RPC, { retryCount: 3 }) });
+  const [ids, prices] = await pub.readContract({ address, abi: ORACLE_ABI, functionName: "getAll" });
+  const onchain = new Map(ids.map((id, i) => [id, prices[i]]));
+  const due = toPush(toPrices(run.rows, run.at), onchain);
+  if (!due.length) return null;
+  // Heartbeat or a big move: refresh every GPU at once, so the whole board shares one timestamp.
+  const all = toPrices(run.rows, run.at).filter((x) => (onchain.get(x.id)?.updatedAt ?? 0) < x.price.updatedAt);
+  const key = env.ORACLE_KEY.startsWith("0x") ? env.ORACLE_KEY : "0x" + env.ORACLE_KEY;
+  const wallet = createWalletClient({ account: privateKeyToAccount(/** @type {`0x${string}`} */ (key)), chain: robinhood, transport: http(RPC, { retryCount: 3 }) });
+  return wallet.writeContract({ address, abi: ORACLE_ABI, functionName: "push", args: [all.map((x) => x.id), all.map((x) => x.price)] });
+}

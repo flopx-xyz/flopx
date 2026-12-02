@@ -12,10 +12,14 @@
     "test": "node --test test/node.test.js"
   },
   "devDependencies": {
+    "solc": "^0.8.28",
     "wrangler": "^4.50.0"
   },
   "allowScripts": {
     "workerd@1.20261129.1": true,
     "esbuild@0.28.2": true
+  },
+  "dependencies": {
+    "viem": "^2.58.8"
   }
 }

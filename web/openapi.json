@@ -5,15 +5,37 @@
     "version": "1.0.0",
     "description": "Read-only API for the FLOPX GPU-hour price index. No authentication. CORS open. Data updates every 5 minutes."
   },
-  "servers": [{ "url": "https://flopx.xyz" }],
+  "servers": [
+    {
+      "url": "https://flopx.xyz"
+    }
+  ],
   "paths": {
     "/v1/index": {
       "get": {
         "summary": "Latest index for every GPU",
         "operationId": "getIndex",
         "responses": {
-          "200": { "description": "Latest index", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Index" } } } },
-          "503": { "description": "No data collected yet", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+          "200": {
+            "description": "Latest index",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Index"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No data collected yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -22,13 +44,62 @@
         "summary": "Price history for one GPU",
         "operationId": "getHistory",
         "parameters": [
-          { "name": "gpu", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/GpuId" } },
-          { "name": "range", "in": "query", "required": false, "schema": { "type": "string", "enum": ["24h", "7d", "30d", "90d"], "default": "7d" }, "description": "24h: raw 5-minute points; 7d: 1-hour buckets; 30d: 4-hour buckets; 90d: 12-hour buckets" }
+          {
+            "name": "gpu",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/GpuId"
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "90d"
+              ],
+              "default": "7d"
+            },
+            "description": "24h: raw 5-minute points; 7d: 1-hour buckets; 30d: 4-hour buckets; 90d: 12-hour buckets"
+          }
         ],
         "responses": {
-          "200": { "description": "History points", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/History" } } } },
-          "400": { "description": "Invalid range", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-          "404": { "description": "Unknown GPU id", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+          "200": {
+            "description": "History points",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown GPU id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -36,48 +107,462 @@
       "get": {
         "summary": "GPU catalog",
         "operationId": "getGpus",
-        "responses": { "200": { "description": "Catalog", "content": { "application/json": { "schema": { "type": "object", "properties": { "headline": { "$ref": "#/components/schemas/GpuId" }, "gpus": { "type": "array", "items": { "$ref": "#/components/schemas/CatalogGpu" } } } } } } } }
+        "responses": {
+          "200": {
+            "description": "Catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "headline": {
+                      "$ref": "#/components/schemas/GpuId"
+                    },
+                    "gpus": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CatalogGpu"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/health": {
-      "get": { "summary": "Liveness", "operationId": "health", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" } } } } } } } }
+      "get": {
+        "summary": "Liveness",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/fit": {
+      "get": {
+        "summary": "Cheapest GPU setups that can serve a model",
+        "operationId": "fitModel",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Model id from /v1/models. Required unless gb is given."
+          },
+          {
+            "name": "quant",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fp16",
+                "fp8",
+                "int8",
+                "int4"
+              ],
+              "default": "fp16"
+            }
+          },
+          {
+            "name": "ctx",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 8192,
+              "minimum": 256
+            }
+          },
+          {
+            "name": "batch",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1,
+              "maximum": 256
+            }
+          },
+          {
+            "name": "gb",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            },
+            "description": "Raw memory need in GB, instead of model"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Memory estimate and setups",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "quant": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ctx": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "batch": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "needGb": {
+                      "type": "object",
+                      "properties": {
+                        "weights": {
+                          "type": "number"
+                        },
+                        "kv": {
+                          "type": "number"
+                        },
+                        "total": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "setups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "gpu": {
+                            "$ref": "#/components/schemas/GpuId"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer"
+                          },
+                          "vram": {
+                            "type": "number"
+                          },
+                          "perHour": {
+                            "type": "number"
+                          },
+                          "perMonth": {
+                            "type": "number"
+                          },
+                          "available": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "rentableNow": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad model, quant or gb",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No data yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/models": {
+      "get": {
+        "summary": "Models known to /v1/fit",
+        "operationId": "getModels",
+        "responses": {
+          "200": {
+            "description": "Models",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "number",
+                            "description": "billions"
+                          }
+                        }
+                      }
+                    },
+                    "quant": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
-      "GpuId": { "type": "string", "enum": ["B300", "B200", "H200", "H200_NVL", "H100_SXM", "H100_PCIE", "H100_NVL", "A100_SXM", "A100_PCIE", "A100_40G", "MI300X", "L40S", "L40", "A40", "RTX_PRO_6000", "RTX6000_ADA", "RTX5090", "RTX4090", "RTX3090"] },
-      "CatalogGpu": { "type": "object", "properties": { "id": { "$ref": "#/components/schemas/GpuId" }, "label": { "type": "string" }, "vram": { "type": "integer", "description": "GB" }, "tier": { "type": "string", "enum": ["datacenter", "workstation", "consumer"] } } },
-      "Provider": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "ok": { "type": "boolean" }, "observations": { "type": "integer" }, "error": { "type": "string" } } },
+      "GpuId": {
+        "type": "string",
+        "enum": [
+          "B300",
+          "B200",
+          "H200",
+          "H200_NVL",
+          "H100_SXM",
+          "H100_PCIE",
+          "H100_NVL",
+          "A100_SXM",
+          "A100_PCIE",
+          "A100_40G",
+          "MI300X",
+          "L40S",
+          "L40",
+          "A40",
+          "RTX_PRO_6000",
+          "RTX6000_ADA",
+          "RTX5090",
+          "RTX4090",
+          "RTX3090"
+        ]
+      },
+      "CatalogGpu": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/GpuId"
+          },
+          "label": {
+            "type": "string"
+          },
+          "vram": {
+            "type": "integer",
+            "description": "GB"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "datacenter",
+              "workstation",
+              "consumer"
+            ]
+          }
+        }
+      },
+      "Provider": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "observations": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
       "IndexGpu": {
         "type": "object",
-        "required": ["gpu", "index", "providers", "offers", "byProvider"],
+        "required": [
+          "gpu",
+          "index",
+          "providers",
+          "offers",
+          "byProvider"
+        ],
         "properties": {
-          "gpu": { "$ref": "#/components/schemas/GpuId" },
-          "label": { "type": "string" },
-          "vram": { "type": "integer" },
-          "tier": { "type": "string" },
-          "index": { "type": "number", "description": "USD per GPU-hour" },
-          "min": { "type": "number" },
-          "max": { "type": "number" },
-          "providers": { "type": "integer" },
-          "offers": { "type": "integer", "description": "GPUs listed" },
-          "available": { "type": ["integer", "null"], "description": "GPUs rentable right now; null when no source reports availability" },
-          "byProvider": { "type": "object", "additionalProperties": { "type": "number" } },
-          "change24h": { "type": ["number", "null"], "description": "Percent change vs about 24h ago" }
+          "gpu": {
+            "$ref": "#/components/schemas/GpuId"
+          },
+          "label": {
+            "type": "string"
+          },
+          "vram": {
+            "type": "integer"
+          },
+          "tier": {
+            "type": "string"
+          },
+          "index": {
+            "type": "number",
+            "description": "USD per GPU-hour"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "providers": {
+            "type": "integer"
+          },
+          "offers": {
+            "type": "integer",
+            "description": "GPUs listed"
+          },
+          "available": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "GPUs rentable right now; null when no source reports availability"
+          },
+          "byProvider": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "change24h": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Percent change vs about 24h ago"
+          }
         }
       },
       "Index": {
         "type": "object",
         "properties": {
-          "updatedAt": { "type": "string", "format": "date-time" },
-          "method": { "type": "integer" },
-          "headline": { "$ref": "#/components/schemas/GpuId" },
-          "providers": { "type": "array", "items": { "$ref": "#/components/schemas/Provider" } },
-          "gpus": { "type": "array", "items": { "$ref": "#/components/schemas/IndexGpu" } }
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "method": {
+            "type": "integer"
+          },
+          "headline": {
+            "$ref": "#/components/schemas/GpuId"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Provider"
+            }
+          },
+          "gpus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexGpu"
+            }
+          }
         }
       },
-      "History": { "type": "object", "properties": { "gpu": { "$ref": "#/components/schemas/GpuId" }, "range": { "type": "string" }, "points": { "type": "array", "items": { "type": "array", "prefixItems": [{ "type": "integer", "description": "unix ms" }, { "type": "number", "description": "USD per GPU-hour" }] } } } },
-      "Error": { "type": "object", "properties": { "error": { "type": "string" } } }
+      "History": {
+        "type": "object",
+        "properties": {
+          "gpu": {
+            "$ref": "#/components/schemas/GpuId"
+          },
+          "range": {
+            "type": "string"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "description": "unix ms"
+                },
+                {
+                  "type": "number",
+                  "description": "USD per GPU-hour"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }
