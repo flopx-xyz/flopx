@@ -66,7 +66,8 @@
     const target = parseFloat(num.replace(/,/g, "")), dec = (num.split(".")[1] || "").length, comma = num.includes(",");
     const final = el.textContent;
     const run = (el._countRun = (el._countRun || 0) + 1); // a newer call cancels this one
-    setTimeout(() => { if (el._countRun === run) el.textContent = final; }, dur + 80); // always land on the exact value
+    // Always land on the exact value, and stop late frames (background tab, slow device) from overwriting it.
+    setTimeout(() => { if (el._countRun === run) { el._countRun++; el.textContent = final; } }, dur + 80);
     let t0 = null;
     const tick = (now) => {
       if (el._countRun !== run) return;
