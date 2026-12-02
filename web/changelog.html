@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changelog · FLOPX</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+</head>
+<body data-page="Changelog">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; cat CHANGELOG</div>
+  <h1>Changelog</h1>
+  <p class="lede">Every change to the index, the method and the API, newest first.</p>
+</div></section>
+
+<main class="wrap" style="padding-top:48px">
+  <div class="log">
+    <div><span class="ver">v0.5.0</span><span class="date">2026-12-02</span></div>
+    <ul>
+      <li>Availability: every GPU now reports how many units are rentable right now next to how many are listed. New <code class="acc">available</code> field in <code class="acc">/v1/index</code>.</li>
+      <li>“Available now” column on the board, Markets and GPU pages; new <code class="acc">available</code> command in the terminal.</li>
+      <li>$XFLOP is live on Pons; contract address on the token page.</li>
+    </ul>
+  </div>
+  <div class="log">
+    <div><span class="ver">v0.4.0</span><span class="date">2026-12-01</span></div>
+    <ul>
+      <li>Markets: a trading-terminal view with candlesticks (5m, 1h, 4h, 1d), provider depth, index tape, movers and source status. Arrow keys switch GPUs.</li>
+      <li>New API: <code class="acc">GET /v1/candles/{gpu}?interval=</code> returns OHLC candles from index history.</li>
+      <li>3D hero: a GPU die with flickering cores and data pulses running along PCB traces (WebGL).</li>
+      <li>Architecture flow and the $XFLOP block on the homepage; wave fields on inner pages.</li>
+    </ul>
+  </div>
+  <div class="log">
+    <div><span class="ver">v0.3.0</span><span class="date">2026-12-01</span></div>
+    <ul>
+      <li>New look: Geist typography, glass panels, live index card in the hero with GPU switcher.</li>
+      <li>Motion: animated core matrix, text decode, count-ups, scroll reveals; respects reduced-motion settings.</li>
+    </ul>
+  </div>
+  <div class="log">
+    <div><span class="ver">v0.2.0</span><span class="date">2026-12-01</span></div>
+    <ul>
+      <li>Index terminal on the homepage: <code class="acc">price</code>, <code class="acc">cheapest</code>, <code class="acc">compare</code>, <code class="acc">cost</code> and more.</li>
+      <li>Cost calculator, GPU × provider heatmap, $/GB·hr column.</li>
+      <li>A page per GPU with history, per-provider medians and code samples.</li>
+      <li>Docs, roadmap and changelog pages; OpenAPI 3.1 spec and llms.txt.</li>
+    </ul>
+  </div>
+  <div class="log">
+    <div><span class="ver">v0.1.1</span><span class="date">2026-12-01</span></div>
+    <ul>
+      <li>Sources limited to feeds whose terms allow index use: Akash Network and Lium.</li>
+      <li>Spot (interruptible) offers excluded from the index.</li>
+    </ul>
+  </div>
+  <div class="log">
+    <div><span class="ver">v0.1.0</span><span class="date">2026-12-01</span></div>
+    <ul>
+      <li>First release: collector every 5 minutes, method v1 (median of provider medians), public API, D1 history.</li>
+    </ul>
+  </div>
+</main>
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js"></script><script src="page.js"></script>
+</body>
+</html>

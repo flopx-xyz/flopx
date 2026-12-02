@@ -1,0 +1,126 @@
+// FLOPX motion: animated dot-matrix hero, text decode, count-ups, scroll reveals.
+// Everything is skipped when the visitor prefers reduced motion.
+(function () {
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const GLYPHS = "01$#%/<>_=+*ABCDEFXYZ";
+
+  /** Animated equalizer of GPU "cores": columns rise and fall, a few cores flash lime. */
+  function matrix(el, { cols = 46, rows = 26, size = 14 } = {}) {
+    if (!el) return;
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", cols * size); svg.setAttribute("height", rows * size);
+    const cells = [];
+    for (let x = 0; x < cols; x++) {
+      cells[x] = [];
+      for (let y = 0; y < rows; y++) {
+        const r = document.createElementNS(ns, "rect");
+        r.setAttribute("x", x * size); r.setAttribute("y", y * size);
+        r.setAttribute("width", size - 5); r.setAttribute("height", size - 5);
+        r.setAttribute("fill", "transparent");
+        svg.appendChild(r); cells[x][y] = r;
+      }
+    }
+    el.innerHTML = ""; el.appendChild(svg);
+    let t = 0;
+    const frame = () => {
+      t += 0.06;
+      for (let x = 0; x < cols; x++) {
+        const h = rows * (0.42 + 0.22 * Math.sin(x / 5 + t) + 0.12 * Math.sin(x / 2.3 - t * 1.7));
+        for (let y = 0; y < rows; y++) {
+          const on = rows - y < h;
+          const top = on && rows - y > h - 1.2;
+          cells[x][y].setAttribute("fill", !on ? "transparent" : top ? "#ffffff" : Math.random() > 0.995 ? "#ffffff" : "#1f1f1f");
+        }
+      }
+    };
+    frame();
+    if (!reduce) setInterval(frame, 90);
+  }
+
+  /** Terminal-style decode: random glyphs settle into the real text, left to right. */
+  function decode(el, speed = 28) {
+    if (!el || reduce) return;
+    const nodes = [];
+    const walk = (n) => { for (const c of n.childNodes) c.nodeType === 3 ? nodes.push([c, c.textContent]) : walk(c); };
+    walk(el);
+    const total = nodes.reduce((a, [, s]) => a + s.length, 0);
+    let i = 0;
+    const step = () => {
+      let left = i;
+      for (const [node, s] of nodes) {
+        node.textContent = s.split("").map((ch, k) => (ch === " " || k < left ? ch : k < left + 6 ? GLYPHS[(Math.random() * GLYPHS.length) | 0] : " ")).join("");
+        left -= s.length;
+      }
+      if (i++ <= total) setTimeout(step, speed); else nodes.forEach(([n, s]) => (n.textContent = s));
+    };
+    step();
+  }
+
+  /** Count numbers up from 0, keeping prefix/suffix and decimals. */
+  function countUp(el, dur = 900) {
+    if (!el) return;
+    const m = el.textContent.match(/^([^\d-]*)([\d,]+(?:\.\d+)?)(.*)$/s);
+    if (!m || reduce) return;
+    const [, pre, num, post] = m;
+    const target = parseFloat(num.replace(/,/g, "")), dec = (num.split(".")[1] || "").length, comma = num.includes(",");
+    const t0 = performance.now();
+    const final = el.textContent;
+    setTimeout(() => (el.textContent = final), dur + 80); // always land on the exact value
+    const tick = (now) => {
+      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      let v = (target * e).toFixed(dec);
+      if (comma) v = Number(v).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      el.textContent = pre + v + post;
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /** Fade/slide sections in as they scroll into view; staggers children marked .stagger. */
+  function reveal(root = document) {
+    const els = root.querySelectorAll(".sec, .reveal, .phase, .log, .card");
+    if (reduce || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    }, { threshold: 0.08 });
+    els.forEach((el) => { el.classList.add("rv"); io.observe(el); });
+  }
+
+  /** Stagger the rows/cells of a container in. */
+  function stagger(container, selector, step = 35) {
+    if (!container || reduce) return;
+    container.querySelectorAll(selector).forEach((el, i) => { el.style.animationDelay = i * step + "ms"; el.classList.add("pop"); });
+  }
+
+  /** Make an element's number flicker briefly, like a ticking price. */
+  function blip(el) { if (!el || reduce) return; el.classList.remove("blip"); void el.offsetWidth; el.classList.add("blip"); }
+
+  /** Flowing line field (many offset sine waves), drawn into a canvas that fills `host`. */
+  function waves(host, { lines = 36, color = "255,255,255" } = {}) {
+    if (!host) return;
+    const box = document.createElement("div"); box.className = "waves";
+    const cv = document.createElement("canvas"); box.appendChild(cv); host.prepend(box);
+    const ctx = cv.getContext("2d");
+    let W = 0, H = 0, t = 0;
+    const size = () => { const d = devicePixelRatio || 1; W = box.clientWidth; H = box.clientHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+    size(); addEventListener("resize", size);
+    const frame = () => {
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < lines; i++) {
+        const k = i / lines, amp = H * (0.12 + 0.22 * Math.sin(k * Math.PI)), ph = k * 6 + t;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 8) {
+          const y = H * 0.55 + Math.sin(x * 0.004 + ph) * amp * Math.sin(x * 0.0013 + t * 0.4 + k * 2) + Math.sin(x * 0.011 - t + k * 9) * 6;
+          x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.strokeStyle = `rgba(${color},${0.05 + 0.22 * Math.pow(Math.sin(k * Math.PI), 2)})`; ctx.lineWidth = 1; ctx.stroke();
+      }
+      t += 0.006;
+      if (!reduce) requestAnimationFrame(frame);
+    };
+    frame();
+  }
+
+  window.FXA = { matrix, decode, countUp, reveal, stagger, blip, reduce, waves };
+})();

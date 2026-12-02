@@ -1,0 +1,95 @@
+// FLOPX roadmap: data-driven phases, progress ring, live stats.
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = FX.esc;
+  // status: done | building | next | later
+  const PHASES = [
+    { n: "01", name: "Index", when: "Shipped · Dec 2026", status: "done",
+      lead: "A live, open price for every GPU-hour.",
+      items: [
+        ["done", "Open-market collectors", "Akash and Lium, every 5 minutes, only sources whose terms allow it"],
+        ["done", "Index method v1", "Median of provider medians, outliers, spot and MIG out", "docs.html#method"],
+        ["done", "19-GPU catalog", "RTX 3090 to B300, one id per chip across providers"],
+        ["done", "Public API", "Index, history and OHLC candles. No key, CORS open", "docs.html#api"],
+        ["done", "Live availability", "Listed vs rentable right now, for every GPU", "index.html#board"],
+        ["done", "Markets terminal", "Candles, provider depth, index tape, movers", "markets.html"],
+        ["done", "Built for agents", "OpenAPI 3.1 spec and llms.txt", "llms.txt"],
+        ["done", "$XFLOP on Pons", "Token live on Robinhood Chain, dev supply burned", "token.html"],
+      ] },
+    { n: "02", name: "On-chain", when: "Building now", status: "building",
+      lead: "The same price, readable by any smart contract on Robinhood Chain.",
+      items: [
+        ["building", "FLOPX Oracle", "Signed index rounds for H100, H200, B200 and RTX feeds on Robinhood Chain"],
+        ["next", "TypeScript SDK", "Typed client on npm: index, history, candles, availability"],
+        ["next", "MCP server", "GPU prices and availability inside Claude, Cursor and any MCP agent"],
+        ["next", "Status page", "Public health of every collector and oracle round"],
+        ["next", "$XFLOP holder access", "Wallet sign-in, higher API limits for holders"],
+      ] },
+    { n: "03", name: "Signals", when: "Next", status: "next",
+      lead: "From a number to something that tells you when to act.",
+      items: [
+        ["next", "Daily index bot", "Auto-posts the FLOPX daily GPU index to X and Telegram"],
+        ["next", "Price & availability alerts", "Webhook and Telegram: \"H100 under $2\", \"B200 free capacity back\""],
+        ["next", "More providers", "New sources added through data partnerships, with permission"],
+        ["next", "Sub-indices", "Per region and per provider views of every GPU"],
+      ] },
+    { n: "04", name: "Compute markets", when: "Later · research", status: "later",
+      lead: "The index as a reference price for compute deals.",
+      items: [
+        ["later", "Basket indices", "FLOPX-H100, FLOPX-Datacenter, FLOPX-Consumer"],
+        ["later", "Historical data", "Full index history exports for builders and researchers"],
+        ["later", "Settlement reference", "Contracts that price compute deals against the FLOPX index"],
+        ["later", "Agent procurement", "Agents pick a GPU, price it against the index and hand off to the provider"],
+      ] },
+  ];
+  const TOKEN = [
+    ["Holder access", "Phase 02", "Hold $XFLOP, sign in with your wallet, get higher API limits for apps and agents."],
+    ["Early signals", "Phase 03", "Holders get price and availability alerts before they hit the public feed."],
+    ["A say in the index", "Phase 03", "Holders vote on the next GPUs and data sources to add."],
+  ];
+  const LABEL = { done: "Shipped", building: "Building", next: "Next", later: "Later" };
+
+  const all = PHASES.flatMap((p) => p.items);
+  const doneN = all.filter((i) => i[0] === "done").length;
+  const pct = Math.round((doneN / all.length) * 100);
+
+  // stepper
+  $("rm-stepper").innerHTML = PHASES.map((p) => {
+    const d = p.items.filter((i) => i[0] === "done").length;
+    return `<a class="st-step ${p.status}" href="#phase-${p.n}"><span class="st-node"></span><span class="st-n">PHASE ${p.n}</span><b>${esc(p.name)}</b><span class="st-w">${esc(p.when)}</span><span class="st-p"><i style="--w:${Math.round((d / p.items.length) * 100)}%"></i></span></a>`;
+  }).join("");
+
+  // phases
+  $("rm-phases").innerHTML = PHASES.map((p) => {
+    const d = p.items.filter((i) => i[0] === "done").length;
+    return `<article class="rm-phase ${p.status}" id="phase-${p.n}">
+      <div class="rm-phead"><div><span class="rm-n">PHASE ${p.n}</span><h3>${esc(p.name)}</h3><p class="mu">${esc(p.lead)}</p></div>
+        <div class="rm-meta"><em class="rm-chip ${p.status}">${LABEL[p.status]}</em><span class="mono mu">${d} / ${p.items.length} shipped</span><span class="mono mu">${esc(p.when)}</span></div></div>
+      <ol class="rm-items">${p.items.map(([s, t, sub, href], i) => `
+        <li class="rm-item ${s}" style="--i:${i}"><span class="rm-ic"></span><div><b>${href ? `<a href="${href}">${esc(t)} ↗</a>` : esc(t)}</b><span>${esc(sub)}</span></div><em class="rm-chip ${s}">${LABEL[s]}</em></li>`).join("")}
+      </ol></article>`;
+  }).join("");
+
+  $("rm-token").innerHTML = TOKEN.map(([t, ph, d]) => `<div class="panel card"><div class="ph"><span>${esc(ph)}</span><em class="st">Planned</em></div><div class="ct">${esc(t)}</div><p>${esc(d)}</p></div>`).join("");
+
+  // progress ring
+  const ring = $("ring"), C = 2 * Math.PI * 52;
+  ring.style.strokeDasharray = `${C}`; ring.style.strokeDashoffset = `${C}`;
+  requestAnimationFrame(() => setTimeout(() => { ring.style.strokeDashoffset = `${C * (1 - pct / 100)}`; }, 200));
+  $("ring-pct").textContent = pct + "%"; FXA.countUp($("ring-pct"), 1400);
+
+  // live stats
+  const daysLive = Math.max(1, Math.ceil((Date.now() - Date.UTC(2026, 11, 1)) / 86400000));
+  FX.load().then(({ data: D }) => {
+    const gpus = D ? D.gpus.length : "—", offers = D ? D.gpus.reduce((a, g) => a + g.offers, 0) : "—";
+    const stats = [["Items shipped", `${doneN} / ${all.length}`], ["GPUs indexed", gpus], ["GPUs tracked", offers.toLocaleString ? offers.toLocaleString("en-US") : offers], ["Releases", "5"], ["Days live", daysLive]];
+    $("rm-stats").innerHTML = stats.map(([k, v]) => `<div><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join("");
+    document.querySelectorAll("#rm-stats .v").forEach((el) => FXA.countUp(el));
+  });
+
+  // reveal items as they scroll in
+  if (!FXA.reduce && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("on"); io.unobserve(e.target); } }), { threshold: 0.2 });
+    document.querySelectorAll(".rm-phase").forEach((el) => io.observe(el));
+  } else document.querySelectorAll(".rm-phase").forEach((el) => el.classList.add("on"));
+})();

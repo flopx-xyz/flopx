@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markets · FLOPX</title>
+<meta name="description" content="Live GPU-hour markets: candles, per-provider depth and a tape of index changes.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="markets.css">
+</head>
+<body data-page="Markets">
+<header id="site-header"></header>
+<div class="mk">
+  <aside class="mk-list panel">
+    <div class="mk-search"><input id="mk-q" placeholder="Search GPU…" autocomplete="off"></div>
+    <div class="mk-head"><span>GPU</span><span>Index</span><span>24h</span></div>
+    <div id="mk-rows"></div>
+  </aside>
+
+  <section class="mk-main">
+    <div class="panel mk-top">
+      <div>
+        <div class="mk-sym"><span id="mk-name">—</span><span class="badge" id="mk-live">Live</span></div>
+        <div class="mk-px"><span id="mk-price">—</span><small>/GPU-hr</small><span id="mk-chg" class="chg"></span></div>
+      </div>
+      <div class="mk-kpis" id="mk-kpis"></div>
+    </div>
+    <div class="panel mk-chart">
+      <div class="mk-bar">
+        <div class="tabs" id="mk-int"><a data-i="5m">5m</a><a data-i="1h" class="on">1h</a><a data-i="4h">4h</a><a data-i="1d">1d</a></div>
+        <div class="mk-ohlc" id="mk-ohlc"></div>
+      </div>
+      <canvas id="mk-canvas"></canvas>
+      <div class="mk-empty" id="mk-empty" hidden></div>
+    </div>
+    <div class="mk-split">
+      <div class="panel card"><div class="num-eb">Provider depth</div><div id="mk-depth"></div></div>
+      <div class="panel card"><div class="num-eb">Specs</div><div id="mk-spec" class="mk-spec"></div></div>
+    </div>
+  </section>
+
+  <aside class="mk-side">
+    <div class="panel card"><div class="num-eb">Index tape <span class="mu">· selected GPU</span></div><div id="mk-tape" class="mk-tape"></div></div>
+    <div class="panel card"><div class="num-eb">Movers <span class="mu">· 24h</span></div><div id="mk-movers" class="mk-tape"></div></div>
+    <div class="panel card"><div class="num-eb">Sources</div><div id="mk-src" class="mk-tape"></div></div>
+  </aside>
+</div>
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js"></script><script src="markets.js"></script>
+</body>
+</html>

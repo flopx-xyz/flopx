@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>FLOPX snapshot</title>
+<pre id="out"></pre>
+<script type="module">
+// Computes the index from saved fixtures of the enabled providers (builds web/snapshot.js).
+import { collect } from "../src/collect.js";
+import akashFx from "./fixtures/akash.js";
+import liumFx from "./fixtures/lium.js";
+const fakeFetch = async (url) => new Response(JSON.stringify(url.includes("lium") ? liumFx : akashFx));
+const run = await collect(fakeFetch);
+document.getElementById("out").textContent = JSON.stringify(run);
+</script>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$XFLOP · FLOPX</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+</head>
+<body data-page="">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; token --info FLOPX</div>
+  <h1>$XFLOP</h1>
+  <p class="lede">The token of the FLOPX index on Robinhood Chain (4663). The index itself is free and open; the token is for people who want to back it.</p>
+</div></section>
+
+<main class="wrap" style="padding-top:48px">
+  <div class="panel card">
+    <div class="ph"><span>Contract</span><em class="st live">Live</em></div>
+    <div class="ct">Robinhood Chain · 4663</div>
+    <p>$XFLOP is live on Pons. This is the only official contract address, also posted on <a class="acc" href="https://x.com/flopx_xyz" target="_blank" rel="noopener">@flopx_xyz</a>. Ignore any other address.</p>
+    <pre class="code" style="white-space:pre-wrap;word-break:break-all">CA: 0x82b9519671c05e39f12b67197a6a4f14ead3116d</pre>
+    <div class="tok-btns"><a class="btn solid" href="https://ponsfamily.com/launchpad/0x82b9519671c05e39f12b67197a6a4f14ead3116d" target="_blank" rel="noopener">Buy on PONS</a><a class="btn ghost" href="https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da" target="_blank" rel="noopener">DexScreener ↗</a><button class="btn ghost" onclick="navigator.clipboard.writeText('0x82b9519671c05e39f12b67197a6a4f14ead3116d');this.textContent='Copied'">Copy CA</button></div>
+  </div>
+
+  <section class="sec">
+    <div class="num-eb">00 / $XFLOP live <span class="badge" id="tk-live">Live</span></div>
+    <div class="panel tkc">
+      <div class="tkc-top">
+        <div>
+          <div class="tkc-sym">XFLOP / ETH <span class="mu">· Uniswap v4 · Robinhood Chain</span></div>
+          <div class="tkc-px"><span id="tk-px">—</span><span id="tk-chg" class="chg"></span></div>
+        </div>
+        <div class="tkc-chips" id="tk-chips"></div>
+      </div>
+      <div class="tkc-stats" id="tk-stats"></div>
+      <div class="tkc-bar">
+        <div class="tabs" id="tk-tf"><a data-tf="5m">5m</a><a data-tf="15m" class="on">15m</a><a data-tf="1h">1h</a><a data-tf="4h">4h</a><a data-tf="1d">1d</a></div>
+        <div class="tabs" id="tk-mode"><a data-m="mcap" class="on">MCap</a><a data-m="price">Price</a></div>
+        <div class="tkc-ohlc mono" id="tk-ohlc"></div>
+      </div>
+      <canvas id="tk-canvas"></canvas>
+      <div class="tkc-foot"><span class="mu">Data: GeckoTerminal · DexScreener · refreshed every minute</span><a class="acc" href="https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da" target="_blank" rel="noopener">Open on DexScreener ↗</a></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">01 / What the index already is</div>
+    <div class="grid3">
+      <div class="panel card"><div class="ct"><span data-fx="gpus">—</span> GPUs</div><p>Tracked every 5 minutes with an open, recomputable method.</p></div>
+      <div class="panel card"><div class="ct"><span data-fx="h100">—</span>/hr</div><p>Current FLOPX H100 SXM index. <a class="acc" href="gpu.html?id=H100_SXM">See it →</a></p></div>
+      <div class="panel card"><div class="ct">Open API</div><p>Free read-only API, OpenAPI spec and llms.txt for agents. <a class="acc" href="docs.html">Docs →</a></p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / Utility</div>
+    <div class="tbd">To be announced. Utility will be published here before launch and will only describe things that actually work.</div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">03 / Risk</div>
+    <p class="mu" style="max-width:760px">Tokens on new chains are highly volatile and can go to zero. Nothing on this site is financial advice. The FLOPX index is a data product; holding $XFLOP does not entitle you to any revenue.</p>
+  </section>
+</main>
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js"></script><script src="page.js"></script><script src="tokenchart.js"></script>
+</body>
+</html>

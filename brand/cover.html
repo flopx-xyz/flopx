@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- X Article cover, 2000x800 (5:2). Black and white. -->
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+html,body{width:2000px;height:800px;overflow:hidden;background:#050506;font-family:Geist,sans-serif;color:#f2f2f0}
+.c{position:relative;width:2000px;height:800px;display:grid;grid-template-columns:1.45fr 1fr}
+.l{position:relative;padding:90px 0 0 110px;overflow:hidden;
+  background:radial-gradient(800px 500px at 20% 10%,rgba(255,255,255,.07),transparent 70%),#050506}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:60px 60px}
+.eb{position:relative;font:500 26px "Geist Mono",monospace;letter-spacing:.1em;color:#8b8b92;text-transform:uppercase}
+h1{position:relative;margin-top:70px;font:700 168px/.88 Geist,sans-serif;letter-spacing:-.06em;background:linear-gradient(180deg,#fff 45%,#8f8f8f);-webkit-background-clip:text;color:transparent}
+.sub{position:relative;margin-top:44px;font:500 30px "Geist Mono",monospace;color:#9a9aa2}
+.r{position:relative;background:#f2f2f0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.r::before{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 22px)}
+.r svg{position:relative;width:360px;height:360px}
+.r .tag{position:absolute;left:40px;right:40px;bottom:36px;display:flex;justify-content:space-between;font:500 24px "Geist Mono",monospace;letter-spacing:.08em;color:#555;text-transform:uppercase}
+canvas{position:absolute;inset:0}
+</style></head><body>
+<div class="c">
+  <div class="l"><div class="grid"></div><canvas id="cv" width="1180" height="800"></canvas>
+    <div class="eb">FLOPX / Article · 02 Dec 2026</div>
+    <h1>COMPUTE<br>HAS NO<br>PRICE.</h1>
+    <div class="sub">Same GPU, same hour: $0.31 → $0.66</div>
+  </div>
+  <div class="r">
+    <svg viewBox="0 0 26 26"><rect x="1" y="1" width="24" height="24" rx="1.5" fill="none" stroke="#050506" stroke-width="2"/><path d="M7 8h12M7 13h8M7 18h4" stroke="#050506" stroke-width="2.5"/></svg>
+    <div class="tag"><span>The price of compute</span><span>flopx.xyz</span></div>
+  </div>
+</div>
+<script>
+const c = document.getElementById("cv").getContext("2d");
+for (let i = 0; i < 28; i++) { const t = i / 28, amp = 50 + 110 * Math.sin(t * Math.PI); c.beginPath();
+  for (let x = 0; x <= 1180; x += 6) { const y = 650 + Math.sin(x * .005 + t * 6) * amp * Math.sin(x * .0016 + t * 2) + Math.sin(x * .013 + t * 9) * 4; x ? c.lineTo(x, y) : c.moveTo(x, y); }
+  c.strokeStyle = `rgba(255,255,255,${.03 + .12 * Math.sin(t * Math.PI) ** 2})`; c.lineWidth = 1; c.stroke(); }
+</script></body></html>

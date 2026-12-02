@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · FLOPX</title>
+<meta name="description" content="FLOPX API reference, index method, data sources and agent integration.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+</head>
+<body data-page="Docs">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; man flopx</div>
+  <h1>Documentation</h1>
+  <p class="lede">Read-only API for GPU-hour prices, the index method, data sources and how agents plug in. Currently tracking <span data-fx="gpus">—</span> GPUs, <span data-fx="offers">—</span> offers.</p>
+  <div class="herocta"><a class="btn solid" href="openapi.json">OpenAPI 3.1 (JSON)</a><a class="btn ghost" href="llms.txt">llms.txt</a><a class="btn ghost" href="changelog.html">Changelog</a></div>
+</div></section>
+
+<main class="wrap doc">
+  <aside class="toc">
+    <b>On this page</b>
+    <a href="#quick">Quick start</a><a href="#api">API reference</a><a href="#objects">Objects</a><a href="#gpus">GPU ids</a>
+    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
+  </aside>
+  <div>
+    <h2 id="quick">Quick start</h2>
+    <p>No key, no sign-up. Every endpoint is <code>GET</code>, returns JSON and allows any origin (CORS <code>*</code>).</p>
+<pre class="code">curl -s https://flopx.xyz/v1/index | jq '.gpus[] | {gpu, index}'</pre>
+<pre class="code">const r = await fetch("https://flopx.xyz/v1/index");
+const { gpus } = await r.json();
+const h100 = gpus.find((g) => g.gpu === "H100_SXM").index; // USD per GPU-hour</pre>
+
+    <h2 id="api">API reference</h2>
+    <table><thead><tr><th>Endpoint</th><th>Returns</th><th>Cache</th></tr></thead><tbody>
+      <tr><td><code>GET /v1/index</code></td><td>Latest index for every GPU, per-provider medians, 24h change, provider status</td><td>30 s</td></tr>
+      <tr><td><code>GET /v1/history/{gpu}?range=</code></td><td><code>[timestamp_ms, price]</code> points. <code>range</code>: <code>24h</code> (raw, 5 min), <code>7d</code> (1 h buckets), <code>30d</code> (4 h), <code>90d</code> (12 h)</td><td>60 s</td></tr>
+      <tr><td><code>GET /v1/candles/{gpu}?interval=</code></td><td>OHLC candles <code>[t, open, high, low, close, samples]</code>. <code>interval</code>: <code>5m</code> (last 24h), <code>1h</code> (7d), <code>4h</code> (30d), <code>1d</code> (180d)</td><td>60 s</td></tr>
+      <tr><td><code>GET /v1/gpus</code></td><td>GPU catalog: id, label, VRAM, tier</td><td>1 h</td></tr>
+      <tr><td><code>GET /health</code></td><td><code>{"ok": true}</code></td><td>none</td></tr>
+    </tbody></table>
+    <p>Machine-readable spec: <a class="acc" href="openapi.json">openapi.json</a> (OpenAPI 3.1).</p>
+
+    <h2 id="objects">Objects</h2>
+    <h3>/v1/index</h3>
+<pre class="code">{
+  "updatedAt": "2026-12-01T17:00:09.000Z",
+  "method": 1,
+  "headline": "H100_SXM",
+  "providers": [{ "id": "akash", "name": "Akash Network", "ok": true, "observations": 8 }],
+  "gpus": [{
+    "gpu": "H100_SXM", "label": "H100 SXM", "vram": 80, "tier": "datacenter",
+    "index": 2.56,              // USD per GPU-hour
+    "min": 2.56, "max": 2.56,   // range of offers that passed filtering
+    "providers": 1, "offers": 64,   // GPUs listed
+    "available": 6,                 // GPUs rentable right now (null if no source reports it)
+    "byProvider": { "akash": 2.56 },
+    "change24h": -1.2           // percent, null until 24h of history exists
+  }]
+}</pre>
+    <h3>/v1/history/{gpu}</h3>
+<pre class="code">{ "gpu": "H100_SXM", "range": "7d", "points": [[1796140800000, 2.56], …] }</pre>
+
+    <h2 id="gpus">GPU ids</h2>
+    <p><code>B300</code> <code>B200</code> <code>H200</code> <code>H200_NVL</code> <code>H100_SXM</code> <code>H100_PCIE</code> <code>H100_NVL</code> <code>A100_SXM</code> <code>A100_PCIE</code> <code>A100_40G</code> <code>MI300X</code> <code>L40S</code> <code>L40</code> <code>A40</code> <code>RTX_PRO_6000</code> <code>RTX6000_ADA</code> <code>RTX5090</code> <code>RTX4090</code> <code>RTX3090</code>. A GPU appears in <code>/v1/index</code> only when at least one source currently lists it.</p>
+
+    <h2 id="method">Index method (v1)</h2>
+    <ul>
+      <li><b>One unit.</b> USD per single GPU per hour, on-demand. Spot (interruptible) offers and GPU slices (MIG) are excluded.</li>
+      <li><b>Normalize.</b> Provider names (“H100 80GB HBM3”, “h100 SXM5”) map to one catalog id.</li>
+      <li><b>Clean.</b> Per GPU and provider, offers below 0.25× or above 4× of that provider's median are dropped.</li>
+      <li><b>One vote per provider.</b> Each provider's remaining offers collapse to their median. The index is the median of provider medians, so a marketplace with hundreds of listings cannot outvote a cloud with one price.</li>
+      <li><b>Listed is not available.</b> Next to the price, every GPU reports how many units are rentable right now (<code>available</code>) out of how many are listed (<code>offers</code>). Availability does not change the index price.</li>
+      <li><b>Verifiable.</b> Every value ships with <code>byProvider</code>, so anyone can recompute it. The code is open.</li>
+    </ul>
+
+    <h2 id="sources">Data sources</h2>
+    <p>Only feeds whose terms allow use in an index. Currently: <span data-fx="providers">Akash Network, Lium</span>. Collected every 5 minutes.</p>
+    <table><thead><tr><th>Source</th><th>Feed</th><th>Notes</th></tr></thead><tbody>
+      <tr><td>Akash Network</td><td>Console API, GPU prices from on-chain provider bids</td><td>median per model, weighted by GPU count</td></tr>
+      <tr><td>Lium</td><td>Public nodes feed, built for aggregators and agents</td><td>secure tier only, spot skipped</td></tr>
+    </tbody></table>
+    <p>More providers are added only with their permission.</p>
+
+    <h2 id="agents">For AI agents</h2>
+    <p>Point your agent at <a class="acc" href="llms.txt">/llms.txt</a>: a plain-text description of the API made for LLMs. A typed SDK and an MCP server are on the <a class="acc" href="roadmap.html">roadmap</a>.</p>
+<pre class="code"># what an agent should do
+1. GET /v1/index
+2. filter gpus by vram >= need
+3. sort by index, cite byProvider and updatedAt in the answer</pre>
+
+    <h2 id="limits">Limits &amp; caching</h2>
+    <p>Responses are edge-cached (see the table above). Data changes every 5 minutes, so polling more often than once a minute gains nothing. Please be reasonable; abusive traffic may be rate-limited.</p>
+
+    <h2 id="errors">Errors</h2>
+    <table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+      <tr><td><code>400</code></td><td>bad <code>range</code></td></tr><tr><td><code>404</code></td><td>unknown GPU id or route</td></tr>
+      <tr><td><code>405</code></td><td>only GET is supported</td></tr><tr><td><code>503</code></td><td>no data collected yet</td></tr>
+    </tbody></table>
+  </div>
+</main>
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js"></script><script src="page.js"></script>
+</body>
+</html>

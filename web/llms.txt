@@ -1,0 +1,40 @@
+# FLOPX
+
+> FLOPX is an open GPU spot price index: one price in USD per GPU-hour for each GPU model, computed every 5 minutes from open GPU marketplaces. Read-only JSON API, no key, CORS open.
+
+## API
+
+- GET https://flopx.xyz/v1/index : latest index for every GPU. Fields per GPU: gpu (id), label, vram (GB), index (USD per GPU-hour), min, max, providers, offers (GPUs listed), available (GPUs rentable right now, or null), byProvider ({provider: median}), change24h (percent or null). Top level: updatedAt (ISO time), method, headline, providers (source status).
+- GET https://flopx.xyz/v1/history/{gpu}?range=24h|7d|30d|90d : points as [timestamp_ms, price].
+- GET https://flopx.xyz/v1/gpus : catalog of GPU ids with label, vram, tier.
+- OpenAPI 3.1: https://flopx.xyz/openapi.json
+
+## GPU ids
+
+B300, B200, H200, H200_NVL, H100_SXM, H100_PCIE, H100_NVL, A100_SXM, A100_PCIE, A100_40G, MI300X, L40S, L40, A40, RTX_PRO_6000, RTX6000_ADA, RTX5090, RTX4090, RTX3090
+
+## How to answer GPU price questions
+
+1. Fetch /v1/index once; data updates every 5 minutes.
+2. Filter by vram when the user needs a minimum memory size.
+3. Sort by index for "cheapest". Quote the index, the providers it came from (byProvider) and updatedAt.
+4. Prices are on-demand marketplace prices, not quotes; actual rental prices can differ.
+
+## Method (v1)
+
+USD per single GPU per hour, on-demand only (spot and MIG slices excluded). Per GPU and provider, offers outside 0.25x to 4x of the provider median are dropped; each provider's median is one vote; the index is the median of provider medians.
+
+## Sources
+
+Akash Network (console API, on-chain provider bids) and Lium (public nodes feed). Only sources whose terms allow index use.
+
+## Official accounts
+
+- X: https://x.com/flopx_xyz
+- Token: $XFLOP on Robinhood Chain, contract 0x82b9519671c05e39f12b67197a6a4f14ead3116d (Pons: https://ponsfamily.com/launchpad/0x82b9519671c05e39f12b67197a6a4f14ead3116d, DexScreener: https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da)
+
+## Docs
+
+- https://flopx.xyz/docs.html
+- https://flopx.xyz/roadmap.html
+- https://flopx.xyz/changelog.html

@@ -1,0 +1,171 @@
+// Cloudflare Worker: cron collector + read-only public API + static site.
+import { collect } from "./collect.js";
+import { GPUS, GPU_BY_ID, HEADLINE } from "./gpus.js";
+import { METHOD_VERSION } from "./indexer.js";
+import { XFLOP, tokenStats } from "./token.js";
+import { syncSwaps, swapCandles } from "./swaps.js";
+
+const TOKEN_TF = { "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
+
+const DAY = 86_400_000;
+const RANGES = { "24h": [DAY, 0], "7d": [7 * DAY, 3_600_000], "30d": [30 * DAY, 4 * 3_600_000], "90d": [90 * DAY, 12 * 3_600_000] };
+const RETENTION = 400 * DAY;
+
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS" };
+
+/** @param {unknown} body @param {number} [status] @param {number} [maxAge] */
+function json(body, status = 200, maxAge = 30) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": `public, max-age=${maxAge}`, ...CORS },
+  });
+}
+
+/** Store one collection run. @param {D1Database} db @param {Awaited<ReturnType<typeof collect>>} run */
+export async function store(db, run) {
+  const stmts = [
+    db.prepare("INSERT OR REPLACE INTO runs (ts, method, providers) VALUES (?, ?, ?)").bind(run.at, METHOD_VERSION, JSON.stringify(run.providers)),
+    ...run.rows.map((r) =>
+      db.prepare("INSERT OR REPLACE INTO points (gpu, ts, idx, min, max, providers, offers, available, by_provider) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(r.gpu, run.at, r.index, r.min, r.max, r.providers, r.offers, r.available ?? null, JSON.stringify(r.byProvider)),
+    ),
+    db.prepare("DELETE FROM points WHERE ts < ?").bind(run.at - RETENTION),
+    db.prepare("DELETE FROM runs WHERE ts < ?").bind(run.at - RETENTION),
+  ];
+  await db.batch(stmts);
+}
+
+/** @param {D1Database} db */
+async function latestIndex(db) {
+  const run = await db.prepare("SELECT ts, method, providers FROM runs WHERE ts = (SELECT MAX(ts) FROM points)").first();
+  if (!run) return null;
+  const { results: rows } = await db.prepare("SELECT * FROM points WHERE ts = ?").bind(run.ts).all();
+  const prev = await db.prepare("SELECT MAX(ts) AS ts FROM points WHERE ts <= ?").bind(run.ts - DAY).first();
+  /** @type {Record<string, number>} */
+  const ago = {};
+  if (prev?.ts) {
+    const { results } = await db.prepare("SELECT gpu, idx FROM points WHERE ts = ?").bind(prev.ts).all();
+    for (const r of results) ago[r.gpu] = r.idx;
+  }
+  const order = GPUS.map((g) => g.id);
+  return {
+    updatedAt: new Date(run.ts).toISOString(),
+    method: run.method,
+    headline: HEADLINE,
+    providers: JSON.parse(run.providers),
+    gpus: rows
+      .map((r) => ({
+        gpu: r.gpu, label: GPU_BY_ID[r.gpu]?.label ?? r.gpu, vram: GPU_BY_ID[r.gpu]?.vram, tier: GPU_BY_ID[r.gpu]?.tier,
+        index: r.idx, min: r.min, max: r.max, providers: r.providers, offers: r.offers,
+        available: r.available ?? null,
+        byProvider: JSON.parse(r.by_provider),
+        change24h: ago[r.gpu] ? Math.round(((r.idx - ago[r.gpu]) / ago[r.gpu]) * 1e4) / 100 : null,
+      }))
+      .sort((a, b) => order.indexOf(a.gpu) - order.indexOf(b.gpu)),
+  };
+}
+
+const HOUR = 3_600_000;
+/** interval -> [bucket ms, lookback ms] */
+const INTERVALS = { "5m": [300_000, DAY], "1h": [HOUR, 7 * DAY], "4h": [4 * HOUR, 30 * DAY], "1d": [DAY, 180 * DAY] };
+
+/**
+ * Aggregate time-ordered [ts, price] points into OHLC candles.
+ * @param {[number, number][]} points  sorted by ts
+ * @param {number} step bucket size in ms
+ * @returns {[number, number, number, number, number, number][]} [t, open, high, low, close, samples]
+ */
+export function toCandles(points, step) {
+  const out = [];
+  for (const [ts, v] of points) {
+    const t = Math.floor(ts / step) * step;
+    const last = out[out.length - 1];
+    if (last && last[0] === t) { last[2] = Math.max(last[2], v); last[3] = Math.min(last[3], v); last[4] = v; last[5]++; }
+    else out.push([t, v, v, v, v, 1]);
+  }
+  return out.map((c) => [c[0], ...c.slice(1, 5).map((x) => Math.round(x * 1e4) / 1e4), c[5]]);
+}
+
+/** @param {D1Database} db @param {string} gpu @param {string} range */
+async function history(db, gpu, range) {
+  const [span, bucket] = RANGES[range];
+  const since = Date.now() - span;
+  const sql = bucket
+    ? "SELECT (ts / ?1) * ?1 AS t, AVG(idx) AS v FROM points WHERE gpu = ?2 AND ts >= ?3 GROUP BY t ORDER BY t"
+    : "SELECT ts AS t, idx AS v FROM points WHERE gpu = ?2 AND ts >= ?3 AND ?1 = 0 ORDER BY t";
+  const { results } = await db.prepare(sql).bind(bucket, gpu, since).all();
+  return results.map((r) => [r.t, Math.round(r.v * 1e4) / 1e4]);
+}
+
+/** @param {Request} request @param {{DB: D1Database, ASSETS?: Fetcher}} env @param {typeof fetch} [fetchFn] upstream fetch (injectable for tests) */
+export async function handle(request, env, fetchFn = fetch) {
+  const url = new URL(request.url);
+  const p = url.pathname.replace(/\/+$/, "") || "/";
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
+  if (p.startsWith("/v1/") || p === "/health") {
+    if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
+    try {
+      if (p === "/health") return json({ ok: true }, 200, 0);
+      if (p === "/v1/gpus") return json({ gpus: GPUS, headline: HEADLINE }, 200, 3600);
+      if (p === "/v1/index") {
+        const data = await latestIndex(env.DB);
+        return data ? json(data) : json({ error: "no data yet" }, 503, 0);
+      }
+      const h = p.match(/^\/v1\/history\/([A-Z0-9_]+)$/);
+      if (h) {
+        const gpu = h[1], range = url.searchParams.get("range") ?? "7d";
+        if (!GPU_BY_ID[gpu]) return json({ error: "unknown gpu", gpus: GPUS.map((g) => g.id) }, 404);
+        if (!RANGES[range]) return json({ error: "range must be one of " + Object.keys(RANGES).join(", ") }, 400);
+        return json({ gpu, range, points: await history(env.DB, gpu, range) }, 200, 60);
+      }
+      if (p === "/v1/token/ohlcv") {
+        const tf = url.searchParams.get("tf") ?? "15m";
+        if (!TOKEN_TF[tf]) return json({ error: "tf must be one of " + Object.keys(TOKEN_TF).join(", ") }, 400);
+        // Candles from our own on-chain swap log; USD via the current ETH price from DexScreener.
+        const stats = await tokenStats(fetchFn).catch(() => null);
+        const ethUsd = stats?.priceUsd && stats?.priceNative ? stats.priceUsd / stats.priceNative : null;
+        if (!ethUsd) return json({ error: "eth price unavailable" }, 502, 0);
+        const { results } = await env.DB.prepare("SELECT ts, price_eth, eth FROM token_swaps ORDER BY block, log_index").all();
+        return json({ pair: XFLOP.pair, tf, source: "robinhood-chain swaps", candles: swapCandles(results, TOKEN_TF[tf], ethUsd) }, 200, 60);
+      }
+      if (p === "/v1/token/stats") {
+        const s = await tokenStats(fetchFn);
+        return s ? json({ token: XFLOP.token, pair: XFLOP.pair, ...s }, 200, 60) : json({ error: "pair not found" }, 502, 0);
+      }
+      const c = p.match(/^\/v1\/candles\/([A-Z0-9_]+)$/);
+      if (c) {
+        const gpu = c[1], interval = url.searchParams.get("interval") ?? "1h";
+        if (!GPU_BY_ID[gpu]) return json({ error: "unknown gpu", gpus: GPUS.map((g) => g.id) }, 404);
+        if (!INTERVALS[interval]) return json({ error: "interval must be one of " + Object.keys(INTERVALS).join(", ") }, 400);
+        const [step, span] = INTERVALS[interval];
+        const { results } = await env.DB.prepare("SELECT ts, idx FROM points WHERE gpu = ? AND ts >= ? ORDER BY ts").bind(gpu, Date.now() - span).all();
+        return json({ gpu, interval, candles: toCandles(results.map((r) => [r.ts, r.idx]), step) }, 200, 60);
+      }
+      return json({ error: "not found" }, 404);
+    } catch (e) {
+      console.error(e);
+      return json({ error: "internal error" }, 500, 0);
+    }
+  }
+  return env.ASSETS ? env.ASSETS.fetch(request) : new Response("not found", { status: 404 });
+}
+
+export default {
+  /** @param {Request} request @param {any} env */
+  fetch: (request, env) => handle(request, env),
+
+  /** @param {ScheduledController} _c @param {any} env @param {ExecutionContext} ctx */
+  async scheduled(_c, env, ctx) {
+    ctx.waitUntil(
+      (async () => {
+        const run = await collect(fetch);
+        for (const pr of run.providers) if (!pr.ok) console.warn(`provider ${pr.id} failed: ${pr.error}`);
+        await store(env.DB, run);
+        console.log(`stored ${run.rows.length} GPUs at ${new Date(run.at).toISOString()}`);
+      })(),
+    );
+    // $XFLOP swaps for the token chart; independent of the index run.
+    ctx.waitUntil(syncSwaps(env.DB, fetch).then((n) => console.log(`synced ${n} XFLOP swaps`)).catch((e) => console.warn(`swap sync failed: ${e.message}`)));
+  },
+};

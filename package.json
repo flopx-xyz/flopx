@@ -1,0 +1,21 @@
+{
+  "name": "flopx",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "FLOPX: GPU spot price index for contracts and agents on Robinhood Chain",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "db:init": "wrangler d1 execute flopx --local --file=schema.sql",
+    "db:init:remote": "wrangler d1 execute flopx --remote --file=schema.sql",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/node.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.50.0"
+  },
+  "allowScripts": {
+    "workerd@1.20261129.1": true,
+    "esbuild@0.28.2": true
+  }
+}

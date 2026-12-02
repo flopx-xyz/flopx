@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>FLOPX tests</title>
+<pre id="out">running…</pre>
+<script type="module">
+import { runAll } from "./tests.js";
+const res = await runAll();
+const fail = res.filter((r) => !r.ok);
+document.getElementById("out").textContent =
+  res.map((r) => `${r.ok ? "PASS" : "FAIL"} ${r.name}${r.ok ? "" : "\n     " + r.error}`).join("\n") +
+  `\n\n${res.length - fail.length}/${res.length} passed`;
+</script>

@@ -1,0 +1,235 @@
+// Runtime-agnostic tests: run in Node (test/node.test.js) or a browser (test/run.html).
+import { normalizeGpu, GPUS } from "../src/gpus.js";
+import { median, quantile } from "../src/stats.js";
+import { computeIndex } from "../src/indexer.js";
+import * as vast from "../src/adapters/pending/vast.js";
+import * as runpod from "../src/adapters/pending/runpod.js";
+import * as akash from "../src/adapters/akash.js";
+import * as lium from "../src/adapters/lium.js";
+import { collect, ADAPTERS } from "../src/collect.js";
+import { handle, store, toCandles } from "../src/worker.js";
+import { decodeSwap } from "../src/swaps.js";
+import vastFx from "./fixtures/vast.js";
+import runpodFx from "./fixtures/runpod.js";
+import akashFx from "./fixtures/akash.js";
+import liumFx from "./fixtures/lium.js";
+
+function eq(a, b, msg = "") {
+  const A = JSON.stringify(a), B = JSON.stringify(b);
+  if (A !== B) throw new Error(`${msg} expected ${B}, got ${A}`);
+}
+function ok(v, msg = "assertion failed") { if (!v) throw new Error(msg); }
+
+function stubDb({ first = null, all = [] } = {}) {
+  const calls = { batch: 0, stmts: 0 };
+  const stmt = { bind() { return stmt; }, first: async () => first, all: async () => ({ results: all }), run: async () => ({}) };
+  return {
+    calls,
+    prepare() { calls.stmts++; return stmt; },
+    async batch(s) { calls.batch = s.length; return []; },
+  };
+}
+
+export const tests = [
+  ["normalizeGpu maps provider names", () => {
+    const cases = [
+      ["H100 SXM", 80, "H100_SXM"], ["NVIDIA H100 80GB HBM3", 80, "H100_SXM"], ["H100 PCIe", 80, "H100_PCIE"],
+      ["H100 NVL", 94, "H100_NVL"], ["h100 SXM5", 80, "H100_SXM"], ["H200 SXM", 141, "H200"], ["H200 NVL", 141, "H200_NVL"],
+      ["A100 SXM4", 80, "A100_SXM"], ["A100 PCIE", 80, "A100_PCIE"], ["a100 SXM4", 40, "A100_40G"], ["A100 SXM 40GB", 40, "A100_40G"],
+      ["MI300X", 192, "MI300X"], ["L40S", 48, "L40S"], ["L40", 48, "L40"], ["A40", 48, "A40"], ["RTX A4000", 16, null],
+      ["RTX 6000 Ada", 48, "RTX6000_ADA"], ["RTX 6000Ada", 48, "RTX6000_ADA"], ["RTX PRO 6000 WS", 96, "RTX_PRO_6000"],
+      ["pro6000se PCIe", 96, "RTX_PRO_6000"], ["PRO 6000 MIG 24GB", 24, null],
+      ["RTX 5090", 32, "RTX5090"], ["RTX 5090D", 32, null], ["RTX 4090", 24, "RTX4090"], ["RTX 4090D", 24, null],
+      ["rtx4090 PCIe", 24, "RTX4090"], ["RTX 3090", 24, "RTX3090"], ["RTX 3090 Ti", 24, null], ["rtx3090ti PCIe", 24, null],
+      ["B200", 180, "B200"], ["B300 PC", 288, "B300"], ["gtx1050", 2, null], ["", 0, null],
+      ["H100 80GB HBM3", 80, "H100_SXM"], ["RTX 6000 Ada Generation", 48, "RTX6000_ADA"], ["B300 SXM6 AC", 288, "B300"],
+      ["RTX PRO 6000 Blackwell Server Edition", 96, "RTX_PRO_6000"], ["GB300", 288, null], ["RTX A6000", 48, null],
+    ];
+    for (const [raw, vram, want] of cases) eq(normalizeGpu(raw, vram), want, `normalizeGpu(${raw})`);
+  }],
+
+  ["median and quantile", () => {
+    eq(median([3, 1, 2]), 2); eq(median([4, 1, 3, 2]), 2.5); ok(Number.isNaN(median([])));
+    eq(quantile([1, 2, 3, 4, 5], 0.5), 3); eq(quantile([0, 10], 0.25), 2.5);
+  }],
+
+  ["computeIndex gives each provider one vote", () => {
+    const obs = [
+      ...Array.from({ length: 50 }, () => ({ provider: "market", gpu: "H100_SXM", price: 1.5 })),
+      { provider: "cloudA", gpu: "H100_SXM", price: 2.5 },
+      { provider: "cloudB", gpu: "H100_SXM", price: 2.7 },
+    ];
+    const [row] = computeIndex(obs);
+    eq(row.gpu, "H100_SXM"); eq(row.providers, 3); eq(row.index, 2.5); eq(row.offers, 52); eq(row.min, 1.5); eq(row.max, 2.7);
+  }],
+
+  ["computeIndex drops outliers, zero prices and unknown GPUs", () => {
+    const rows = computeIndex([
+      { provider: "p", gpu: "RTX4090", price: 0.3 }, { provider: "p", gpu: "RTX4090", price: 0.32 },
+      { provider: "p", gpu: "RTX4090", price: 0.34 }, { provider: "p", gpu: "RTX4090", price: 9.99 },
+      { provider: "p", gpu: "RTX4090", price: 0 }, { provider: "p", gpu: null, price: 1 }, { provider: "p", gpu: "NOPE", price: 1 },
+    ]);
+    eq(rows.length, 1); eq(rows[0].max, 0.34); eq(rows[0].offers, 3); eq(rows[0].index, 0.32);
+  }],
+
+  ["computeIndex orders rows like the catalog", () => {
+    const rows = computeIndex([{ provider: "p", gpu: "RTX3090", price: 0.2 }, { provider: "p", gpu: "B200", price: 5 }]);
+    eq(rows.map((r) => r.gpu), ["B200", "RTX3090"]);
+  }],
+
+  ["vast.parse reads the live fixture", () => {
+    const obs = vast.parse(vastFx);
+    ok(obs.length > 20, `only ${obs.length} offers`);
+    ok(obs.every((o) => o.price > 0 && o.price < 50), "price out of range");
+    ok(obs.some((o) => o.gpu === "H100_SXM"), "no H100_SXM");
+    eq(vast.parse({}), []);
+    eq(vast.parse({ offers: [{ gpu_name: "RTX 4090", num_gpus: 2, dph_base: 0.8, gpu_ram: 24564 }] })[0].price, 0.4, "per-GPU price");
+  }],
+
+  ["runpod.parse reads the live fixture", () => {
+    const obs = runpod.parse(runpodFx);
+    const h100 = obs.find((o) => o.gpu === "H100_SXM");
+    ok(h100 && h100.price > 0, "no H100_SXM");
+    eq(obs.filter((o) => o.gpu === "RTX3090").length, 1, "3090 Ti must not count as 3090");
+    eq(runpod.parse({ data: { gpuTypes: [{ displayName: "B200", memoryInGb: 180, securePrice: 0, communityPrice: 5.98 }] } })[0].price, 5.98, "community fallback");
+    eq(runpod.parse({ data: { gpuTypes: [{ displayName: "B200", securePrice: 0, communityPrice: 0 }] } }), []);
+  }],
+
+  ["akash.parse reads the live fixture", () => {
+    const obs = akash.parse(akashFx);
+    ok(obs.some((o) => o.gpu === "H100_SXM"), "no H100_SXM");
+    ok(obs.some((o) => o.gpu === "A100_40G"), "a100 40Gi not mapped to A100_40G");
+    ok(obs.every((o) => o.price > 0), "zero price kept");
+  }],
+
+  ["lium.parse reads the live fixture and skips spot nodes", () => {
+    const obs = lium.parse(liumFx);
+    ok(obs.length > 50, `only ${obs.length} nodes`);
+    ok(obs.every((o) => o.provider === "lium" && o.price > 0), "bad observation");
+    ok(obs.some((o) => o.gpu === "RTX5090"), "no RTX5090");
+    const secure = liumFx.nodes.filter((n) => n.tier !== "spot" && n.price_per_gpu_hour > 0).length;
+    eq(obs.length, secure, "spot nodes must be skipped");
+    eq(lium.parse({ nodes: [{ gpu_model: "L40S", gpu_memory_gb: 48, price_per_gpu_hour: 0.9, tier: "spot" }] }), []);
+    eq(lium.parse({ nodes: [{ gpu_model: "L40S", gpu_memory_gb: 48, price_per_gpu_hour: 0.9, tier: "secure", available_gpu_count: 4 }] })[0].count, 4);
+  }],
+
+  ["availability: sources report free GPUs, index sums them", () => {
+    const l = lium.parse({ nodes: [
+      { gpu_model: "RTX 4090", gpu_memory_gb: 24, price_per_gpu_hour: 0.4, tier: "secure", gpu_count: 8, available_gpu_count: 3, available_now: true },
+      { gpu_model: "RTX 4090", gpu_memory_gb: 24, price_per_gpu_hour: 0.42, tier: "secure", gpu_count: 4, available_gpu_count: 4, available_now: false },
+    ] });
+    eq(l.map((o) => [o.count, o.available]), [[8, 3], [4, 0]], "lium listed/available");
+    const a = akash.parse({ models: [{ model: "rtx4090", ram: "24Gi", interface: "PCIe", price: { med: 0.35 }, availability: { total: 10, available: 6 } }] });
+    eq([a[0].count, a[0].available], [10, 6], "akash listed/available");
+    const [row] = computeIndex([...l, ...a]);
+    eq(row.offers, 22); eq(row.available, 9);
+    eq(computeIndex([{ provider: "p", gpu: "L40S", price: 1 }])[0].available, null, "unknown availability stays null");
+    ok(lium.parse(liumFx).every((o) => o.available >= 0 && o.available <= o.count), "fixture availability within listed");
+  }],
+
+  ["only permitted providers are enabled", () => {
+    eq(ADAPTERS.map((a) => a.id).sort(), ["akash", "lium"]);
+  }],
+
+  ["collect isolates a failing provider", async () => {
+    const good = { id: "good", name: "Good", fetchObservations: async () => [{ provider: "good", gpu: "L40S", price: 0.9 }] };
+    const bad = { id: "bad", name: "Bad", fetchObservations: async () => { throw new Error("boom"); } };
+    const run = await collect(fetch, [good, bad]);
+    eq(run.rows.length, 1);
+    eq(run.providers.map((p) => [p.id, p.ok]), [["good", true], ["bad", false]]);
+    eq(run.providers[1].error, "boom");
+  }],
+
+  ["collect end-to-end on fixtures", async () => {
+    const fakeFetch = async (url) => {
+      if (url.includes("vast") || url.includes("runpod")) throw new Error("disabled provider was called: " + url);
+      return new Response(JSON.stringify(url.includes("lium") ? liumFx : akashFx), { status: 200 });
+    };
+    const run = await collect(fakeFetch);
+    ok(run.providers.every((p) => p.ok), JSON.stringify(run.providers));
+    ok(run.rows.length >= 8, `only ${run.rows.length} GPUs`);
+    const r5090 = run.rows.find((r) => r.gpu === "RTX5090");
+    ok(r5090 && r5090.providers === 2, "RTX5090 should have both providers");
+    ok(run.rows.every((r) => r.index > 0.05 && r.index < 30), "implausible index value");
+  }],
+
+  ["store writes one statement per GPU plus run and cleanup", async () => {
+    const db = stubDb();
+    await store(db, { at: 1, providers: [], rows: computeIndex([{ provider: "p", gpu: "L40S", price: 1 }, { provider: "p", gpu: "A40", price: 0.5 }]) });
+    eq(db.calls.batch, 1 + 2 + 2);
+  }],
+
+  ["API routes", async () => {
+    const env = { DB: stubDb() };
+    const get = (p, init) => handle(new Request("https://x.test" + p, init), env);
+    eq((await get("/health")).status, 200);
+    const g = await get("/v1/gpus"); eq(g.status, 200); eq((await g.json()).gpus.length, GPUS.length);
+    eq((await get("/v1/index")).status, 503, "empty db");
+    eq((await get("/v1/history/NOPE")).status, 404);
+    eq((await get("/v1/history/H100_SXM?range=1y")).status, 400);
+    eq((await get("/v1/history/H100_SXM?range=24h")).status, 200);
+    eq((await get("/v1/index", { method: "POST" })).status, 405);
+    eq((await get("/v1/nope")).status, 404);
+    eq((await get("/", { method: "OPTIONS" })).status, 204);
+    eq((await handle(new Request("https://x.test/v1/gpus"), env)).headers.get("access-control-allow-origin"), "*");
+  }],
+
+  ["toCandles builds OHLC buckets", () => {
+    const pts = [[0, 2], [100, 3], [200, 1], [300, 2.5], [1000, 4], [1500, 5]];
+    eq(toCandles(pts, 1000), [[0, 2, 3, 1, 2.5, 4], [1000, 4, 5, 4, 5, 2]]);
+    eq(toCandles([], 1000), []);
+  }],
+
+  ["API candles validates input", async () => {
+    const env = { DB: stubDb({ all: [{ ts: 1, idx: 2 }] }) };
+    const get = (p) => handle(new Request("https://x.test" + p), env);
+    eq((await get("/v1/candles/NOPE")).status, 404);
+    eq((await get("/v1/candles/H100_SXM?interval=2m")).status, 400);
+    const r = await get("/v1/candles/H100_SXM?interval=1h");
+    eq(r.status, 200); eq((await r.json()).candles.length, 1);
+  }],
+
+  ["decodeSwap reads a real Uniswap v4 Swap log", () => {
+    // amount0 = -0.0132 ETH (paid), amount1 = +XFLOP, sqrtPriceX96 for ~7.152e-9 ETH per XFLOP
+    const word = (v) => (v < 0n ? (1n << 256n) + v : v).toString(16).padStart(64, "0");
+    const sqrtP = BigInt(Math.round(Math.sqrt(1 / 7.152e-9) * 2 ** 96));
+    const log = { blockNumber: "0x10", logIndex: "0x2", data: "0x" + word(-13216730304093647n) + word(1847000000000000000000000n) + word(sqrtP) + word(1n) + word(0n) + word(0n) };
+    const s = decodeSwap(log);
+    eq([s.block, s.logIndex, s.side], [16, 2, "buy"]);
+    ok(Math.abs(s.priceEth / 7.152e-9 - 1) < 1e-6, "price " + s.priceEth);
+    ok(Math.abs(s.eth - 0.013216730304093647) < 1e-12, "eth " + s.eth);
+  }],
+
+  ["token routes: chain candles and DexScreener stats", async () => {
+    const calls = [];
+    const fake = async (u) => {
+      calls.push(u);
+      if (u.includes("geckoterminal")) return new Response(JSON.stringify({ data: { attributes: { ohlcv_list: [[200, 2, 3, 1, 2.5, 10], [100, 1, 2, 0.5, 2, 5]] } } }));
+      return new Response(JSON.stringify({ pairs: [{ priceUsd: "0.000008", marketCap: 8000, liquidity: { usd: 7000 }, volume: { h24: 9000 }, priceChange: { h24: 12.5 }, txns: { h24: { buys: 120, sells: 60 } } }] }));
+    };
+    const env = { DB: stubDb({ all: [{ ts: 0, price_eth: 1e-9, eth: 0.1 }, { ts: 1000, price_eth: 2e-9, eth: 0.2 }] }) };
+    const fake2 = async (u) => u.includes("dexscreener") ? new Response(JSON.stringify({ pairs: [{ priceUsd: "0.000006", priceNative: "0.000000002" }] })) : fake(u);
+    const o = await (await handle(new Request("https://x.test/v1/token/ohlcv?tf=1h"), env, fake2)).json();
+    eq(o.candles.length, 1); eq(o.candles[0][1], 1e-9 * 3000, "open in USD (eth 3000)"); eq(o.candles[0][4], 2e-9 * 3000, "close in USD");
+    eq(Math.round(o.candles[0][5]), 900, "volume USD");
+    eq((await handle(new Request("https://x.test/v1/token/ohlcv?tf=2m"), env, fake2)).status, 400);
+    const s = await (await handle(new Request("https://x.test/v1/token/stats"), env, fake)).json();
+    eq([s.priceUsd, s.marketCap, s.liquidityUsd, s.change.h24, s.txns24h.buys], [0.000008, 8000, 7000, 12.5, 120]);
+  }],
+
+  ["API /v1/index shapes the latest run", async () => {
+    const row = { gpu: "H100_SXM", ts: 5, idx: 2, min: 1.5, max: 3, providers: 3, offers: 40, by_provider: '{"vast":1.9}' };
+    const env = { DB: stubDb({ first: { ts: 5, method: 1, providers: "[]" }, all: [row] }) };
+    const body = await (await handle(new Request("https://x.test/v1/index"), env)).json();
+    eq(body.gpus[0].label, "H100 SXM"); eq(body.gpus[0].byProvider, { vast: 1.9 }); eq(body.headline, "H100_SXM");
+  }],
+];
+
+/** Run all tests, return [{name, ok, error}] */
+export async function runAll() {
+  const out = [];
+  for (const [name, fn] of tests) {
+    try { await fn(); out.push({ name, ok: true }); } catch (e) { out.push({ name, ok: false, error: String(e?.stack ?? e) }); }
+  }
+  return out;
+}

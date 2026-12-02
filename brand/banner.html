@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1500px;height:500px;overflow:hidden;background:#050506}
+.b{position:relative;width:1500px;height:500px;overflow:hidden;
+  background:radial-gradient(700px 360px at 78% 30%,rgba(255,255,255,.20),transparent 70%),radial-gradient(500px 300px at 10% 100%,rgba(255,255,255,.08),transparent 70%),#050506}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:50px 50px}
+canvas{position:absolute;inset:0}
+.t{position:absolute;left:480px;top:150px;font:600 92px/1 Geist,sans-serif;letter-spacing:-.05em;color:#f2f2f0}
+.t span{color:#ffffff}
+.s{position:absolute;left:484px;top:270px;font:500 22px "Geist Mono",monospace;color:#9a9aa2;letter-spacing:.02em}
+.pill{position:absolute;left:484px;top:322px;display:flex;gap:10px}
+.pill i{font:500 16px "Geist Mono",monospace;font-style:normal;color:#ffffff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:7px 14px;background:rgba(255,255,255,.06)}
+</style></head><body><div class="b"><div class="grid"></div><canvas id="c" width="1500" height="500"></canvas>
+<div class="t">The price of <span>compute</span></div>
+<div class="s">GPU spot index for agents and contracts · flopx.xyz</div>
+<div class="pill"><i>H100</i><i>H200</i><i>B300</i><i>RTX 5090</i><i>Robinhood Chain</i></div>
+</div>
+<script>
+// Line field in the brand color (left part, under the avatar area kept calm)
+const c=document.getElementById('c').getContext('2d');
+for(let i=0;i<34;i++){const k=i/34,amp=60+120*Math.sin(k*Math.PI);c.beginPath();
+for(let x=0;x<=1500;x+=6){const y=330+Math.sin(x*.004+k*6)*amp*Math.sin(x*.0013+k*2)+Math.sin(x*.011+k*9)*5;x?c.lineTo(x,y):c.moveTo(x,y)}
+c.strokeStyle=`rgba(255,255,255,${.04+.16*Math.sin(k*Math.PI)**2})`;c.lineWidth=1;c.stroke()}
+</script></body></html>
