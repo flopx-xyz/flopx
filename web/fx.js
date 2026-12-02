@@ -64,11 +64,14 @@
     if (!m || reduce) return;
     const [, pre, num, post] = m;
     const target = parseFloat(num.replace(/,/g, "")), dec = (num.split(".")[1] || "").length, comma = num.includes(",");
-    const t0 = performance.now();
     const final = el.textContent;
-    setTimeout(() => (el.textContent = final), dur + 80); // always land on the exact value
+    const run = (el._countRun = (el._countRun || 0) + 1); // a newer call cancels this one
+    setTimeout(() => { if (el._countRun === run) el.textContent = final; }, dur + 80); // always land on the exact value
+    let t0 = null;
     const tick = (now) => {
-      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      if (el._countRun !== run) return;
+      if (t0 === null) t0 = now; // rAF time can be earlier than performance.now(): start from the first frame
+      const p = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - p, 3);
       let v = (target * e).toFixed(dec);
       if (comma) v = Number(v).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
       el.textContent = pre + v + post;
