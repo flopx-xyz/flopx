@@ -14,10 +14,11 @@ MCP server for [FLOPX](https://flopx.xyz), the open GPU-hour price index. Gives 
 
 ## Install
 
-Claude Code:
+Needs Node 18+. From a clone of this repo:
 
 ```
-claude mcp add flopx -- npx -y flopx-mcp
+git clone https://github.com/flopx-xyz/flopx
+claude mcp add flopx -- node ./flopx/mcp/index.js
 ```
 
 Any client with a JSON config (Claude Desktop, Cursor, ...):
@@ -25,12 +26,12 @@ Any client with a JSON config (Claude Desktop, Cursor, ...):
 ```json
 {
   "mcpServers": {
-    "flopx": { "command": "npx", "args": ["-y", "flopx-mcp"] }
+    "flopx": { "command": "node", "args": ["/path/to/flopx/mcp/index.js"] }
   }
 }
 ```
 
-From a clone of this repo: `"command": "node", "args": ["/path/to/flopx/mcp/index.js"]`.
+An npm package (`npx -y flopx-mcp`) is coming.
 
 ## Example
 
