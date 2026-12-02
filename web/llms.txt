@@ -42,3 +42,8 @@ Akash Network (console API, on-chain provider bids), Lium (public nodes feed) an
 - https://flopx.xyz/docs.html
 - https://flopx.xyz/roadmap.html
 - https://flopx.xyz/changelog.html
+
+## Contracts
+
+- $XFLOP token (Robinhood Chain, 4663): 0x82b9519671c05e39f12b67197a6a4f14ead3116d (https://robinhoodchain.blockscout.com/token/0x82b9519671c05e39f12b67197a6a4f14ead3116d)
+- Source: https://github.com/flopx-xyz/flopx

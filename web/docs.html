@@ -24,7 +24,7 @@
   <aside class="toc">
     <b>On this page</b>
     <a href="#quick">Quick start</a><a href="#api">API reference</a><a href="#objects">Objects</a><a href="#gpus">GPU ids</a>
-    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
+    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
   </aside>
   <div>
     <h2 id="quick">Quick start</h2>
@@ -120,6 +120,18 @@ require(block.timestamp - t &lt; 2 hours, "stale");   // p = 2_560000 means $2.5
 
     <h2 id="limits">Limits &amp; caching</h2>
     <p>Responses are edge-cached (see the table above). Data changes every 5 minutes, so polling more often than once a minute gains nothing. Please be reasonable; abusive traffic may be rate-limited.</p>
+
+    <h2 id="contracts">Contracts &amp; links</h2>
+    <p>Official addresses and sources of the FLOPX project. Anything not listed here is not ours.</p>
+    <table><thead><tr><th>What</th><th>Where</th></tr></thead><tbody>
+      <tr><td>$XFLOP token contract (Robinhood Chain, chain id 4663)</td><td><a class="acc" href="https://robinhoodchain.blockscout.com/token/0x82b9519671c05e39f12b67197a6a4f14ead3116d" target="_blank" rel="noopener"><code>0x82b9519671c05e39f12b67197a6a4f14ead3116d</code></a> on Blockscout</td></tr>
+      <tr><td>$XFLOP / ETH pool (Uniswap v4)</td><td><a class="acc" href="https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da" target="_blank" rel="noopener">DexScreener</a></td></tr>
+      <tr><td>FlopxOracle contract</td><td>Not deployed yet; the address will appear here and at <a class="acc" href="/v1/oracle">/v1/oracle</a></td></tr>
+      <tr><td>Source code (MIT)</td><td><a class="acc" href="https://github.com/flopx-xyz/flopx" target="_blank" rel="noopener">github.com/flopx-xyz/flopx</a></td></tr>
+      <tr><td>Releases</td><td><a class="acc" href="https://github.com/flopx-xyz/flopx/releases" target="_blank" rel="noopener">GitHub releases</a> · <a class="acc" href="changelog.html">Changelog</a></td></tr>
+      <tr><td>X</td><td><a class="acc" href="https://x.com/flopx_xyz" target="_blank" rel="noopener">@flopx_xyz</a></td></tr>
+    </tbody></table>
+    <p><a href="https://heyresearch.xyz/project/flopx" target="_blank" rel="noopener"><img src="https://heyresearch.xyz/api/badge/flopx" alt="FLOPX on HEY Research" height="28"></a></p>
 
     <h2 id="errors">Errors</h2>
     <table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>

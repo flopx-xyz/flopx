@@ -7,7 +7,10 @@
 - **Site:** [flopx.xyz](https://flopx.xyz) · [Markets](https://flopx.xyz/markets) · [Docs](https://flopx.xyz/docs) · [Roadmap](https://flopx.xyz/roadmap) · [Changelog](https://flopx.xyz/changelog)
 - **For agents:** [llms.txt](https://flopx.xyz/llms.txt) · [OpenAPI 3.1](https://flopx.xyz/openapi.json)
 - **X:** [@flopx_xyz](https://x.com/flopx_xyz)
-- **Token:** $XFLOP on Robinhood Chain, `0x82b9519671c05e39f12b67197a6a4f14ead3116d`
+- **Token contract:** $XFLOP on Robinhood Chain, [`0x82b9519671c05e39f12b67197a6a4f14ead3116d`](https://robinhoodchain.blockscout.com/token/0x82b9519671c05e39f12b67197a6a4f14ead3116d) (Blockscout)
+- **Source and releases:** [github.com/flopx-xyz/flopx](https://github.com/flopx-xyz/flopx) · [Releases](https://github.com/flopx-xyz/flopx/releases)
+
+[![FLOPX on HEY Research](https://heyresearch.xyz/api/badge/flopx)](https://heyresearch.xyz/project/flopx)
 
 ## Quick start
 
