@@ -106,6 +106,28 @@ K.agents = {
   eb: "FLOPX / AGENT API", h: "AGENTS<br>READ JSON.", s: "Not dashboards.<br>flopx.xyz/llms.txt",
   p: `<div class="ph"><span>$ curl flopx.xyz/v1/index</span><span>200 OK</span></div><pre class="json">${(q.get("code") || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</pre>`,
 };
+// Open-source card: clone and run in a terminal panel.
+K.oss = {
+  eb: "FLOPX / OPEN SOURCE · MIT", h: "READ THE<br>CODE.", s: "The index, the API, the site.<br>github.com/flopx-xyz/flopx",
+  p: `<div class="ph"><span>$ terminal</span><span>MIT</span></div><pre class="json">$ git clone github.com/flopx-xyz/flopx
+$ cd flopx && npm install
+$ npm test
+  ✔ 20 tests passed
+$ node scripts/collect-once.js
+  akash  ✔   lium  ✔
+  index v1 → median of provider medians
+$ npx wrangler deploy
+  ✔ your own GPU price index</pre>`,
+};
+// HEY Research Lab card: FLOPX x HEY logos plus what was proven.
+K.hey = {
+  eb: "FLOPX / HEY RESEARCH LAB", h: "ON THE<br>RECORD.", s: "Profile claimed on HEY Research Lab.<br>heyresearch.xyz/project/flopx",
+  p: `<div style="display:flex;align-items:center;gap:22px;margin:6px 0 26px">
+      <div style="width:96px;height:96px;border-radius:20px;border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;background:#000"><svg viewBox="0 0 26 26" width="54" height="54"><rect x="1" y="1" width="24" height="24" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M7 8h12M7 13h8M7 18h4" stroke="#fff" stroke-width="2.5"/></svg></div>
+      <span style="font:500 34px var(--mono,monospace);color:rgba(255,255,255,.5)">×</span>
+      <img src="ext/hey-apple-icon.png" style="width:96px;height:96px;border-radius:20px">
+    </div>` + rows("Builder profile", "claimed", [["Domain · flopx.xyz", "proved"], ["Repo · flopx-xyz/flopx", "proved"], ["Contract · 0x82b9…116d", "listed"], ["HEY research", "requested"]]),
+};
 // Availability card: listed vs rentable now. av = [[name, listed, available], ...]
 K.avail = (() => {
   let t = []; try { t = JSON.parse(q.get("av") || "[]") || []; } catch {}
