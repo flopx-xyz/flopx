@@ -31,6 +31,7 @@ Akash Network (console API, on-chain provider bids) and Lium (public nodes feed)
 ## Official accounts
 
 - X: https://x.com/flopx_xyz
+- Source (MIT): https://github.com/flopx-xyz/flopx
 - Token: $XFLOP on Robinhood Chain, contract 0x82b9519671c05e39f12b67197a6a4f14ead3116d (Pons: https://ponsfamily.com/launchpad/0x82b9519671c05e39f12b67197a6a4f14ead3116d, DexScreener: https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da)
 
 ## Docs

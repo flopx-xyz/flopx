@@ -74,7 +74,7 @@ const h100 = gpus.find((g) => g.gpu === "H100_SXM").index; // USD per GPU-hour</
       <li><b>Clean.</b> Per GPU and provider, offers below 0.25× or above 4× of that provider's median are dropped.</li>
       <li><b>One vote per provider.</b> Each provider's remaining offers collapse to their median. The index is the median of provider medians, so a marketplace with hundreds of listings cannot outvote a cloud with one price.</li>
       <li><b>Listed is not available.</b> Next to the price, every GPU reports how many units are rentable right now (<code>available</code>) out of how many are listed (<code>offers</code>). Availability does not change the index price.</li>
-      <li><b>Verifiable.</b> Every value ships with <code>byProvider</code>, so anyone can recompute it. The code is open.</li>
+      <li><b>Verifiable.</b> Every value ships with <code>byProvider</code>, so anyone can recompute it. The code is open: <a class="acc" href="https://github.com/flopx-xyz/flopx" target="_blank" rel="noopener">github.com/flopx-xyz/flopx</a> (MIT).</li>
     </ul>
 
     <h2 id="sources">Data sources</h2>

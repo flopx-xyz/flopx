@@ -9,6 +9,7 @@
   }
   const PROVIDER_NAMES = { akash: "Akash", lium: "Lium" };
   const X_URL = "https://x.com/flopx_xyz";
+  const GH_URL = "https://github.com/flopx-xyz/flopx";
   const NAV = [
     ["index.html", "Index"], ["markets.html", "Markets"], ["index.html#terminal", "Terminal"],
     ["index.html#calc", "Calculator"], ["docs.html", "Docs"], ["roadmap.html", "Roadmap"], ["changelog.html", "Changelog"],
@@ -93,7 +94,7 @@
       <div class="cols">
         <div><b>Product</b><a href="index.html">Index</a><a href="index.html#terminal">Terminal</a><a href="index.html#calc">Calculator</a><a href="token.html">$XFLOP</a></div>
         <div><b>Developers</b><a href="docs.html">Docs</a><a href="docs.html#api">API</a><a href="docs.html#method">Method</a><a href="changelog.html">Changelog</a></div>
-        <div><b>Project</b><a href="roadmap.html">Roadmap</a><a href="${X_URL}" target="_blank" rel="noopener">X · @flopx_xyz</a><a href="https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da" target="_blank" rel="noopener">DexScreener</a><a href="https://ponsfamily.com/launchpad/0x82b9519671c05e39f12b67197a6a4f14ead3116d" target="_blank" rel="noopener">Pons</a></div>
+        <div><b>Project</b><a href="roadmap.html">Roadmap</a><a href="${GH_URL}" target="_blank" rel="noopener">GitHub · source</a><a href="${X_URL}" target="_blank" rel="noopener">X · @flopx_xyz</a><a href="https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da" target="_blank" rel="noopener">DexScreener</a><a href="https://ponsfamily.com/launchpad/0x82b9519671c05e39f12b67197a6a4f14ead3116d" target="_blank" rel="noopener">Pons</a></div>
       </div></div>
       <div class="wrap disc">Independent project. Not affiliated with Robinhood Markets, Inc., Akash Network, Lium or any GPU provider. Prices are public on-demand marketplace prices and may differ from what you pay. Not financial advice.</div>`;
   }
