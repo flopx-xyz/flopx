@@ -21,3 +21,6 @@ brand/posts/*.md
 
 # third-party logos (not ours to redistribute)
 brand/ext/
+brand/shots/
+brand/posts/v2/
+brand/posts/v3/

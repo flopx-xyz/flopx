@@ -1,0 +1,150 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- FLOPX post card v3, 1600x900. card3.html?s=g|h|i  (g product UI, h 3D chip, i premium glass). -->
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1600px;height:900px;overflow:hidden;background:#000;color:#fff;font-family:Geist,sans-serif}
+.card{position:relative;width:1600px;height:900px;overflow:hidden;background:#050506}
+.logo{display:inline-block;vertical-align:middle}
+.brand{display:flex;align-items:center;gap:14px;font:700 28px Geist;letter-spacing:-.01em}
+.eb{font:500 18px "Geist Mono";letter-spacing:.14em;text-transform:uppercase;color:#8d8d93}
+.eb b{color:#fff;font-weight:500}
+
+/* G: product */
+.g{background:radial-gradient(1100px 700px at 78% 40%,rgba(255,255,255,.13),transparent 60%),radial-gradient(600px 400px at 10% 100%,rgba(255,255,255,.05),transparent 70%),#050506}
+.g .left{position:absolute;left:84px;top:84px;width:560px}
+.g h1{margin-top:150px;font:700 104px/.92 Geist;letter-spacing:-.055em;background:linear-gradient(180deg,#fff 50%,#8a8a8a);-webkit-background-clip:text;color:transparent}
+.g p{margin-top:30px;font:500 24px/1.45 Geist;color:#a4a4aa}
+.g .stats{display:flex;gap:34px;margin-top:40px}
+.g .stats div{font:500 14px "Geist Mono";letter-spacing:.12em;text-transform:uppercase;color:#77777d}
+.g .stats b{display:block;margin-top:8px;font:600 34px "Geist Mono";letter-spacing:-.03em;color:#fff;text-transform:none}
+.g .stage{position:absolute;left:640px;top:96px;perspective:2200px}
+.g .win{width:1300px;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.22);background:#0b0b0c;transform:rotateY(-16deg) rotateX(7deg) rotateZ(1deg);transform-origin:left center;
+  box-shadow:0 60px 140px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.6),0 0 120px rgba(255,255,255,.08)}
+.g .bar{height:44px;display:flex;align-items:center;gap:9px;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.1);background:#111113}
+.g .bar i{width:12px;height:12px;border-radius:50%;background:#3a3a3d}
+.g .bar span{margin-left:18px;padding:6px 16px;border-radius:8px;background:#1b1b1e;font:500 15px "Geist Mono";color:#9a9aa0}
+.g .shot{display:block;width:1300px}
+.g .foot{position:absolute;left:84px;bottom:70px}
+
+/* H: 3D */
+.h canvas{position:absolute;inset:0}
+.h .vig{position:absolute;inset:0;background:radial-gradient(1000px 640px at 62% 52%,transparent 35%,rgba(0,0,0,.82) 100%),linear-gradient(90deg,rgba(0,0,0,.85),transparent 45%)}
+.h .tl{position:absolute;left:84px;top:80px}
+.h .tr{position:absolute;right:84px;top:72px;text-align:right}
+.h .tr .p{font:700 76px/1 Geist;letter-spacing:-.05em}
+.h .tr .p span{font:500 24px "Geist Mono";color:#8d8d93;letter-spacing:0;margin-left:6px}
+.h .tr .s{margin-top:10px;font:500 18px "Geist Mono";color:#a4a4aa;letter-spacing:.06em}
+.h h1{position:absolute;left:84px;bottom:150px;font:700 118px/.9 Geist;letter-spacing:-.06em;background:linear-gradient(180deg,#fff 45%,#7a7a7a);-webkit-background-clip:text;color:transparent}
+.h .foot{position:absolute;left:84px;right:84px;bottom:68px;display:flex;justify-content:space-between;align-items:center}
+
+/* I: premium glass */
+.i{background:#030304}
+.i .orb{position:absolute;border-radius:50%;filter:blur(90px)}
+.i .o1{width:900px;height:900px;left:620px;top:-420px;background:radial-gradient(circle,rgba(255,255,255,.30),transparent 65%)}
+.i .o2{width:700px;height:700px;left:-260px;top:420px;background:radial-gradient(circle,rgba(255,255,255,.10),transparent 65%)}
+.i .lines{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 80px);-webkit-mask-image:radial-gradient(ellipse at 70% 20%,#000,transparent 70%)}
+.i .top{position:absolute;left:84px;right:84px;top:70px;display:flex;justify-content:space-between;align-items:center}
+.i h1{position:absolute;left:84px;top:200px;font:600 112px/.94 Geist;letter-spacing:-.055em;background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.45));-webkit-background-clip:text;color:transparent}
+.i .sub{position:absolute;left:88px;top:560px;font:400 26px/1.45 Geist;color:#9d9da3;width:560px}
+.i .glass{position:absolute;right:84px;top:170px;width:620px;padding:36px 38px;border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(30px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 40px 120px rgba(0,0,0,.6)}
+.i .glass .k{display:flex;justify-content:space-between;font:500 15px "Geist Mono";letter-spacing:.12em;text-transform:uppercase;color:#a0a0a6}
+.i .glass .k .live{display:flex;align-items:center;gap:8px;color:#fff}
+.i .glass .k .live i{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
+.i .glass .gpu{margin-top:24px;font:600 30px Geist;letter-spacing:-.02em}
+.i .glass .px{margin-top:6px;font:600 104px/1 Geist;letter-spacing:-.06em}
+.i .glass .px span{font:500 22px "Geist Mono";color:#8d8d93;letter-spacing:0;margin-left:8px}
+.i .glass svg{display:block;margin:22px 0 14px}
+.i .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.i .chips div{padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font:500 13px "Geist Mono";letter-spacing:.1em;text-transform:uppercase;color:#8d8d93}
+.i .chips b{display:block;margin-top:6px;font:600 26px "Geist Mono";letter-spacing:-.02em;color:#fff;text-transform:none}
+.i .foot{position:absolute;left:84px;right:84px;bottom:64px;display:flex;justify-content:space-between;font:500 17px "Geist Mono";letter-spacing:.12em;text-transform:uppercase;color:#77777d}
+</style></head><body>
+<div id="root"></div>
+<script>
+const q = new URLSearchParams(location.search), s = q.get("s") || "g";
+const LOGO = (sz = 34) => `<svg class="logo" width="${sz}" height="${sz}" viewBox="0 0 26 26"><rect x="1" y="1" width="24" height="24" rx="2" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M7 8h12M7 13h8M7 18h4" stroke="#fff" stroke-width="2.6"/></svg>`;
+const DATE = "02 DEC 2026";
+let h = "";
+if (s === "g") h = `<div class="card g">
+  <div class="left"><div class="brand">${LOGO()} FLOPX</div>
+    <h1>One screen.<br>Every GPU.</h1>
+    <p>Live index, candles, availability and sources. Free, no key, refreshed every 5 minutes.</p>
+    <div class="stats"><div>H100 SXM<b>$2.68</b></div><div>Rentable<b>7/66</b></div><div>GPUs<b>15</b></div></div></div>
+  <div class="stage"><div class="win"><div class="bar"><i></i><i></i><i></i><span>flopx.xyz/markets</span></div><img class="shot" src="shots/markets.png"></div></div></div>`;
+if (s === "h") h = `<div class="card h"><canvas id="cv" width="1600" height="900"></canvas><div class="vig"></div>
+  <div class="tl eb"><b>FLOPX</b> / GPU index</div>
+  <div class="tr"><div class="p">$2.68<span>/hr</span></div><div class="s">H100 SXM · 7 of 66 rentable</div></div>
+  <h1>The price<br>of compute.</h1>
+  <div class="foot"><div class="brand">${LOGO()} flopx.xyz</div><div class="eb">Robinhood Chain · $XFLOP</div></div></div>`;
+if (s === "i") {
+  const pts = [2.72,2.72,2.72,2.72,2.72,2.72,2.56,2.56,2.56,2.68,2.62,2.70,2.64,2.68];
+  const w = 544, ht = 120, mn = 2.5, mx = 2.76;
+  const xy = pts.map((v, k) => [k / (pts.length - 1) * w, ht - (v - mn) / (mx - mn) * ht]);
+  const d = xy.map(([x, y], k) => (k ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1)).join(" ");
+  h = `<div class="card i"><div class="orb o1"></div><div class="orb o2"></div><div class="lines"></div>
+  <div class="top"><div class="brand">${LOGO()} FLOPX</div><div class="eb">GPU index · ${DATE}</div></div>
+  <h1>Price and<br>capacity.<br>One call.</h1>
+  <p class="sub">The fair price of every GPU-hour, and how many are actually free right now.</p>
+  <div class="glass"><div class="k"><span>flopx.xyz/v1/index</span><span class="live"><i></i>Live</span></div>
+    <div class="gpu">H100 SXM · 80 GB</div><div class="px">$2.68<span>/GPU-hr</span></div>
+    <svg width="${w}" height="${ht + 10}" viewBox="0 -5 ${w} ${ht + 10}"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+      <path d="${d} L ${w} ${ht} L 0 ${ht} Z" fill="url(#fg)"/><path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="7" fill="#fff"/></svg>
+    <div class="chips"><div>Rentable<b>7/66</b></div><div>Range<b>2.56–2.80</b></div><div>Sources<b>2</b></div></div></div>
+  <div class="foot"><span>Free API · no key</span><span>Open source · MIT</span><span>Robinhood Chain · $XFLOP</span></div></div>`;
+}
+document.getElementById("root").innerHTML = h;
+</script>
+<script type="module">
+if (new URLSearchParams(location.search).get("s") === "h") {
+  const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");
+  const cv = document.getElementById("cv");
+  const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); r.setSize(1600, 900, false);
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x050506); scene.fog = new THREE.Fog(0x050506, 12, 30);
+  const cam = new THREE.PerspectiveCamera(30, 16 / 9, .1, 100);
+  cam.setViewOffset(1600, 900, -330, 40, 1600, 900);
+  cam.position.set(6.2, 5.4, 8.4); cam.lookAt(0, 0.1, 0);
+  scene.add(new THREE.AmbientLight(0xffffff, .25));
+  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-6, 9, 3); scene.add(key);
+  const rim = new THREE.PointLight(0xffffff, 120, 30); rim.position.set(4, 3, -5); scene.add(rim);
+  const top = new THREE.SpotLight(0xffffff, 300, 30, .5, .6); top.position.set(0, 10, 2); scene.add(top);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: .85, metalness: .3 }));
+  board.rotation.x = -Math.PI / 2; scene.add(board);
+  const grid = new THREE.GridHelper(60, 120, 0x222222, 0x141414); grid.position.y = .002; scene.add(grid);
+  const pkg = new THREE.Mesh(new THREE.BoxGeometry(5.2, .2, 5.2), new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: .55, metalness: .5 })); pkg.position.y = .1; scene.add(pkg);
+  const die = new THREE.Mesh(new THREE.BoxGeometry(3.4, .18, 3.4), new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: .18, metalness: .95 })); die.position.y = .29; scene.add(die);
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(die.geometry), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8 })); edge.position.copy(die.position); scene.add(edge);
+  // HBM stacks
+  for (const x of [-2.15, 2.15]) for (const z of [-1.2, 0, 1.2]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(.7, .32, 1), new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: .35, metalness: .8 })); m.position.set(x, .36, z); scene.add(m);
+  }
+  // core grid on the die
+  const N = 12, cores = new THREE.InstancedMesh(new THREE.BoxGeometry(.2, .03, .2), new THREE.MeshBasicMaterial({ color: 0xffffff }), N * N);
+  const mt = new THREE.Matrix4(), col = new THREE.Color(); let k = 0;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    mt.makeTranslation((i - (N - 1) / 2) * .26, .39, (j - (N - 1) / 2) * .26); cores.setMatrixAt(k, mt);
+    const v = .12 + .88 * Math.pow(Math.random(), 2.4) * (0.6 + 0.4 * Math.sin(i * .7 + j * .4)); col.setRGB(v, v, v); cores.setColorAt(k++, col);
+  }
+  scene.add(cores);
+  // traces with glowing pulses
+  const glowTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  for (let t = 0; t < 26; t++) {
+    const side = t % 4, off = (Math.random() - .5) * 4.2, far = 9 + Math.random() * 8;
+    const a = [[off, -far], [off, far], [-far, off], [far, off]][side], b = [[off, -2.7], [off, 2.7], [-2.7, off], [2.7, off]][side];
+    const pts = [new THREE.Vector3(a[0], .01, a[1]), new THREE.Vector3(b[0], .01, b[1])];
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x3a3a3a })));
+    const f = Math.random(), p = pts[0].clone().lerp(pts[1], f);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: .9, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending })); sp.position.set(p.x, .25, p.z); sp.scale.setScalar(.45); scene.add(sp);
+  }
+  // die glow
+  const dg = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending })); dg.position.set(0, .6, 0); dg.scale.setScalar(9); scene.add(dg);
+  // dust
+  const D = 500, dp = new Float32Array(D * 3); for (let i = 0; i < D; i++) { dp[i * 3] = (Math.random() - .5) * 26; dp[i * 3 + 1] = Math.random() * 7; dp[i * 3 + 2] = (Math.random() - .5) * 26; }
+  const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute("position", new THREE.BufferAttribute(dp, 3));
+  scene.add(new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xffffff, size: .035, transparent: true, opacity: .55 })));
+  r.render(scene, cam); document.body.dataset.done = "1";
+}
+</script></body></html>

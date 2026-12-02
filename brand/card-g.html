@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- FLOPX post card, style G (product UI). 1600x900. White and grey only.
+     card-g.html?k=<kind>  kinds: markets, terminal, board, token, roadmap, agents, gpu, changelog
+     Screenshots live in shots/ (2880px wide, taken from flopx.xyz with headless Edge). -->
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1600px;height:900px;overflow:hidden;background:#050506;color:#fff;font-family:Geist,sans-serif}
+.card{position:relative;width:1600px;height:900px;overflow:hidden;
+  background:radial-gradient(1100px 700px at 78% 40%,rgba(255,255,255,.13),transparent 60%),radial-gradient(600px 400px at 10% 100%,rgba(255,255,255,.05),transparent 70%),#050506}
+.left{position:absolute;left:84px;top:84px;bottom:70px;width:560px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:14px;font:700 28px Geist;letter-spacing:-.01em}
+.eb{margin-top:auto;font:500 16px "Geist Mono";letter-spacing:.14em;text-transform:uppercase;color:#77777d}
+h1{margin-top:22px;font:700 100px/.92 Geist;letter-spacing:-.055em;background:linear-gradient(180deg,#fff 50%,#8a8a8a);-webkit-background-clip:text;color:transparent}
+p{margin-top:28px;font:500 24px/1.45 Geist;color:#a4a4aa}
+.stats{display:flex;gap:34px;margin-top:38px;margin-bottom:auto}
+.stats div{font:500 14px "Geist Mono";letter-spacing:.12em;text-transform:uppercase;color:#77777d;white-space:nowrap}
+.stats b{display:block;margin-top:8px;font:600 34px "Geist Mono";letter-spacing:-.03em;color:#fff;text-transform:none}
+.foot{font:500 16px "Geist Mono";letter-spacing:.12em;text-transform:uppercase;color:#77777d}
+.stage{position:absolute;left:660px;top:96px;perspective:2200px}
+.win{width:1300px;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.22);background:#0b0b0c;transform:rotateY(-16deg) rotateX(7deg) rotateZ(1deg);transform-origin:left center;
+  box-shadow:0 60px 140px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.6),0 0 120px rgba(255,255,255,.08)}
+.bar{height:44px;display:flex;align-items:center;gap:9px;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.1);background:#111113}
+.bar i{width:12px;height:12px;border-radius:50%;background:#3a3a3d}
+.bar span{margin-left:18px;padding:6px 16px;border-radius:8px;background:#1b1b1e;font:500 15px "Geist Mono";color:#9a9aa0}
+.shot{width:1300px;height:880px;background-repeat:no-repeat;background-size:1300px auto;filter:grayscale(1)}
+</style></head><body>
+<div id="root"></div>
+<script>
+const q = new URLSearchParams(location.search), k = q.get("k") || "markets";
+const LOGO = `<svg width="34" height="34" viewBox="0 0 26 26"><rect x="1" y="1" width="24" height="24" rx="2" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M7 8h12M7 13h8M7 18h4" stroke="#fff" stroke-width="2.6"/></svg>`;
+// y = crop offset in card pixels (screenshot scaled to 1300px wide)
+const K = {
+  markets: { shot: "markets", y: 0, url: "flopx.xyz/markets", h: "One screen.<br>Every GPU.", p: "Live index, candles, availability and sources. Free, no key, refreshed every 5 minutes.",
+    stats: [["H100 SXM", "$2.68"], ["Rentable", "7/66"], ["GPUs", "15"]] },
+  terminal: { shot: "home", y: 905, url: "flopx.xyz/#terminal", h: "Ask the<br>index.", p: "Type a GPU, get the fair price, the range, the sources and what is free right now.",
+    stats: [["Commands", "6"], ["GPUs", "15"], ["Key", "none"]] },
+  board: { shot: "home", y: 1810, url: "flopx.xyz/#board", h: "One number<br>per GPU.", p: "Fifteen GPUs, B300 to RTX 3090. Price, range, providers and live availability.",
+    stats: [["B300", "$9.00"], ["H100 SXM", "$2.68"], ["RTX 4090", "$0.39"]] },
+  token: { shot: "token", y: 740, url: "flopx.xyz/token", h: "$XFLOP,<br>on-chain.", p: "Candles built from Uniswap v4 swaps on Robinhood Chain. No third-party feed.",
+    stats: [["Chain", "4663"], ["Pool", "v4"], ["Candles", "5m–1d"]] },
+  roadmap: { shot: "roadmap", y: 0, url: "flopx.xyz/roadmap", h: "Phase 01<br>shipped.", p: "Four phases, built in the open. Every shipped item links to something you can check.",
+    stats: [["Shipped", "8/21"], ["Releases", "5"], ["Phase", "02"]] },
+  agents: { shot: "docs", y: 0, url: "flopx.xyz/docs", h: "Agents<br>read JSON.", p: "OpenAPI 3.1 and llms.txt. One GET returns price, range, sources and availability.",
+    stats: [["Endpoints", "7"], ["Auth", "none"], ["CORS", "open"]] },
+  gpu: { shot: "gpu", y: 0, url: "flopx.xyz/gpu?id=H100_SXM", h: "H100 SXM,<br>up close.", p: "Every GPU has its own page: history, providers, depth and what you can rent now.",
+    stats: [["Index", "$2.68"], ["Range", "2.56–2.80"], ["Free", "7/66"]] },
+  changelog: { shot: "changelog", y: 0, url: "flopx.xyz/changelog", h: "Shipped,<br>in public.", p: "Five releases in two days. Each one logged with what changed and why.",
+    stats: [["Releases", "5"], ["Latest", "v0.5"], ["Code", "MIT"]] },
+};
+const d = K[k] || K.markets;
+for (const key of ["h", "p", "url"]) if (q.get(key)) d[key] = q.get(key);
+if (q.get("stats")) try { d.stats = JSON.parse(q.get("stats")); } catch {}
+document.getElementById("root").innerHTML = `<div class="card">
+  <div class="left"><div class="brand">${LOGO} FLOPX</div>
+    <div class="eb">${q.get("eb") || "flopx.xyz · " + (q.get("date") || "02 dec 2026")}</div>
+    <h1>${d.h}</h1><p>${d.p}</p>
+    <div class="stats">${d.stats.map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join("")}</div>
+    <div class="foot">Robinhood Chain · $XFLOP</div></div>
+  <div class="stage"><div class="win"><div class="bar"><i></i><i></i><i></i><span>${d.url}</span></div>
+    <div class="shot" style="background-image:url(shots/${d.shot}.png);background-position:0 -${d.y}px"></div></div></div></div>`;
+</script></body></html>

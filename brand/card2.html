@@ -1,0 +1,200 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- FLOPX post card v2, 1600x900. card2.html?s=a..f  (a paper, b monolith, c terminal, d receipt, e blueprint, f broadsheet). Black and white only. -->
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Geist+Mono:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* ---------- D: RECEIPT ---------- */
+.d{width:1600px;height:900px;background:#0b0b0b;position:relative;overflow:hidden;font-family:"Geist Mono",monospace}
+.d .side{position:absolute;left:90px;top:90px;width:560px;color:#fff}
+.d .side h1{font:800 120px/.88 Geist;letter-spacing:-.06em}
+.d .side h1 span{color:#6a6a6a}
+.d .side p{margin-top:34px;font:500 24px/1.5 "Geist Mono";color:#a5a5a5}
+.d .side .brand{position:absolute;top:640px;display:flex;gap:14px;align-items:center;font:700 26px Geist;color:#fff}
+.d .rc{position:absolute;right:150px;top:-20px;width:560px;height:980px;background:#f4f3ee;color:#111;padding:70px 46px 0;transform:rotate(3deg);box-shadow:0 40px 80px rgba(0,0,0,.6);
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 14px) no-repeat,radial-gradient(circle at 10px 14px,transparent 9px,#000 10px) bottom/20px 14px repeat-x}
+.d .rc .rh{text-align:center;font:700 34px Geist;letter-spacing:.02em}
+.d .rc .rs{text-align:center;font:500 16px "Geist Mono";color:#555;margin-top:6px;letter-spacing:.08em}
+.d .rc .dash{border-top:2px dashed #111;margin:22px 0}
+.d .rc .ln{display:flex;justify-content:space-between;font:500 21px/1.9 "Geist Mono"}
+.d .rc .ln.sm{font-size:16px;color:#555;line-height:1.7}
+.d .rc .tot{display:flex;justify-content:space-between;font:800 40px Geist;letter-spacing:-.02em}
+.d .rc .bc{height:74px;margin-top:22px;background:repeating-linear-gradient(90deg,#111 0 3px,transparent 3px 5px,#111 5px 6px,transparent 6px 10px,#111 10px 14px,transparent 14px 16px)}
+.d .rc .th{text-align:center;font:500 17px "Geist Mono";margin-top:14px;letter-spacing:.1em}
+
+/* ---------- E: BLUEPRINT ---------- */
+.e{width:1600px;height:900px;background:#000;color:#fff;font-family:"Geist Mono",monospace;position:relative;overflow:hidden}
+.e .g{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:100px 100px,100px 100px,20px 20px,20px 20px}
+.e svg.chip{position:absolute;left:0;top:0}
+.e .tb{position:absolute;right:60px;bottom:60px;width:560px;border:2px solid #fff;background:#000;font:500 17px "Geist Mono"}
+.e .tb div{display:grid;grid-template-columns:150px 1fr;border-top:1px solid #fff}
+.e .tb div:first-child{border-top:0}
+.e .tb span{padding:10px 14px;border-right:1px solid #fff;color:#9a9a9a;letter-spacing:.08em;text-transform:uppercase;font-size:14px}
+.e .tb b{padding:10px 14px;font-weight:500}
+.e .tb .t b{font:800 30px Geist;letter-spacing:-.02em}
+.e .hd{position:absolute;left:60px;top:56px;font:500 18px "Geist Mono";letter-spacing:.14em;color:#9a9a9a;text-transform:uppercase}
+.e .hd b{color:#fff;font-weight:500}
+.e h1{position:absolute;left:60px;bottom:60px;font:800 110px/.86 Geist;letter-spacing:-.06em}
+.e h1 span{-webkit-text-stroke:2px #fff;color:transparent}
+
+/* ---------- F: BROADSHEET ---------- */
+.f{width:1600px;height:900px;background:#f1efe8;color:#111;padding:44px 70px;position:relative;font-family:"Instrument Serif",serif}
+.f .mast{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:4px double #111;padding-bottom:12px}
+.f .mast .t{font:400 86px/1 "Instrument Serif";letter-spacing:-.01em}
+.f .mast .m{font:500 15px/1.6 "Geist Mono";letter-spacing:.12em;text-transform:uppercase;text-align:right}
+.f .strap{display:flex;justify-content:space-between;font:500 14px "Geist Mono";letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid #111;padding:9px 0}
+.f .cols{display:grid;grid-template-columns:1.55fr 1px 1fr;gap:40px;margin-top:44px}
+.f .cols .rule{background:#111}
+.f h1{font:400 150px/.88 "Instrument Serif";letter-spacing:-.025em}
+.f h1 i{font-style:italic}
+.f .dek{margin-top:30px;font:italic 400 38px/1.25 "Instrument Serif";color:#333}
+.f .by{margin-top:22px;font:500 14px "Geist Mono";letter-spacing:.14em;text-transform:uppercase;color:#555}
+.f .tbl .k{font:500 14px "Geist Mono";letter-spacing:.14em;text-transform:uppercase;border-bottom:2px solid #111;padding-bottom:8px;display:flex;justify-content:space-between}
+.f .tbl div.r{display:grid;grid-template-columns:1.5fr .8fr .8fr;padding:18px 0;border-bottom:1px solid #bdbab0;font:400 30px "Instrument Serif"}
+.f .tbl div.r span:not(:first-child){text-align:right;font:500 20px "Geist Mono";align-self:center}
+.f .tbl .note{margin-top:16px;font:italic 400 22px/1.3 "Instrument Serif";color:#444}
+.f .foot{position:absolute;left:70px;right:70px;bottom:40px;border-top:1px solid #111;padding-top:10px;display:flex;justify-content:space-between;font:500 14px "Geist Mono";letter-spacing:.14em;text-transform:uppercase}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1600px;height:900px;overflow:hidden}
+.mono{font-family:"Geist Mono",monospace}
+.logo{display:inline-block;vertical-align:middle}
+
+/* ---------- A: PAPER ---------- */
+.a{width:1600px;height:900px;background:#ecebe6;color:#0a0a0a;font-family:Geist,sans-serif;padding:64px 80px;position:relative}
+.a .top{display:flex;justify-content:space-between;align-items:center;font:500 19px "Geist Mono";letter-spacing:.12em;text-transform:uppercase}
+.a .top .brand{display:flex;gap:14px;align-items:center;font:700 26px Geist;letter-spacing:-.01em;text-transform:none}
+.a hr{border:0;border-top:2px solid #0a0a0a;margin:26px 0 0}
+.a .main{display:grid;grid-template-columns:1.1fr 1fr;gap:70px;margin-top:96px}
+.a h1{font:800 166px/.86 Geist;letter-spacing:-.065em}
+.a h1 em{font-style:normal;color:#9a9992}
+.a .lede{margin-top:34px;font:500 26px/1.4 Geist;max-width:620px;color:#2a2a28}
+.a .fig{border-top:2px solid #0a0a0a;padding-top:20px}
+.a .fig .k{display:flex;justify-content:space-between;font:500 17px "Geist Mono";letter-spacing:.1em;text-transform:uppercase;color:#55544f}
+.a .waffle{display:grid;grid-template-columns:repeat(16,1fr);gap:7px;margin:22px 0 26px}
+.a .waffle i{aspect-ratio:1;border:1.5px solid #0a0a0a;border-radius:3px}
+.a .waffle i.on{background:#0a0a0a}
+.a .rows div{display:grid;grid-template-columns:1.6fr 1fr 1fr .8fr;padding:12px 0;border-top:1px solid #c9c8c1;font:500 21px "Geist Mono"}
+.a .rows div span:not(:first-child){text-align:right}
+.a .rows .h{font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:#77766f;border-top:0;padding-top:0}
+.a .foot{position:absolute;left:80px;right:80px;bottom:52px;display:flex;justify-content:space-between;font:500 18px "Geist Mono";letter-spacing:.1em;text-transform:uppercase;color:#55544f}
+
+/* ---------- B: MONOLITH ---------- */
+.b{width:1600px;height:900px;background:#000;color:#fff;font-family:Geist,sans-serif;position:relative;overflow:hidden}
+.b .tag{position:absolute;left:80px;top:66px;font:500 19px "Geist Mono";letter-spacing:.14em;text-transform:uppercase;color:#8a8a8a}
+.b .tag b{color:#fff;font-weight:500}
+.b .brand{position:absolute;right:80px;top:56px;display:flex;gap:14px;align-items:center;font:700 28px Geist}
+.b .num{position:absolute;left:62px;top:150px;font:800 360px/.8 Geist;letter-spacing:-.08em}
+.b .num sup{font-size:120px;vertical-align:top;letter-spacing:-.04em;margin-right:6px;position:relative;top:22px;color:#777}
+.b .unit{position:absolute;left:84px;top:470px;font:500 26px "Geist Mono";color:#9a9a9a}
+.b .unit b{color:#fff;font-weight:500}
+.b .side{position:absolute;right:80px;top:170px;width:470px}
+.b .side .k{font:500 16px "Geist Mono";letter-spacing:.12em;text-transform:uppercase;color:#8a8a8a;display:flex;justify-content:space-between}
+.b .side .big{font:700 92px/1 Geist;letter-spacing:-.05em;margin:14px 0 6px}
+.b .side .big span{color:#555}
+.b .waffle{display:grid;grid-template-columns:repeat(16,1fr);gap:6px;margin-top:22px}
+.b .waffle i{aspect-ratio:1;background:#1c1c1c;border-radius:2px}
+.b .waffle i.on{background:#fff;box-shadow:0 0 18px rgba(255,255,255,.55)}
+.b .line{position:absolute;left:80px;right:80px;top:600px;font:600 46px/1.15 Geist;letter-spacing:-.03em;color:#fff}
+.b .line span{color:#6f6f6f}
+.b .tick{position:absolute;left:0;right:0;bottom:0;height:96px;border-top:1px solid #262626;display:flex;align-items:center;gap:0;font:500 22px "Geist Mono";white-space:nowrap}
+.b .tick div{padding:0 34px;border-right:1px solid #262626;height:100%;display:flex;align-items:center;gap:14px;color:#8a8a8a}
+.b .tick div b{color:#fff;font-weight:500}
+
+/* ---------- C: TERMINAL ---------- */
+.c{width:1600px;height:900px;background:#000;color:#fff;font-family:"Geist Mono",monospace;padding:48px 56px;position:relative}
+.c .bar{display:flex;justify-content:space-between;background:#fff;color:#000;font:700 20px "Geist Mono";padding:12px 20px;letter-spacing:.06em}
+.c .box{border:3px solid #fff;border-top:0;padding:40px 44px 34px;height:calc(100% - 52px);display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center;padding-bottom:110px}
+.c h1{font:800 136px/.88 Geist;letter-spacing:-.06em;text-transform:uppercase}
+.c .p{margin-top:28px;font:500 23px/1.5 "Geist Mono";color:#bdbdbd}
+.c .p b{color:#fff;background:#fff;color:#000;padding:0 6px}
+.c pre{font:500 24px/1.7 "Geist Mono";white-space:pre;color:#cfcfcf}
+.c pre b{color:#fff;font-weight:700}
+.c pre .dim{color:#5c5c5c}
+.c .foot{position:absolute;left:100px;right:100px;bottom:76px;display:flex;justify-content:space-between;font:500 19px "Geist Mono";color:#8a8a8a;letter-spacing:.06em}
+.c .cur{display:inline-block;width:14px;height:24px;background:#fff;vertical-align:-4px;margin-left:4px}
+</style></head><body>
+<div id="root"></div>
+<script>
+const q = new URLSearchParams(location.search), s = q.get("s") || "a";
+// live index rows: [label, vram, price, listed, available]
+const D = [["H100 SXM",80,2.56,64,6],["H100 PCIe",80,2.30,8,2],["A100 SXM 80GB",80,1.49,120,27],["H200 SXM",141,4.00,50,43],["RTX 4090",24,0.38,184,184]];
+const LOGO = (c, sz = 34) => `<svg class="logo" width="${sz}" height="${sz}" viewBox="0 0 26 26"><rect x="1" y="1" width="24" height="24" rx="2" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M7 8h12M7 13h8M7 18h4" stroke="${c}" stroke-width="2.6"/></svg>`;
+const waffle = (n, on) => `<div class="waffle">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? "on" : ""}"></i>`).join("")}</div>`;
+const DATE = "02 DEC 2026";
+let html = "";
+if (s === "a") html = `<div class="a">
+  <div class="top"><span class="brand">${LOGO("#0a0a0a")} FLOPX</span><span>GPU index · Availability · ${DATE}</span></div><hr>
+  <div class="main"><div><h1>64 listed.<br><em>6 rentable.</em></h1>
+    <p class="lede">H100 SXM right now. A listing is not a GPU you can rent. FLOPX tracks both, every 5 minutes.</p></div>
+    <div class="fig"><div class="k"><span>H100 SXM · each square = 1 GPU</span><span>6 / 64</span></div>${waffle(64, 6)}
+    <div class="rows"><div class="h"><span>GPU</span><span>$/hr</span><span>Listed</span><span>Free</span></div>
+    ${D.slice(1).map(([n, v, p, l, a]) => `<div><span>${n}</span><span>$${p.toFixed(2)}</span><span>${l}</span><span>${a}</span></div>`).join("")}</div></div></div>
+  <div class="foot"><span>flopx.xyz/markets</span><span>Robinhood Chain · $XFLOP</span></div></div>`;
+if (s === "b") html = `<div class="b">
+  <div class="tag"><b>FLOPX</b> / H100 SXM / USD per GPU-hour</div><div class="brand">${LOGO("#fff")} flopx.xyz</div>
+  <div class="num"><sup>$</sup>2.56</div>
+  <div class="unit">index v1 · <b>on-demand</b> · ${DATE}</div>
+  <div class="side"><div class="k"><span>Rentable now</span><span>of listed</span></div><div class="big">6<span>/64</span></div>${waffle(64, 6)}</div>
+  <div class="line">The price is public. <span>The capacity isn't.<br>We publish both.</span></div>
+  <div class="tick">${D.map(([n, v, p, l, a]) => `<div>${n} <b>$${p.toFixed(2)}</b> ${a}/${l}</div>`).join("")}</div></div>`;
+if (s === "c") {
+  const bar = (a, l) => { const w = 16, f = Math.round(a / l * w); return "█".repeat(f) + `<span class="dim">${"░".repeat(w - f)}</span>`; };
+  html = `<div class="c"><div class="bar"><span>FLOPX://AVAILABILITY</span><span>${DATE} · LIVE</span></div>
+  <div class="box"><div><h1>Listed<br>≠<br>rentable.</h1><p class="p">H100 SXM: <b>64</b> listed, <b>6</b> free.<br>Price and capacity, side by side.</p></div>
+  <pre><span class="dim">$ curl flopx.xyz/v1/index</span>
+
+<b>GPU            $/HR   FREE/LISTED</b>
+${D.map(([n, v, p, l, a]) => `${n.padEnd(14)} ${p.toFixed(2).padStart(5)}  ${bar(a, l)} ${a}/${l}`).join("\n")}
+
+<span class="dim">updated every 5 min · free · no key</span><span class="cur"></span></pre></div>
+  <div class="foot"><span>${LOGO("#fff", 26)}&nbsp; flopx.xyz</span><span>ROBINHOOD CHAIN · $XFLOP</span></div></div>`;
+}
+if (s === "d") html = `<div class="d">
+  <div class="side"><h1>Your GPU bill,<br><span>itemized.</span></h1>
+    <p>Same hour, same model of GPU.<br>The price depends on where you rent.<br>FLOPX prints the fair one.</p>
+    <div class="brand">${LOGO("#fff")} flopx.xyz</div></div>
+  <div class="rc"><div class="rh">FLOPX INDEX</div><div class="rs">USD / GPU-HOUR · ${DATE} · 14:05 UTC</div><div class="dash"></div>
+    ${D.map(([n, v, p]) => `<div class="ln"><span>1 × ${n}</span><span>$${p.toFixed(2)}</span></div>`).join("")}
+    <div class="dash"></div>
+    <div class="ln sm"><span>Sources</span><span>Akash · Lium</span></div>
+    <div class="ln sm"><span>Method</span><span>median of medians</span></div>
+    <div class="ln sm"><span>Spot / MIG</span><span>excluded</span></div>
+    <div class="ln sm"><span>API key</span><span>none</span></div>
+    <div class="dash"></div>
+    <div class="tot"><span>H100 SXM</span><span>$2.56</span></div>
+    <div class="bc"></div><div class="th">THANK YOU · REFRESHED EVERY 5 MIN</div></div></div>`;
+if (s === "e") {
+  // H100-style package drawing: board, die, HBM stacks, dimension lines and callouts
+  const svg = `<svg class="chip" width="1600" height="900" viewBox="0 0 1600 900" fill="none" stroke="#fff"><g transform="translate(210,-10) scale(.85)">
+    <rect x="300" y="190" width="560" height="440" rx="6" stroke-width="2.5"/>
+    <rect x="460" y="300" width="240" height="220" stroke-width="2.5"/>
+    ${[0, 1, 2].map((i) => `<rect x="370" y="${300 + i * 76}" width="66" height="64" stroke-width="1.6"/><rect x="724" y="${300 + i * 76}" width="66" height="64" stroke-width="1.6"/>`).join("")}
+    <path d="M480 320h200M480 340h200M480 360h200" stroke-width=".7" opacity=".5"/>
+    ${Array.from({ length: 22 }, (_, i) => `<path d="M${320 + i * 24} 630v18" stroke-width="1.4"/>`).join("")}
+    <path d="M300 690H860M300 680v20M860 680v20" stroke-width="1.2"/><text x="580" y="722" fill="#fff" stroke="none" font-family="Geist Mono" font-size="18" text-anchor="middle">80 GB HBM3</text>
+    <path d="M250 190V630M240 190h20M240 630h20" stroke-width="1.2"/><text x="236" y="415" fill="#fff" stroke="none" font-family="Geist Mono" font-size="18" text-anchor="end">SXM5</text>
+    <path d="M700 300L960 220H1040" stroke-width="1.2"/><circle cx="700" cy="300" r="5" fill="#fff"/>
+    <text x="1050" y="184" fill="#9a9a9a" stroke="none" font-family="Geist Mono" font-size="16" letter-spacing="2">A · INDEX</text>
+    <text x="1050" y="250" fill="#fff" stroke="none" font-family="Geist" font-weight="800" font-size="44">$2.56 / hr</text>
+    <path d="M790 460L960 400H1040" stroke-width="1.2"/><circle cx="790" cy="460" r="5" fill="#fff"/>
+    <text x="1050" y="364" fill="#9a9a9a" stroke="none" font-family="Geist Mono" font-size="16" letter-spacing="2">B · RENTABLE NOW</text>
+    <text x="1050" y="430" fill="#fff" stroke="none" font-family="Geist" font-weight="800" font-size="44">6 of 64</text></g>
+  </svg>`;
+  html = `<div class="e"><div class="g"></div>${svg}
+  <div class="hd"><b>FLOPX</b> / SHEET 01 / H100 SXM</div>
+  <h1>Spec'd.<br><span>Priced.</span></h1>
+  <div class="tb"><div class="t"><span>Drawing</span><b>H100 SXM · index v1</b></div><div><span>Price</span><b>$2.56 / GPU-hour, on-demand</b></div>
+    <div><span>Capacity</span><b>6 rentable / 64 listed</b></div><div><span>Method</span><b>median of provider medians</b></div>
+    <div><span>Date</span><b>${DATE} · flopx.xyz</b></div></div></div>`;
+}
+if (s === "f") html = `<div class="f">
+  <div class="mast"><div class="t">The FLOPX Index</div><div class="m">Vol. 1 · No. 6<br>${DATE}<br>Robinhood Chain · $XFLOP</div></div>
+  <div class="strap"><span>Compute · Markets · Agents</span><span>Refreshed every five minutes</span><span>flopx.xyz</span></div>
+  <div class="cols"><div><h1>Sixty-four H100s listed. <i>Six</i> to rent.</h1>
+    <p class="dek">The listing says plenty. The market says otherwise. Our index now prints both numbers, side by side.</p>
+    <p class="by">By the FLOPX desk · Index v1</p></div><div class="rule"></div>
+    <div class="tbl"><div class="k"><span>Today's board</span><span>$/hr · free</span></div>
+    ${D.map(([n, v, p, l, a]) => `<div class="r"><span>${n}</span><span>$${p.toFixed(2)}</span><span>${a}/${l}</span></div>`).join("")}
+    <p class="note">Median of provider medians. Spot and MIG excluded.</p></div></div>
+  <div class="foot"><span>Open source · MIT</span><span>Free API · no key</span><span>Not financial advice</span></div></div>`;
+document.getElementById("root").innerHTML = html;
+</script></body></html>
