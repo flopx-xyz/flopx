@@ -52,7 +52,7 @@
       <div class="ans" id="a-out"></div>
       <div class="meta" id="a-meta"></div>
     </div>
-    <p class="mu small" style="margin-top:14px">Free: 5 questions a day. With an <a class="acc" href="account.html">API key</a>: 20. Holders of 1,000,000 $XFLOP: 100. The model can be wrong; check the numbers on the <a class="acc" href="index.html#board">index</a>. Not financial advice. Powered by DeepSeek.</p>
+    <p class="mu small" style="margin-top:14px">Free: 5 questions a day. With an <a class="acc" href="account.html">API key</a>: 20. Holders of 1,000,000 $XFLOP: 100. The model can be wrong; check the numbers on the <a class="acc" href="index.html#board">index</a>. Not financial advice.</p>
   </section>
 
   <section class="sec">
@@ -66,6 +66,7 @@
   -H "content-type: application/json" \
   -H "x-api-key: fx_..." \
   -d '{"question":"cheapest setup for Llama 70B?"}'</pre></div>
+    <p class="mu small" style="margin-top:14px">FLOPX AI runs on the DeepSeek language model, with FLOPX data as its only source of prices.</p>
   </section>
 </main>
 
@@ -99,7 +100,7 @@
   fetch(BASE + "/v1/brief").then((r) => r.ok ? r.json() : null).then((b) => {
     if (!b) { $("b-text").textContent = "The first daily brief is written at the next index run after Ask FLOPX is switched on."; return; }
     $("b-text").textContent = b.text;
-    $("b-meta").textContent = `${b.date} · prices as of ${b.pricesAt.slice(11, 16)} UTC · written by ${b.model} from the FLOPX index`;
+    $("b-meta").textContent = `${b.date} · prices as of ${b.pricesAt.slice(11, 16)} UTC · written by FLOPX AI from the index`;
   }).catch(() => { $("b-text").textContent = "Brief unavailable."; });
 })();
 </script>
