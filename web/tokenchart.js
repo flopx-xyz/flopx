@@ -1,4 +1,4 @@
-// $XFLOP chart in the site's black-and-white style. Data from /v1/token/* (GeckoTerminal + DexScreener via our edge cache).
+// $XFLOP chart in the site's black-and-white style. Candles from /v1/token/ohlcv (our on-chain swap log), stats from /v1/token/stats (DexScreener).
 (function () {
   const $ = (id) => document.getElementById(id);
   const cv = $("tk-canvas");
