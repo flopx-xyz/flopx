@@ -1,0 +1,24 @@
+{
+  "language": "Solidity",
+  "sources": {
+    "FlopxOracle.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\n/// @title FLOPX GPU-hour price oracle\n/// @notice Fair USD price of one GPU-hour per GPU model, pushed from the FLOPX index (https://flopx.xyz).\n///         The index is the median of per-provider medians of public marketplace prices; method: https://flopx.xyz/docs#method\n///         GPU ids are the FLOPX ids as left-aligned ASCII bytes32, e.g. bytes32(\"H100_SXM\").\n/// @dev Prices have 6 decimals: 2_560000 = $2.56 per GPU-hour. One updater key pushes; the owner can rotate it.\ncontract FlopxOracle {\n    struct Price {\n        uint64 price;      // USD per GPU-hour, 6 decimals\n        uint64 min;        // lowest provider median, 6 decimals\n        uint64 max;        // highest provider median, 6 decimals\n        uint32 updatedAt;  // unix seconds of the index run (not of the transaction)\n        uint16 providers;  // providers that priced this GPU\n        uint32 available;  // GPUs rentable at that run (type(uint32).max = unknown)\n    }\n\n    uint8 public constant decimals = 6;\n    string public constant description = \"FLOPX GPU-hour index, USD per GPU-hour\";\n\n    address public owner;\n    address public updater;\n    bytes32[] private _ids;\n    mapping(bytes32 => Price) private _prices;\n\n    event PriceUpdated(bytes32 indexed gpu, uint64 price, uint32 updatedAt);\n    event UpdaterChanged(address updater);\n    event OwnerChanged(address owner);\n\n    error NotOwner();\n    error NotUpdater();\n    error UnknownGpu(bytes32 gpu);\n    error BadInput();\n\n    constructor(address updater_) {\n        owner = msg.sender;\n        updater = updater_;\n        emit OwnerChanged(msg.sender);\n        emit UpdaterChanged(updater_);\n    }\n\n    /// @notice Push one index run. Entries older than what is stored are skipped, so a late tx never rolls a price back.\n    function push(bytes32[] calldata ids, Price[] calldata prices) external {\n        if (msg.sender != updater) revert NotUpdater();\n        if (ids.length != prices.length) revert BadInput();\n        for (uint256 i; i < ids.length; ++i) {\n            Price calldata p = prices[i];\n            if (p.price == 0 || p.updatedAt > block.timestamp + 300) revert BadInput();\n            Price storage cur = _prices[ids[i]];\n            if (cur.updatedAt == 0) _ids.push(ids[i]);\n            else if (p.updatedAt <= cur.updatedAt) continue;\n            _prices[ids[i]] = p;\n            emit PriceUpdated(ids[i], p.price, p.updatedAt);\n        }\n    }\n\n    /// @notice Latest price for a GPU. Check `updatedAt` against your own staleness limit.\n    function getPrice(bytes32 gpu) external view returns (uint64 price, uint32 updatedAt) {\n        Price memory p = _prices[gpu];\n        if (p.updatedAt == 0) revert UnknownGpu(gpu);\n        return (p.price, p.updatedAt);\n    }\n\n    /// @notice Full record for a GPU: price, provider range, provider count, availability.\n    function getRecord(bytes32 gpu) external view returns (Price memory) {\n        Price memory p = _prices[gpu];\n        if (p.updatedAt == 0) revert UnknownGpu(gpu);\n        return p;\n    }\n\n    /// @notice Every GPU ever pushed and its latest record.\n    function getAll() external view returns (bytes32[] memory ids, Price[] memory prices) {\n        ids = _ids;\n        prices = new Price[](ids.length);\n        for (uint256 i; i < ids.length; ++i) prices[i] = _prices[ids[i]];\n    }\n\n    function setUpdater(address updater_) external {\n        if (msg.sender != owner) revert NotOwner();\n        updater = updater_;\n        emit UpdaterChanged(updater_);\n    }\n\n    function transferOwnership(address owner_) external {\n        if (msg.sender != owner) revert NotOwner();\n        owner = owner_;\n        emit OwnerChanged(owner_);\n    }\n}\n"
+    }
+  },
+  "settings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 1000
+    },
+    "evmVersion": "shanghai",
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.deployedBytecode.object"
+        ]
+      }
+    }
+  }
+}

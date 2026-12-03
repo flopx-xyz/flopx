@@ -52,4 +52,5 @@ No key needed. Without a key: 60 requests/min per IP. Sign in with a wallet at h
 - $XFLOP token (Robinhood Chain, 4663): 0x82b9519671c05e39f12b67197a6a4f14ead3116d (https://robinhoodchain.blockscout.com/token/0x82b9519671c05e39f12b67197a6a4f14ead3116d)
 - $XFLOP supply: https://flopx.xyz/v1/token/supply (JSON), /v1/token/supply/total and /v1/token/supply/circulating (plain number). Max supply fixed at 1,000,000,000 (no mint function, no owner); burned tokens sit at 0x000000000000000000000000000000000000dEaD and are excluded from total and circulating.
 - FlopxOracle (Robinhood Chain): 0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5 (https://robinhoodchain.blockscout.com/address/0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5)
+- FlopxQuote example consumer: 0xe4c144a67d937512408a338278d06d636dc740d2. quote(string gpu, uint256 gpus, uint256 hours) -> (costUsd 6dp, pricePerGpuHourUsd 6dp, rentableNow, updatedAt); cheapest(string[] models, gpus, hours).
 - Source: https://github.com/flopx-xyz/flopx

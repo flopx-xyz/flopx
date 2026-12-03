@@ -1,0 +1,24 @@
+{
+  "language": "Solidity",
+  "sources": {
+    "FlopxQuote.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\n/// @notice The part of FlopxOracle this contract reads (https://flopx.xyz/docs#oracle).\ninterface IFlopxOracle {\n    struct Price {\n        uint64 price;      // USD per GPU-hour, 6 decimals\n        uint64 min;\n        uint64 max;\n        uint32 updatedAt;  // unix seconds of the index run\n        uint16 providers;\n        uint32 available;  // type(uint32).max = unknown\n    }\n    function getRecord(bytes32 gpu) external view returns (Price memory);\n}\n\n/// @title FLOPX compute quote\n/// @notice Example consumer of FlopxOracle: prices a GPU job on-chain at the live FLOPX index.\n///         Try it from the explorer's \"Read contract\" tab, e.g. quote(\"H100_SXM\", 8, 24).\n/// @dev All USD amounts have 6 decimals. Reverts if the oracle price is older than MAX_AGE.\ncontract FlopxQuote {\n    IFlopxOracle public immutable oracle;\n    uint256 public constant MAX_AGE = 2 hours;\n    uint32 private constant UNKNOWN = type(uint32).max;\n\n    error StalePrice(string gpu, uint32 updatedAt);\n    error UnknownGpu(string gpu);\n    error BadInput();\n\n    constructor(IFlopxOracle oracle_) {\n        oracle = oracle_;\n    }\n\n    /// @notice Cost of running `gpus` GPUs of model `gpu` for `hours_` hours at the current index.\n    /// @return costUsd total USD, 6 decimals\n    /// @return pricePerGpuHourUsd index price, 6 decimals\n    /// @return rentableNow GPUs of this model rentable at the last index run (type(uint32).max if the sources do not say)\n    /// @return updatedAt unix seconds of that index run\n    function quote(string calldata gpu, uint256 gpus, uint256 hours_)\n        external\n        view\n        returns (uint256 costUsd, uint256 pricePerGpuHourUsd, uint32 rentableNow, uint32 updatedAt)\n    {\n        if (gpus == 0 || hours_ == 0) revert BadInput();\n        IFlopxOracle.Price memory p = _fresh(gpu);\n        return (uint256(p.price) * gpus * hours_, p.price, p.available, p.updatedAt);\n    }\n\n    /// @notice The cheapest of several GPU models for the same job, among fresh prices with enough GPUs rentable\n    ///         (or availability unknown). Models without a fresh price are skipped.\n    function cheapest(string[] calldata models, uint256 gpus, uint256 hours_)\n        external\n        view\n        returns (string memory gpu, uint256 costUsd, uint256 pricePerGpuHourUsd)\n    {\n        if (gpus == 0 || hours_ == 0 || models.length == 0) revert BadInput();\n        uint256 best = type(uint256).max;\n        for (uint256 i; i < models.length; i++) {\n            try oracle.getRecord(_id(models[i])) returns (IFlopxOracle.Price memory p) {\n                if (block.timestamp - p.updatedAt > MAX_AGE) continue;\n                if (p.available != UNKNOWN && p.available < gpus) continue;\n                if (p.price < best) { best = p.price; gpu = models[i]; }\n            } catch {\n                continue; // not in the oracle\n            }\n        }\n        if (best == type(uint256).max) revert BadInput();\n        return (gpu, best * gpus * hours_, best);\n    }\n\n    function _fresh(string calldata gpu) private view returns (IFlopxOracle.Price memory p) {\n        p = oracle.getRecord(_id(gpu));\n        if (p.updatedAt == 0) revert UnknownGpu(gpu);\n        if (block.timestamp - p.updatedAt > MAX_AGE) revert StalePrice(gpu, p.updatedAt);\n    }\n\n    /// @dev \"H100_SXM\" -> bytes32(\"H100_SXM\"), the oracle's id format.\n    function _id(string calldata gpu) private pure returns (bytes32 id) {\n        bytes memory b = bytes(gpu);\n        if (b.length == 0 || b.length > 32) revert UnknownGpu(gpu);\n        assembly { id := mload(add(b, 32)) }\n    }\n}\n"
+    }
+  },
+  "settings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 1000
+    },
+    "evmVersion": "shanghai",
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.deployedBytecode.object"
+        ]
+      }
+    }
+  }
+}

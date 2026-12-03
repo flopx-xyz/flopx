@@ -24,6 +24,7 @@
     <ul>
       <li>Holder access: sign in with your wallet at <a class="acc" href="account.html">/account</a> (a signed message, no transaction) to get an API key. Wallets with 1,000,000+ $XFLOP get 600 requests per minute; any key gets 120; no key 60 per IP. <code class="acc">GET /v1/account</code> shows your tier.</li>
       <li>FlopxOracle is live on Robinhood Chain at <code class="acc">0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5</code>, pushing the index on a 1% move or hourly. <code class="acc">GET /v1/oracle</code> now shows the last push.</li>
+      <li>FlopxQuote, an example contract that reads the oracle: <code class="acc">quote("H100_SXM", 8, 24)</code> prices a GPU job on-chain at the live index, <code class="acc">cheapest(...)</code> picks the cheapest model with enough GPUs free. Address in the <a class="acc" href="docs.html#oracle">docs</a>.</li>
       <li>$XFLOP supply endpoints for listings: <code class="acc">/v1/token/supply</code>, <code class="acc">/total</code>, <code class="acc">/circulating</code>, read live from the contract. Burned tokens and the public team wallet are excluded from circulating supply.</li>
     </ul>
   </div>
