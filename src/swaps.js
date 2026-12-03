@@ -8,6 +8,8 @@ export const POOL_ID = "0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40d
 export const SWAP_TOPIC = "0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f";
 export const LAUNCH_BLOCK = 0x7a11e05;
 const CHUNK = 200_000;
+const LOG_CAP = 1000; // max logs the public RPC returns per eth_getLogs
+const RPC_BUDGET = 20; // RPC calls per cron run, under the Worker subrequest limit; a backlog catches up over runs
 
 /** two's complement int from a 32-byte hex word */
 function int256(hex) { const v = BigInt("0x" + hex); return v >= 1n << 255n ? v - (1n << 256n) : v; }
@@ -41,26 +43,48 @@ async function rpc(fetchFn, body, tries = 5) {
   }
 }
 
-/** Fetch and decode swaps in [from, to], with block timestamps. */
-export async function fetchSwaps(fetchFn, from, to) {
+/**
+ * Fetch and decode swaps from block `from` on, with block timestamps, within a request budget.
+ * The public RPC returns at most LOG_CAP logs per eth_getLogs, so a full window is split in half and retried.
+ * Logs carry blockTimestamp "0x0" on this chain, so timestamps come from eth_getBlockByNumber (20 per batch).
+ * Returns swaps only up to the last block whose timestamp was fetched, so the caller can resume from there.
+ * @returns {Promise<{swaps: any[], done: boolean}>}
+ */
+export async function fetchSwaps(fetchFn, from, to, budget = Infinity) {
+  let calls = 0;
   const logs = [];
-  for (let a = from; a <= to; a += CHUNK) {
-    const b = Math.min(to, a + CHUNK - 1);
-    const res = await rpc(fetchFn, { jsonrpc: "2.0", id: 1, method: "eth_getLogs",
-      params: [{ address: POOL_MANAGER, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16), topics: [SWAP_TOPIC, POOL_ID] }] });
-    if (res.error) throw new Error(`getLogs: ${res.error.message}`);
+  let a = from, complete = true;
+  while (a <= to) {
+    let b = Math.min(to, a + CHUNK - 1), res;
+    for (;;) {
+      if (calls >= budget) { complete = false; break; }
+      calls++;
+      res = await rpc(fetchFn, { jsonrpc: "2.0", id: 1, method: "eth_getLogs",
+        params: [{ address: POOL_MANAGER, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16), topics: [SWAP_TOPIC, POOL_ID] }] });
+      if (res.error) throw new Error(`getLogs: ${res.error.message}`);
+      if (res.result.length < LOG_CAP || b === a) break;
+      b = a + Math.floor((b - a) / 2); // capped: narrow the window
+    }
+    if (!complete) break;
     logs.push(...res.result);
+    a = b + 1;
   }
   const swaps = logs.map(decodeSwap);
-  const blocks = [...new Set(swaps.map((s) => s.block))];
+  /** @type {Record<number, number>} */
   const ts = {};
+  const blocks = [...new Set(swaps.map((s) => s.block))].sort((x, y) => x - y);
   for (let i = 0; i < blocks.length; i += 20) {
+    if (calls >= budget) { complete = false; break; }
     if (i) await sleep(250);
+    calls++;
     const batch = blocks.slice(i, i + 20).map((n, k) => ({ jsonrpc: "2.0", id: k, method: "eth_getBlockByNumber", params: ["0x" + n.toString(16), false] }));
     const res = await rpc(fetchFn, batch);
     for (const r of Array.isArray(res) ? res : [res]) if (r.result) ts[parseInt(r.result.number, 16)] = parseInt(r.result.timestamp, 16) * 1000;
   }
-  return swaps.filter((s) => ts[s.block]).map((s) => ({ ...s, ts: ts[s.block] }));
+  // Keep a gap-free prefix: stop at the first block without a timestamp.
+  const firstMissing = blocks.find((n) => !ts[n]);
+  const out = swaps.filter((s) => (firstMissing === undefined || s.block < firstMissing) && ts[s.block]).map((s) => ({ ...s, ts: ts[s.block] }));
+  return { swaps: out, done: complete && firstMissing === undefined };
 }
 
 /** Cron step: append new swaps to D1. @param {D1Database} db @param {typeof fetch} fetchFn */
@@ -70,7 +94,7 @@ export async function syncSwaps(db, fetchFn) {
   const head = await rpc(fetchFn, { jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] });
   const to = parseInt(head.result, 16);
   if (!(to >= from)) return 0;
-  const swaps = await fetchSwaps(fetchFn, from, to);
+  const { swaps } = await fetchSwaps(fetchFn, from, to, RPC_BUDGET);
   if (!swaps.length) return 0;
   await db.batch(swaps.map((s) => db.prepare("INSERT OR IGNORE INTO token_swaps (block, log_index, ts, price_eth, eth, side) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(s.block, s.logIndex, s.ts, s.priceEth, s.eth, s.side)));
