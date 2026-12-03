@@ -9,7 +9,7 @@ import * as lium from "../src/adapters/lium.js";
 import * as nosana from "../src/adapters/nosana.js";
 import { collect, ADAPTERS } from "../src/collect.js";
 import { handle, store, toCandles, sourceKey } from "../src/worker.js";
-import { decodeSwap } from "../src/swaps.js";
+import { decodeSwap, parseGtTrades, GT_LOG_BASE } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, HOLDER_MIN } from "../src/access.js";
@@ -320,6 +320,11 @@ function authDb() {
 const balanceRpc = (tokens) => async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0x" + (BigInt(tokens) * 10n ** 18n).toString(16) }));
 
 tests.push(
+  ["GeckoTerminal trades fill the swap log when the RPC refuses", () => {
+    const t = (block, kind, from, to, ts) => ({ attributes: { block_number: block, kind, from_token_amount: from, to_token_amount: to, block_timestamp: ts, is_anomalous: false } });
+    const rows = parseGtTrades({ data: [t(12, "sell", "1000", "0.002", "2026-12-03T13:00:02Z"), t(11, "buy", "0.001", "1000", "2026-12-03T13:00:01Z"), t(11, "buy", "0.003", "1000", "2026-12-03T13:00:01Z"), t(9, "buy", "1", "1", "2026-12-03T12:00:00Z")] }, 10);
+    eq(rows.map((r) => [r.block, r.logIndex - GT_LOG_BASE, r.side, r.eth, r.priceEth]), [[11, 0, "buy", 0.003, 0.000003], [11, 1, "buy", 0.001, 0.000001], [12, 0, "sell", 0.002, 0.000002]]);
+  }],
   ["wallet sign-in issues a key with the right tier", async () => {
     const wallet = privateKeyToAccount("0x" + "11".repeat(32));
     const db = authDb();

@@ -24,7 +24,7 @@
         ["done", "Model fit", "Pick a model, get the cheapest GPU setup you can rent now", "fit.html"],
         ["done", "Embeddable widget", "Live index on any site with two lines of HTML", "docs.html#widget"],
         ["next", "TypeScript SDK", "Typed client on npm: index, history, candles, availability"],
-        ["next", "Status page", "Public health of every collector and oracle round"],
+        ["done", "Status page", "Public health of every collector and oracle round", "status.html"],
         ["done", "$XFLOP holder access", "Wallet sign-in; holders of 1M XFLOP get 600 requests/min", "account.html"],
       ] },
     { n: "03", name: "Signals", when: "Next", status: "next",

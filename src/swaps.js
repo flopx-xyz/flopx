@@ -9,7 +9,8 @@ export const SWAP_TOPIC = "0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca
 export const LAUNCH_BLOCK = 0x7a11e05;
 const CHUNK = 200_000;
 const LOG_CAP = 1000; // max logs the public RPC returns per eth_getLogs
-const RPC_BUDGET = 20; // RPC calls per cron run, under the Worker subrequest limit; a backlog catches up over runs
+const RPC_BUDGET = 4; // RPC calls per cron run; with SWAP_TRIES each, under the Worker subrequest limit. A backlog catches up over runs
+const SWAP_TRIES = 10; // retries count as subrequests too
 
 /** two's complement int from a 32-byte hex word */
 function int256(hex) { const v = BigInt("0x" + hex); return v >= 1n << 255n ? v - (1n << 256n) : v; }
@@ -39,7 +40,7 @@ export async function rpc(fetchFn, body, tries = 5) {
     const r = await fetchFn(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (r.ok) return r.json();
     if (i >= tries - 1 || !(r.status === 429 || r.status >= 500)) throw new Error(`rpc HTTP ${r.status}`);
-    await sleep(500 * 2 ** i);
+    await sleep(Math.min(4000, 500 * 2 ** i) + Math.random() * 500);
   }
 }
 
@@ -60,7 +61,7 @@ export async function fetchSwaps(fetchFn, from, to, budget = Infinity) {
       if (calls >= budget) { complete = false; break; }
       calls++;
       res = await rpc(fetchFn, { jsonrpc: "2.0", id: 1, method: "eth_getLogs",
-        params: [{ address: POOL_MANAGER, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16), topics: [SWAP_TOPIC, POOL_ID] }] });
+        params: [{ address: POOL_MANAGER, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16), topics: [SWAP_TOPIC, POOL_ID] }] }, SWAP_TRIES);
       if (res.error) throw new Error(`getLogs: ${res.error.message}`);
       if (res.result.length < LOG_CAP || b === a) break;
       b = a + Math.floor((b - a) / 2); // capped: narrow the window
@@ -78,7 +79,7 @@ export async function fetchSwaps(fetchFn, from, to, budget = Infinity) {
     if (i) await sleep(250);
     calls++;
     const batch = blocks.slice(i, i + 20).map((n, k) => ({ jsonrpc: "2.0", id: k, method: "eth_getBlockByNumber", params: ["0x" + n.toString(16), false] }));
-    const res = await rpc(fetchFn, batch);
+    const res = await rpc(fetchFn, batch, SWAP_TRIES);
     for (const r of Array.isArray(res) ? res : [res]) if (r.result) ts[parseInt(r.result.number, 16)] = parseInt(r.result.timestamp, 16) * 1000;
   }
   // Keep a gap-free prefix: stop at the first block without a timestamp.
@@ -87,14 +88,42 @@ export async function fetchSwaps(fetchFn, from, to, budget = Infinity) {
   return { swaps: out, done: complete && firstMissing === undefined };
 }
 
+const GT_TRADES = "https://api.geckoterminal.com/api/v2/networks/robinhood/pools/" + POOL_ID + "/trades";
+/** Offset for log indexes of trades taken from GeckoTerminal (it has no log index); keeps them apart from real ones. */
+export const GT_LOG_BASE = 1_000_000;
+
+/**
+ * GeckoTerminal trades (last 24h, newest first) -> our swap rows, for blocks after `afterBlock`.
+ * Used when the public RPC refuses the Worker (HTTP 429). Price and amount come straight from the trade.
+ */
+export function parseGtTrades(json, afterBlock) {
+  const rows = (json?.data ?? []).map((d) => d.attributes).filter((a) => a && a.block_number > afterBlock && !a.is_anomalous);
+  rows.reverse(); // oldest first
+  const seen = {};
+  return rows.map((a) => {
+    const buy = a.kind === "buy";
+    const eth = Number(buy ? a.from_token_amount : a.to_token_amount), xflop = Number(buy ? a.to_token_amount : a.from_token_amount);
+    const i = (seen[a.block_number] = (seen[a.block_number] ?? -1) + 1);
+    return { block: a.block_number, logIndex: GT_LOG_BASE + i, ts: Date.parse(a.block_timestamp), priceEth: eth / xflop, eth, side: buy ? "buy" : "sell" };
+  }).filter((s) => s.eth > 0 && Number.isFinite(s.priceEth));
+}
+
 /** Cron step: append new swaps to D1. @param {D1Database} db @param {typeof fetch} fetchFn */
 export async function syncSwaps(db, fetchFn) {
   const last = await db.prepare("SELECT MAX(block) AS b FROM token_swaps").first();
   const from = (last?.b ?? LAUNCH_BLOCK - 1) + 1;
-  const head = await rpc(fetchFn, { jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] });
-  const to = parseInt(head.result, 16);
-  if (!(to >= from)) return 0;
-  const { swaps } = await fetchSwaps(fetchFn, from, to, RPC_BUDGET);
+  let swaps;
+  try {
+    const head = await rpc(fetchFn, { jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }, SWAP_TRIES);
+    const to = parseInt(head.result, 16);
+    if (!(to >= from)) return 0;
+    ({ swaps } = await fetchSwaps(fetchFn, from, to, RPC_BUDGET));
+  } catch {
+    // The public RPC often answers 429 to Cloudflare: fall back to GeckoTerminal's trade feed.
+    const r = await fetchFn(GT_TRADES, { headers: { accept: "application/json" } });
+    if (!r.ok) throw new Error(`rpc refused and geckoterminal HTTP ${r.status}`);
+    swaps = parseGtTrades(await r.json(), from - 1);
+  }
   if (!swaps.length) return 0;
   await db.batch(swaps.map((s) => db.prepare("INSERT OR IGNORE INTO token_swaps (block, log_index, ts, price_eth, eth, side) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(s.block, s.logIndex, s.ts, s.priceEth, s.eth, s.side)));

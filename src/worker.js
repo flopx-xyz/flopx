@@ -10,6 +10,7 @@ import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN } from "./access.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
+const CHAIN_CRON = "4-59/5 * * * *"; // $XFLOP swaps + supply, own invocation (subrequest limit)
 const TOKEN_TF = { "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
 
 const DAY = 86_400_000;
@@ -109,6 +110,40 @@ async function history(db, gpu, range) {
   return results.map((r) => [r.t, Math.round(r.v * 1e4) / 1e4]);
 }
 
+/**
+ * Health of every moving part, for the status page: index runs and each provider over 24h, oracle, swap log, supply.
+ * @param {any} env
+ */
+async function status(env) {
+  const now = Date.now(), db = env.DB;
+  const { results: runs } = await db.prepare("SELECT ts, providers FROM runs WHERE ts >= ? ORDER BY ts DESC").bind(now - DAY).all();
+  /** @type {Record<string, {id:string, name:string, ok:number, total:number, last:any}>} */
+  const prov = {};
+  for (const r of runs) {
+    let list = [];
+    try { list = JSON.parse(String(r.providers)); } catch {}
+    for (const x of list) {
+      const p = (prov[x.id] ??= { id: x.id, name: x.name, ok: 0, total: 0, last: null });
+      p.total++; if (x.ok) p.ok++;
+      if (!p.last) p.last = { ok: x.ok, observations: x.observations, error: x.error ?? null, at: Number(r.ts) };
+    }
+  }
+  const kv = async (k) => { const row = await db.prepare("SELECT v, ts FROM kv WHERE k = ?").bind(k).first().catch(() => null); return row ? { ...JSON.parse(String(row.v)), at: Number(row.ts) } : null; };
+  const [oracleRun, oraclePush, supply, swapSync, swaps] = await Promise.all([kv("oracle"), kv("oracle_push"), kv("supply"), kv("swaps"),
+    db.prepare("SELECT MAX(ts) AS last, COUNT(*) AS n FROM token_swaps").first().catch(() => null)]);
+  const lastRun = runs.length ? Number(runs[0].ts) : null;
+  const indexOk = lastRun !== null && now - lastRun < 15 * 60_000;
+  const oracleOk = !env.ORACLE_ADDRESS || (oraclePush !== null && now - oraclePush.at < 2 * 3_600_000);
+  return {
+    now, ok: indexOk && oracleOk,
+    index: { ok: indexOk, lastRun, runs24h: runs.length, expected24h: 288 },
+    providers: Object.values(prov).map((p) => ({ id: p.id, name: p.name, uptime24h: p.total ? Math.round((p.ok / p.total) * 1000) / 10 : null, last: p.last })),
+    oracle: { ok: oracleOk, address: env.ORACLE_ADDRESS || null, lastRun: oracleRun, lastPush: oraclePush ? { tx: oraclePush.tx, at: oraclePush.at } : null },
+    swaps: { ok: !!swapSync?.ok && now - swapSync.at < 20 * 60_000, lastSync: swapSync, lastTrade: swaps?.last ?? null, trades: swaps?.n ?? 0 },
+    supply: supply ? { circulating: supply.circulating, at: supply.at } : null,
+  };
+}
+
 /** @param {Request} request @param {{DB: D1Database, ASSETS?: Fetcher}} env @param {typeof fetch} [fetchFn] upstream fetch (injectable for tests) */
 export async function handle(request, env, fetchFn = fetch) {
   const url = new URL(request.url);
@@ -157,6 +192,7 @@ export async function handle(request, env, fetchFn = fetch) {
         const data = await latestIndex(env.DB);
         return data ? json(data) : json({ error: "no data yet" }, 503, 0);
       }
+      if (p === "/v1/status") return json(await status(env), 200, 30);
       if (p === "/v1/oracle") {
         const row = env.ORACLE_ADDRESS ? await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle'").first().catch(() => null) : null;
         return json({ chain: "Robinhood Chain", chainId: 4663, address: env.ORACLE_ADDRESS || null, live: !!(env.ORACLE_ADDRESS && env.ORACLE_KEY), lastRun: row ? JSON.parse(String(row.v)) : null, decimals: 6, deviation: DEVIATION, heartbeatSeconds: HEARTBEAT, source: "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" }, 200, 60);
@@ -232,6 +268,7 @@ export default {
 
   /** @param {ScheduledController} _c @param {any} env @param {ExecutionContext} ctx */
   async scheduled(_c, env, ctx) {
+    if (_c.cron === CHAIN_CRON) { chainJobs(env, ctx); return; }
     // The oracle runs on its own trigger: one Worker invocation has a subrequest limit, and collect + swaps use most of it.
     if (_c.cron === ORACLE_CRON) {
       ctx.waitUntil((async () => {
@@ -242,7 +279,9 @@ export default {
         let st;
         try { const tx = await pushOracle(env, run); st = { at: Date.now(), ok: true, tx }; if (tx) console.log(`oracle push ${tx}`); }
         catch (e) { st = { at: Date.now(), ok: false, error: String([e.shortMessage, e.details, e.cause?.message].filter(Boolean).join(" / ") || e.message).slice(0, 400) }; console.warn(`oracle push failed: ${st.error}`); }
-        if (env.ORACLE_ADDRESS) await env.DB.prepare("INSERT INTO kv (k, v, ts) VALUES ('oracle', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts").bind(JSON.stringify(st), st.at).run().catch(() => {});
+        const kv = "INSERT INTO kv (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts";
+        if (env.ORACLE_ADDRESS) await env.DB.prepare(kv).bind("oracle", JSON.stringify(st), st.at).run().catch(() => {});
+        if (st.ok && st.tx) await env.DB.prepare(kv).bind("oracle_push", JSON.stringify(st), st.at).run().catch(() => {});
       })());
       return;
     }
@@ -254,8 +293,14 @@ export default {
         console.log(`stored ${run.rows.length} GPUs at ${new Date(run.at).toISOString()}`);
       })(),
     );
-    // $XFLOP swaps for the token chart; independent of the index run.
-    ctx.waitUntil(readSupplyLive(fetch).then((s) => saveSupply(env.DB, s)).catch((e) => console.warn(`supply read failed: ${e.message}`)));
-    ctx.waitUntil(syncSwaps(env.DB, fetch).then((n) => console.log(`synced ${n} XFLOP swaps`)).catch((e) => console.warn(`swap sync failed: ${e.message}`)));
   },
 };
+
+/** $XFLOP swaps for the token chart and the supply feed, on their own cron trigger. @param {any} env @param {ExecutionContext} ctx */
+function chainJobs(env, ctx) {
+  const kv = "INSERT INTO kv (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts";
+  ctx.waitUntil(readSupplyLive(fetch).then((s) => saveSupply(env.DB, s)).catch((e) => console.warn(`supply read failed: ${e.message}`)));
+  ctx.waitUntil(syncSwaps(env.DB, fetch)
+    .then((n) => env.DB.prepare(kv).bind("swaps", JSON.stringify({ ok: true, synced: n }), Date.now()).run())
+    .catch((e) => env.DB.prepare(kv).bind("swaps", JSON.stringify({ ok: false, error: String(e.message).slice(0, 200) }), Date.now()).run().catch(() => {})));
+}
