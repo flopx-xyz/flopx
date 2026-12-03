@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GPU market, first 3 days · FLOPX report</title>
+<title>GPU market, first 44 hours · FLOPX report</title>
 <meta name="description" content="FLOPX market report #0: what GPU rental prices and availability did on open marketplaces from 1 to 3 December 2026.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
 <link rel="stylesheet" href="style.css">
@@ -28,7 +28,7 @@
 <header id="site-header"></header>
 <section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
   <div class="eyebrow">&gt; flopx report --from 2026-12-01 --to 2026-12-03</div>
-  <h1>GPU market,<br>first 3 days</h1>
+  <h1>GPU market,<br>first 44 hours</h1>
   <p class="lede">FLOPX report #0. What rental prices and availability did on open GPU marketplaces from 1 December, 18:00 UTC, to 3 December, 13:40 UTC: 525 index runs, one every 5 minutes.</p>
 </div></section>
 
@@ -36,7 +36,7 @@
   <section class="sec">
     <div class="num-eb">01 / In four numbers</div>
     <div class="rp-k">
-      <div><span>B300 on Lium</span><b>+31%</b><p>$9.00 → $11.80 per GPU-hour. The biggest move of the three days.</p></div>
+      <div><span>B300 on Lium</span><b>+31%</b><p>$9.00 → $11.80 per GPU-hour. The biggest move so far.</p></div>
       <div><span>H200 on Lium</span><b>−15%</b><p>$4.68 → $4.00, with 94% of listed H200s rentable on average.</p></div>
       <div><span>H100 SXM rentable</span><b>10%</b><p>On average only 1 in 10 listed H100 SXM could be rented. Now: 6 of 58.</p></div>
       <div><span>RTX 4090 / 5090 rentable</span><b>95%</b><p>Consumer cards are plentiful: almost every listing is free.</p></div>
@@ -47,13 +47,13 @@
     <div class="num-eb">02 / What happened</div>
     <p><b>Blackwell went up, Hopper went down.</b> On Lium, the one source listing both, the B300 rose from $9.00 to $11.80 per GPU-hour while the H200 fell from $4.68 to $4.00 and the B200 eased 5%, from $6.98 to $6.63. With 57 B300s listed and all of them free, the B300 move is a price change by hosts, not a sellout.</p>
     <p><b>The H100 SXM is the scarce one.</b> Its price barely moved ($2.56 on Akash all week, $2.75 on Lium), but on average only 10% of listed H100 SXMs were rentable at any moment. The A100 SXM (24%) and RTX PRO 6000 (35%) are also tight. If you need eight H100s at once, price is not the problem; finding them is.</p>
-    <p><b>Consumer GPUs are easy.</b> RTX 4090 and 5090 listings were 95% free on average, at $0.40 and $0.57 per GPU-hour now. Their Akash prices did not move at all over the three days.</p>
+    <p><b>Consumer GPUs are easy.</b> RTX 4090 and 5090 listings were 95% free on average, at $0.40 and $0.57 per GPU-hour now. Their Akash prices did not move at all.</p>
   </section>
 
   <section class="sec">
     <div class="num-eb">03 / Every GPU</div>
     <div class="panel" style="overflow-x:auto"><table>
-      <thead><tr><th>GPU</th><th class="mono">Index now</th><th class="mono">3-day range</th><th>Same source, first → now</th><th>Rentable, 3-day avg</th></tr></thead>
+      <thead><tr><th>GPU</th><th class="mono">Index now</th><th class="mono">Range so far</th><th>Same source, first → now</th><th>Rentable, average</th></tr></thead>
       <tbody>
         <tr><td>B300</td><td class="mono">$11.80</td><td class="mono">$9.00–12.00</td><td>Lium $9.00 → $11.80 (+31.1%)</td><td><span class="bar"><i style="width:100%"></i></span>100%</td></tr>
         <tr><td>B200</td><td class="mono">$6.63</td><td class="mono">$6.20–8.00</td><td>Lium $6.98 → $6.63 (−5.1%)</td><td><span class="bar"><i style="width:100%"></i></span>100%</td></tr>
@@ -74,7 +74,7 @@
         <tr><td>RTX 3090</td><td class="mono">$0.17</td><td class="mono">$0.14–0.18</td><td>Akash flat at $0.14</td><td><span class="bar"><i style="width:78%"></i></span>78%</td></tr>
       </tbody>
     </table></div>
-    <p class="small" style="margin-top:16px">How to read this. Prices are USD per GPU-hour, on demand. "Index now" is the FLOPX index at 3 December 13:40 UTC. Lium and Nosana were added as sources during these three days, so the index of a GPU can move just because a source joined; that is why the middle column compares the <b>same source</b> at its first and latest reading. "Rentable" is the share of listed GPUs that could be rented at each run, averaged over all runs. Data: <a class="acc" href="docs.html#api">the FLOPX API</a>, method: <a class="acc" href="docs.html#method">docs</a>. Not financial advice.</p>
+    <p class="small" style="margin-top:16px">How to read this. Prices are USD per GPU-hour, on demand. "Index now" is the FLOPX index at 3 December 13:40 UTC. Lium and Nosana were added as sources during these first hours, so the index of a GPU can move just because a source joined; that is why the middle column compares the <b>same source</b> at its first and latest reading. "Rentable" is the share of listed GPUs that could be rented at each run, averaged over all runs. Data: <a class="acc" href="docs.html#api">the FLOPX API</a>, method: <a class="acc" href="docs.html#method">docs</a>. Not financial advice.</p>
   </section>
 </main>
 
