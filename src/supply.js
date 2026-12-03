@@ -4,8 +4,8 @@ import { rpc } from "./swaps.js";
 import { XFLOP } from "./token.js";
 
 export const DEAD = "0x000000000000000000000000000000000000dEaD";
-/** Wallets whose tokens are locked or held by the team and must not count as circulating. None today. */
-export const LOCKED = [];
+/** Team wallets (and any locked wallets): their tokens do not count as circulating. */
+export const LOCKED = ["0xc24ed03cd53684c18075191514e740b64a8d5aff"]; // team fomo account (holds XFLOP for the fomo team tag), added 2026-12-03
 
 const pad = (a) => a.toLowerCase().replace(/^0x/, "").padStart(64, "0");
 
