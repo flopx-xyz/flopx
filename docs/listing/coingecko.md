@@ -89,7 +89,7 @@ XFLOP is the token of the FLOPX project on Robinhood Chain. The index data itsel
 |---|---|
 | Circulating Supply Amount | 979459768.11 |
 | Circulating Supply API | https://flopx.xyz/v1/token/supply/circulating |
-| Vested/Locked Wallet | Leave empty [CHECK: if the team holds XFLOP in its own wallets, list them here; they will then be subtracted from circulating supply. Tell me the addresses and I will add them to the API] |
+| Vested/Locked Wallet | Leave empty (the team holds no XFLOP wallets; confirmed 2026-12-03) |
 
 The two APIs return a plain number, read live from the contract: totalSupply() minus the balance of 0x…dEaD, cached for 5 minutes.
 
