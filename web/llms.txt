@@ -43,6 +43,10 @@ Akash Network (console API, on-chain provider bids), Lium (public nodes feed) an
 - https://flopx.xyz/roadmap.html
 - https://flopx.xyz/changelog.html
 
+## API keys
+
+No key needed. Without a key: 60 requests/min per IP. Sign in with a wallet at https://flopx.xyz/account for a key (120/min); wallets holding 1,000,000+ XFLOP get 600/min. Send it as the x-api-key header. GET /v1/account shows tier and limit.
+
 ## Contracts
 
 - $XFLOP token (Robinhood Chain, 4663): 0x82b9519671c05e39f12b67197a6a4f14ead3116d (https://robinhoodchain.blockscout.com/token/0x82b9519671c05e39f12b67197a6a4f14ead3116d)

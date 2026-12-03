@@ -20,6 +20,14 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.7.0</span><span class="date">2026-12-03</span></div>
+    <ul>
+      <li>Holder access: sign in with your wallet at <a class="acc" href="account.html">/account</a> (a signed message, no transaction) to get an API key. Wallets with 1,000,000+ $XFLOP get 600 requests per minute; any key gets 120; no key 60 per IP. <code class="acc">GET /v1/account</code> shows your tier.</li>
+      <li>FlopxOracle is live on Robinhood Chain at <code class="acc">0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5</code>, pushing the index on a 1% move or hourly. <code class="acc">GET /v1/oracle</code> now shows the last push.</li>
+      <li>$XFLOP supply endpoints for listings: <code class="acc">/v1/token/supply</code>, <code class="acc">/total</code>, <code class="acc">/circulating</code>, read live from the contract. Burned tokens and the public team wallet are excluded from circulating supply.</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.6.0</span><span class="date">2026-12-02</span></div>
     <ul>
       <li>Model fit: pick a model, precision, context and load, get the cheapest 1/2/4/8-GPU setup that can serve it at live prices, rentable setups first. Page <a class="acc" href="fit.html">Model fit</a>, API <code class="acc">GET /v1/fit</code> and <code class="acc">GET /v1/models</code>.</li>

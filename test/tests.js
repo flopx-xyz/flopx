@@ -12,6 +12,8 @@ import { handle, store, toCandles, sourceKey } from "../src/worker.js";
 import { decodeSwap } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
+import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, HOLDER_MIN } from "../src/access.js";
+import { privateKeyToAccount } from "viem/accounts";
 import vastFx from "./fixtures/vast.js";
 import runpodFx from "./fixtures/runpod.js";
 import akashFx from "./fixtures/akash.js";
@@ -295,6 +297,64 @@ export const tests = [
     eq([added.gpus[0].change24h, added.gpus[0].sourcesChanged24h], [null, true]);
   }],
 ];
+
+/** In-memory stand-in for the two auth tables, enough for src/access.js. */
+function authDb() {
+  const nonces = new Map(), keys = new Map();
+  const st = (sql, args = []) => ({
+    bind(...a) { return st(sql, a); },
+    async first() {
+      if (sql.includes("FROM auth_nonces")) return nonces.get(args[0]) ?? null;
+      if (sql.includes("FROM api_keys WHERE hash")) return [...keys.values()].find((k) => k.hash === args[0]) ?? null;
+      return null;
+    },
+    async run() {
+      if (sql.startsWith("INSERT INTO auth_nonces")) nonces.set(args[0], { address: args[1], created: args[2] });
+      else if (sql.startsWith("DELETE FROM auth_nonces WHERE nonce")) nonces.delete(args[0]);
+      else if (sql.startsWith("INSERT INTO api_keys")) keys.set(args[1], { hash: args[0], address: args[1], tier: args[2], balance: args[3], checked: args[4] });
+      return {};
+    },
+  });
+  return { nonces, keys, prepare: (sql) => st(sql), async batch(list) { for (const x of list) await x.run(); return []; } };
+}
+const balanceRpc = (tokens) => async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0x" + (BigInt(tokens) * 10n ** 18n).toString(16) }));
+
+tests.push(
+  ["wallet sign-in issues a key with the right tier", async () => {
+    const wallet = privateKeyToAccount("0x" + "11".repeat(32));
+    const db = authDb();
+    const { message, nonce } = await createNonce(db, wallet.address.toLowerCase());
+    eq(parseMessage(message).address, wallet.address, "checksummed address in the message");
+    const signature = await wallet.signMessage({ message });
+    const r = await verifyAndIssue(db, balanceRpc(2_000_000), message, signature);
+    eq([r.status, r.account.tier, r.account.balance], [200, "holder", 2_000_000]);
+    ok(r.key.startsWith("fx_") && r.key.length === 51, "key format");
+    ok(!db.nonces.has(nonce), "nonce is single-use");
+    eq((await verifyAndIssue(db, balanceRpc(2_000_000), message, signature)).status, 401, "replay refused");
+    const acc = await accountFor(db, balanceRpc(0), r.key);
+    eq([acc.address, acc.tier], [wallet.address, "holder"]);
+    eq(await accountFor(db, balanceRpc(0), "fx_" + "0".repeat(48)), null, "unknown key");
+    eq([tierFor(HOLDER_MIN), tierFor(HOLDER_MIN - 1)], ["holder", "free"]);
+  }],
+  ["sign-in refuses a signature from another wallet", async () => {
+    const owner = privateKeyToAccount("0x" + "22".repeat(32)), other = privateKeyToAccount("0x" + "33".repeat(32));
+    const db = authDb();
+    const { message } = await createNonce(db, owner.address);
+    const r = await verifyAndIssue(db, balanceRpc(5), message, await other.signMessage({ message }));
+    eq(r.status, 401);
+    eq((await createNonce(db, "0xnope").catch(() => "bad")), "bad", "malformed address");
+  }],
+  ["sign-in still issues a key when the RPC is down", async () => {
+    const w = privateKeyToAccount("0x" + "44".repeat(32));
+    const db = authDb();
+    const { message } = await createNonce(db, w.address);
+    const down = async () => new Response("busy", { status: 400 });
+    const r = await verifyAndIssue(db, down, message, await w.signMessage({ message }));
+    eq([r.status, r.account.tier, r.account.balance], [200, "free", null]);
+    const acc = await accountFor(db, down, r.key);
+    eq([acc.tier, acc.balance], ["free", null], "pending balance stays unknown");
+  }],
+);
 
 /** Run all tests, return [{name, ok, error}] */
 export async function runAll() {

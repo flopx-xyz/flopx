@@ -19,13 +19,13 @@
     { n: "02", name: "On-chain", when: "Building now", status: "building",
       lead: "The same price, readable by any smart contract on Robinhood Chain.",
       items: [
-        ["shipped", "FLOPX Oracle", "Live on Robinhood Chain at 0xc2d1…50d5; pushes on 1% moves and hourly", "docs.html#oracle"],
+        ["done", "FLOPX Oracle", "Live on Robinhood Chain at 0xc2d1…50d5; pushes on 1% moves and hourly", "docs.html#oracle"],
         ["done", "MCP server", "Prices, history and model sizing inside Claude, Cursor and any MCP agent", "docs.html#agents"],
         ["done", "Model fit", "Pick a model, get the cheapest GPU setup you can rent now", "fit.html"],
         ["done", "Embeddable widget", "Live index on any site with two lines of HTML", "docs.html#widget"],
         ["next", "TypeScript SDK", "Typed client on npm: index, history, candles, availability"],
         ["next", "Status page", "Public health of every collector and oracle round"],
-        ["next", "$XFLOP holder access", "Wallet sign-in, higher API limits for holders"],
+        ["done", "$XFLOP holder access", "Wallet sign-in; holders of 1M XFLOP get 600 requests/min", "account.html"],
       ] },
     { n: "03", name: "Signals", when: "Next", status: "next",
       lead: "From a number to something that tells you when to act.",
@@ -45,7 +45,7 @@
       ] },
   ];
   const TOKEN = [
-    ["Holder access", "Phase 02", "Hold $XFLOP, sign in with your wallet, get higher API limits for apps and agents."],
+    ["Holder access", "Phase 02", "Hold $XFLOP, sign in with your wallet, get higher API limits for apps and agents.", "account.html"],
     ["Early signals", "Phase 03", "Holders get price and availability alerts before they hit the public feed."],
     ["A say in the index", "Phase 03", "Holders vote on the next GPUs and data sources to add."],
   ];
@@ -72,7 +72,7 @@
       </ol></article>`;
   }).join("");
 
-  $("rm-token").innerHTML = TOKEN.map(([t, ph, d]) => `<div class="panel card"><div class="ph"><span>${esc(ph)}</span><em class="st">Planned</em></div><div class="ct">${esc(t)}</div><p>${esc(d)}</p></div>`).join("");
+  $("rm-token").innerHTML = TOKEN.map(([t, ph, d, live]) => `<div class="panel card"><div class="ph"><span>${esc(ph)}</span><em class="st">${live ? "Live" : "Planned"}</em></div><div class="ct">${esc(t)}</div><p>${esc(d)}${live ? ` <a class="acc" href="${live}">Sign in →</a>` : ""}</p></div>`).join("");
 
   // progress ring
   const ring = $("ring"), C = 2 * Math.PI * 52;
@@ -84,7 +84,7 @@
   const daysLive = Math.max(1, Math.ceil((Date.now() - Date.UTC(2026, 11, 1)) / 86400000));
   FX.load().then(({ data: D }) => {
     const gpus = D ? D.gpus.length : "—", offers = D ? D.gpus.reduce((a, g) => a + g.offers, 0) : "—";
-    const stats = [["Items shipped", `${doneN} / ${all.length}`], ["GPUs indexed", gpus], ["GPUs tracked", offers.toLocaleString ? offers.toLocaleString("en-US") : offers], ["Releases", "6"], ["Days live", daysLive]];
+    const stats = [["Items shipped", `${doneN} / ${all.length}`], ["GPUs indexed", gpus], ["GPUs tracked", offers.toLocaleString ? offers.toLocaleString("en-US") : offers], ["Releases", "7"], ["Days live", daysLive]];
     $("rm-stats").innerHTML = stats.map(([k, v]) => `<div><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join("");
     document.querySelectorAll("#rm-stats .v").forEach((el) => FXA.countUp(el));
   });

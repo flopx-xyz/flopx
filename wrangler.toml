@@ -24,6 +24,22 @@ binding = "DB"
 database_name = "flopx"
 database_id = "517a4f17-dc9d-4ae9-aedb-27c0829b6766"
 
+# API rate limits per minute (src/access.js LIMITS): anonymous per IP, keys per wallet.
+[[ratelimits]]
+name = "RL_ANON"
+namespace_id = "4663001"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "RL_FREE"
+namespace_id = "4663002"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "RL_HOLDER"
+namespace_id = "4663003"
+simple = { limit = 600, period = 60 }
+
 [observability]
 enabled = true
 

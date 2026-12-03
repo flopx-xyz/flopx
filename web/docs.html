@@ -24,7 +24,7 @@
   <aside class="toc">
     <b>On this page</b>
     <a href="#quick">Quick start</a><a href="#api">API reference</a><a href="#objects">Objects</a><a href="#gpus">GPU ids</a>
-    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
+    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
   </aside>
   <div>
     <h2 id="quick">Quick start</h2>
@@ -118,8 +118,19 @@ claude mcp add flopx -- node ./flopx/mcp/index.js
 (uint64 p, uint32 t) = IFlopxOracle(ORACLE).getPrice(bytes32("H100_SXM"));
 require(block.timestamp - t &lt; 2 hours, "stale");   // p = 2_560000 means $2.56 per GPU-hour</pre>
 
+    <h2 id="access">API keys &amp; holder access</h2>
+    <p>Every endpoint works without a key. A key raises your rate limit; get one by signing a message with your wallet at <a class="acc" href="account.html">flopx.xyz/account</a> (no transaction, no gas). Wallets holding 1,000,000 $XFLOP or more on Robinhood Chain get the holder tier; the balance is read from the contract at sign-in and every 6 hours after.</p>
+    <table><thead><tr><th>Tier</th><th>Who</th><th>Requests per minute</th></tr></thead><tbody>
+      <tr><td>No key</td><td>Anyone, per IP</td><td>60</td></tr>
+      <tr><td>Key</td><td>Any wallet that signs in</td><td>120</td></tr>
+      <tr><td>Holder key</td><td>Wallets with 1,000,000+ XFLOP</td><td>600</td></tr>
+    </tbody></table>
+<pre class="code">curl -H "x-api-key: fx_..." https://flopx.xyz/v1/index
+curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limit</pre>
+    <p>Over the limit the API answers <code>429</code> with <code>retry-after: 60</code>. Programmatic sign-in: <code>GET /v1/auth/nonce?address=0x…</code> returns a message; sign it (EIP-191 <code>personal_sign</code>) and <code>POST /v1/auth/verify</code> with <code>{"message", "signature"}</code>. Signing in again replaces the old key.</p>
+
     <h2 id="limits">Limits &amp; caching</h2>
-    <p>Responses are edge-cached (see the table above). Data changes every 5 minutes, so polling more often than once a minute gains nothing. Please be reasonable; abusive traffic may be rate-limited.</p>
+    <p>Responses are edge-cached (see the table above). Data changes every 5 minutes, so polling more often than once a minute gains nothing. Rate limits per tier are listed under <a class="acc" href="#access">API keys</a>.</p>
 
     <h2 id="contracts">Contracts &amp; links</h2>
     <p>Official addresses and sources of the FLOPX project. Anything not listed here is not ours.</p>

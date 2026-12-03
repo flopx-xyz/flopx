@@ -7,6 +7,7 @@ import { syncSwaps, swapCandles } from "./swaps.js";
 import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
+import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN } from "./access.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
 const TOKEN_TF = { "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
@@ -15,7 +16,7 @@ const DAY = 86_400_000;
 const RANGES = { "24h": [DAY, 0], "7d": [7 * DAY, 3_600_000], "30d": [30 * DAY, 4 * 3_600_000], "90d": [90 * DAY, 12 * 3_600_000] };
 const RETENTION = 400 * DAY;
 
-const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS" };
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "x-api-key, authorization, content-type" };
 
 /** @param {unknown} body @param {number} [status] @param {number} [maxAge] */
 function json(body, status = 200, maxAge = 30) {
@@ -115,8 +116,41 @@ export async function handle(request, env, fetchFn = fetch) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
   if (p.startsWith("/v1/") || p === "/health") {
-    if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
     try {
+      // Wallet sign-in (POST allowed only here).
+      if (p === "/v1/auth/nonce") {
+        try { return json(await createNonce(env.DB, url.searchParams.get("address") || ""), 200, 0); }
+        catch { return json({ error: "address must be a 0x wallet address" }, 400, 0); }
+      }
+      if (p === "/v1/auth/verify") {
+        if (request.method !== "POST") return json({ error: "use POST" }, 405, 0);
+        const body = await request.json().catch(() => ({}));
+        const r = await verifyAndIssue(env.DB, fetchFn, body.message, body.signature);
+        return r.status === 200 ? json({ key: r.key, account: r.account }, 200, 0) : json({ error: r.error }, r.status, 0);
+      }
+      if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
+
+      // Access tiers and rate limits.
+      const key = keyFrom(request, url);
+      const acc = key ? await accountFor(env.DB, fetchFn, key) : null;
+      if (key && !acc) return json({ error: "unknown API key, sign in again at https://flopx.xyz/account" }, 401, 0);
+      if (p === "/v1/account") {
+        if (!acc) return json({ error: "send your API key in the x-api-key header" }, 401, 0);
+        return json({ ...acc, limitPerMinute: LIMITS[acc.tier], holderMin: HOLDER_MIN }, 200, 0);
+      }
+      const tier = acc ? acc.tier : "anon";
+      // The site's own pages are not limited (same-origin browser requests).
+      const sameOrigin = request.headers.get("sec-fetch-site") === "same-origin";
+      const rl = acc ? (tier === "holder" ? env.RL_HOLDER : env.RL_FREE) : sameOrigin ? null : env.RL_ANON;
+      if (rl) {
+        const id = acc ? acc.address : request.headers.get("cf-connecting-ip") || "unknown";
+        const { success } = await rl.limit({ key: id });
+        if (!success) {
+          const r = json({ error: `rate limit: ${LIMITS[tier]} requests per minute for tier ${tier}. Holders of ${HOLDER_MIN.toLocaleString("en-US")} XFLOP get ${LIMITS.holder}: https://flopx.xyz/account` }, 429, 0);
+          r.headers.set("retry-after", "60");
+          return r;
+        }
+      }
       if (p === "/health") return json({ ok: true }, 200, 0);
       if (p === "/v1/gpus") return json({ gpus: GPUS, headline: HEADLINE }, 200, 3600);
       if (p === "/v1/index") {
