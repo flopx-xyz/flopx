@@ -93,6 +93,8 @@
   }
   $("a-go").onclick = go;
   $("a-q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(); } });
+  const pre = new URLSearchParams(location.search).get("q");
+  if (pre) { $("a-q").value = pre.slice(0, 500); go(); }
   $("a-chips").onclick = (e) => { if (e.target.tagName === "BUTTON") { $("a-q").value = e.target.textContent; go(); } };
   fetch(BASE + "/v1/brief").then((r) => r.ok ? r.json() : null).then((b) => {
     if (!b) { $("b-text").textContent = "The first daily brief is written at the next index run after Ask FLOPX is switched on."; return; }
