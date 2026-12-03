@@ -111,3 +111,25 @@ XFLOP has a fixed maximum supply of 1,000,000,000 tokens, all minted at launch o
 | GitHub | https://github.com/flopx-xyz/flopx |
 | Docs / API | https://flopx.xyz/docs · https://flopx.xyz/openapi.json |
 | Logo | brand/avatar.png (or web/logo.svg) |
+
+## 12–16. Community, categories, remarks (form part 2)
+
+| Field | Answer |
+|---|---|
+| X Profile Link | https://x.com/flopx_xyz |
+| Other social links | leave empty |
+| GitHub | https://github.com/flopx-xyz/flopx |
+| Token Image | brand/avatar.png |
+| Review | Standard 5-day (Regular Pass, free) |
+
+### Category 1: Robinhood Chain Ecosystem
+XFLOP is a token deployed natively on Robinhood Chain (chain id 4663), contract 0x82b9519671c05e39f12b67197a6a4f14ead3116d (https://robinhoodchain.blockscout.com/token/0x82b9519671c05e39f12b67197a6a4f14ead3116d). It was launched on 2 December 2026 through the Pons launchpad and trades in a Uniswap v4 XFLOP/ETH pool on Robinhood Chain. The project's on-chain roadmap (the FlopxOracle contract) also targets Robinhood Chain. Details: https://flopx.xyz/token and https://flopx.xyz/docs
+
+### Category 2: Artificial Intelligence (AI)
+FLOPX is a price index for the GPUs used to train and run AI models (B200, H200, H100, A100, L40S, RTX 4090 and more). It publishes one fair price per GPU-hour every five minutes from open GPU marketplaces (Akash Network, Lium, Nosana). It also offers a model-to-GPU sizing tool (https://flopx.xyz/fit) that shows which GPUs can run a given AI model and at what cost, and an MCP server so AI agents can query GPU prices directly. Source: https://github.com/flopx-xyz/flopx
+
+### Category 3: Analytics
+FLOPX is a data and analytics product: it collects public GPU rental prices, filters outliers, computes per-provider medians and a median across providers, and publishes the resulting index with history, OHLC candles, live availability and provider depth through a free public API (OpenAPI 3.1 spec at https://flopx.xyz/openapi.json, docs at https://flopx.xyz/docs). The method is documented and the full code is open source under the MIT licence, so anyone can recompute the index.
+
+### Remarks
+FLOPX is an open GPU-hour price index (https://flopx.xyz) live since 1 December 2026, with the full source code public on GitHub. XFLOP has a fixed supply of 1,000,000,000 (no mint function, no owner); burned tokens sit at the dead address and are excluded from total and circulating supply. Live supply endpoints: https://flopx.xyz/v1/token/supply/total and https://flopx.xyz/v1/token/supply/circulating. The token contract is linked from our website and docs (https://flopx.xyz/docs#contracts). We will publish the verification post on X (@flopx_xyz) after submitting.
