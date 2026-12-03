@@ -1,0 +1,117 @@
+// Quantum compute prices: public list prices of cloud quantum computers (QPUs).
+// Unlike GPUs this is not a spot market: providers publish fixed price lists that change rarely.
+// AWS Braket is refreshed from the official AWS Price List API; IBM and Azure are list prices
+// checked by hand on the provider page (see `checked` and `source` on every row).
+
+export const CHECKED = "2026-12-03";
+export const REFRESH_MS = 12 * 3_600_000;
+const AWS_PRICE = "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBraket/current";
+export const AWS_REGIONS = ["us-east-1", "us-west-1", "eu-north-1"];
+const AWS_SOURCE = "https://aws.amazon.com/braket/pricing/";
+
+/** QPUs currently listed on the AWS Braket pricing page. device = `devicename` in the AWS price list. */
+export const AWS_DEVICES = [
+  { provider: "AQT", device: "IBEX-Q1", system: "AQT IBEX-Q1" },
+  { provider: "IonQ", device: "Forte-1", system: "IonQ Forte" },
+  { provider: "IQM", device: "Emerald", system: "IQM Emerald" },
+  { provider: "IQM", device: "Garnet", system: "IQM Garnet" },
+  { provider: "QuEra", device: "Aquila", system: "QuEra Aquila" },
+  { provider: "Rigetti", device: "Cepheus-1-108Q", system: "Rigetti Cepheus" },
+];
+
+/** Values from the AWS Braket pricing page on CHECKED, used until the first live refresh. */
+const AWS_FALLBACK = {
+  "IBEX-Q1": { perTask: 0.3, perShot: 0.0235, perHour: 4800 },
+  "Forte-1": { perTask: 0.3, perShot: 0.08, perHour: 7000 },
+  Emerald: { perTask: 0.3, perShot: 0.0016, perHour: 4000 },
+  Garnet: { perTask: 0.3, perShot: 0.00145, perHour: 3000 },
+  Aquila: { perTask: 0.3, perShot: 0.01, perHour: 2500 },
+  "Cepheus-1-108Q": { perTask: 0.3, perShot: 0.000425, perHour: 4100 },
+};
+
+/** Hand-checked list prices outside AWS. perHour is the time-based rate converted to one hour. */
+export const OTHER = [
+  { provider: "IBM", system: "IBM Quantum (Pay-As-You-Go)", via: "IBM Quantum Platform", perHour: 96 * 60, hourKind: "runtime", note: "$96 per minute of QPU time, billed per second", source: "https://www.ibm.com/quantum/products" },
+  { provider: "IBM", system: "IBM Quantum (Flex)", via: "IBM Quantum Platform", perHour: 72 * 60, hourKind: "runtime", note: "$72 per minute, from 400 minutes a year", source: "https://www.ibm.com/quantum/products" },
+  { provider: "IBM", system: "IBM Quantum (Premium)", via: "IBM Quantum Platform", perHour: 48 * 60, hourKind: "runtime", note: "$48 per minute, from 5,200 minutes a year", source: "https://www.ibm.com/quantum/products" },
+  { provider: "Rigetti", system: "Rigetti Cepheus", via: "Azure Quantum", perHour: 0.02 * 100 * 3600, hourKind: "runtime", note: "$0.02 per 10 ms of job execution time", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
+  { provider: "IonQ", system: "IonQ Aria 1", via: "Azure Quantum", perProgramMin: 12.4166, perHour: null, hourKind: null, note: "gate-based: $0.000220 per 1-qubit-gate shot, $0.000975 per 2-qubit-gate shot; minimum $12.42 per program ($97.50 with error mitigation)", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
+  { provider: "IonQ", system: "IonQ Forte", via: "Azure Quantum", perProgramMin: 25.7899, perHour: null, hourKind: null, note: "gate-based: $0.0001645 per 1-qubit-gate shot, $0.001121 per 2-qubit-gate shot; minimum $25.79 per program ($168.20 with error mitigation)", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
+  { provider: "Quantinuum", system: "Quantinuum H2 (Standard)", via: "Azure Quantum", perMonth: 125_000, perHour: null, hourKind: null, note: "monthly subscription, 10k HQCs", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
+];
+
+/**
+ * Pull per-task, per-shot and reservation-hour prices for AWS_DEVICES out of AWS price list documents.
+ * @param {any[]} docs  parsed AWS Price List JSON, one per region
+ */
+export function parseBraket(docs) {
+  /** @type {Record<string, {perTask?:number, perShot?:number, perHour?:number}>} */
+  const out = {};
+  let publishedAt = null;
+  const want = new Set(AWS_DEVICES.map((d) => d.device));
+  for (const doc of docs) {
+    if (doc?.publicationDate && (!publishedAt || doc.publicationDate > publishedAt)) publishedAt = doc.publicationDate;
+    for (const [sku, p] of Object.entries(doc?.products ?? {})) {
+      const dev = p.attributes?.devicename;
+      if (!want.has(dev)) continue;
+      const field = { "Quantum Task": "perTask", "Quantum Task-Shot": "perShot", "Quantum Reservation": "perHour" }[p.productFamily];
+      if (!field) continue;
+      for (const term of Object.values(doc.terms?.OnDemand?.[sku] ?? {})) {
+        for (const d of Object.values(term.priceDimensions ?? {})) {
+          const usd = Number(d.pricePerUnit?.USD);
+          if (Number.isFinite(usd) && usd > 0) (out[dev] ??= {})[field] = usd;
+        }
+      }
+    }
+  }
+  return { publishedAt, devices: out };
+}
+
+/** Fetch the AWS Braket price list (3 regions). @param {typeof fetch} fetchFn */
+export async function fetchBraket(fetchFn) {
+  const docs = [];
+  for (const r of AWS_REGIONS) {
+    const res = await fetchFn(`${AWS_PRICE}/${r}/index.json`);
+    if (!res.ok) throw new Error(`aws price list ${r}: HTTP ${res.status}`);
+    docs.push(await res.json());
+  }
+  const parsed = parseBraket(docs);
+  if (Object.keys(parsed.devices).length < AWS_DEVICES.length / 2) throw new Error("aws price list: devices missing");
+  return { ...parsed, fetchedAt: Date.now() };
+}
+
+/**
+ * Build the public table. @param {{publishedAt?:string, fetchedAt?:number, devices:Record<string, any>}|null} live
+ * @param {{index:number}|null} h100  current FLOPX H100 SXM index row, for scale
+ */
+export function quantumTable(live, h100) {
+  const aws = AWS_DEVICES.map((d) => {
+    const v = { ...AWS_FALLBACK[d.device], ...(live?.devices?.[d.device] ?? {}) };
+    return {
+      provider: d.provider, system: d.system, via: "AWS Braket",
+      perTask: v.perTask, perShot: v.perShot,
+      cost1kShots: Math.round((v.perTask + 1000 * v.perShot) * 100) / 100,
+      perHour: v.perHour, hourKind: "reservation",
+      note: "on demand: per task + per shot; reserved: per hour (Braket Direct)",
+      source: AWS_SOURCE, live: !!live?.devices?.[d.device],
+    };
+  });
+  const systems = [...aws, ...OTHER.map((o) => ({ ...o, live: false }))];
+  const hours = systems.map((s) => s.perHour).filter((x) => x > 0);
+  const gpu = h100?.index ?? null;
+  return {
+    updatedAt: live?.fetchedAt ? new Date(live.fetchedAt).toISOString() : null,
+    awsPublishedAt: live?.publishedAt ?? null,
+    checked: CHECKED,
+    unit: "USD",
+    perHourRange: hours.length ? { min: Math.min(...hours), max: Math.max(...hours) } : null,
+    h100SxmPerHour: gpu,
+    multipleOfH100: gpu && hours.length ? { min: Math.round(Math.min(...hours) / gpu), max: Math.round(Math.max(...hours) / gpu) } : null,
+    notes: [
+      "List prices, not a spot market: they change rarely and are not part of the GPU index or the oracle.",
+      "perHour is a reserved or runtime hour of a whole QPU. A QPU hour and a GPU hour do different work; the H100 figure is for scale only.",
+      "AWS Braket prices refresh twice a day from the official AWS Price List API; other rows are checked by hand on the date in `checked`.",
+    ],
+    systems,
+  };
+}

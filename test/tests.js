@@ -14,6 +14,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
+import { parseBraket, quantumTable, AWS_DEVICES } from "../src/quantum.js";
 import vastFx from "./fixtures/vast.js";
 import runpodFx from "./fixtures/runpod.js";
 import akashFx from "./fixtures/akash.js";
@@ -320,6 +321,23 @@ function authDb() {
 const balanceRpc = (tokens) => async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0x" + (BigInt(tokens) * 10n ** 18n).toString(16) }));
 
 tests.push(
+  ["AWS Braket price list parses into per-task, per-shot and reserved-hour prices", () => {
+    const prod = (sku, family, dev) => [sku, { productFamily: family, attributes: { devicename: dev } }];
+    const term = (usd) => ({ T: { priceDimensions: { D: { pricePerUnit: { USD: String(usd) } } } } });
+    const doc = { publicationDate: "2026-09-11T12:44:10Z",
+      products: Object.fromEntries([prod("a", "Quantum Task", "Garnet"), prod("b", "Quantum Task-Shot", "Garnet"), prod("c", "Quantum Reservation", "Garnet"), prod("d", "Quantum Task-Shot", "Aspen-11"), prod("e", "Braket Managed Jobs QPU Task Shot", "Garnet")]),
+      terms: { OnDemand: { a: term(0.3), b: term(0.00145), c: term(3000), d: term(0.00035), e: term(9) } } };
+    const r = parseBraket([doc]);
+    eq(r.devices, { Garnet: { perTask: 0.3, perShot: 0.00145, perHour: 3000 } }, "retired devices and managed-job rows are ignored");
+    eq(r.publishedAt, "2026-09-11T12:44:10Z");
+    const t = quantumTable(r, { index: 2.5 });
+    const g = t.systems.find((s) => s.system === "IQM Garnet");
+    eq([g.live, g.cost1kShots, g.perHour], [true, 1.75, 3000]);
+    eq(t.systems.filter((s) => s.via === "AWS Braket").length, AWS_DEVICES.length, "fallback keeps every AWS device");
+    eq(t.perHourRange, { min: 2500, max: 7200 });
+    eq(t.multipleOfH100, { min: 1000, max: 2880 });
+    eq(quantumTable(null, null).multipleOfH100, null, "no GPU index, no comparison");
+  }],
   ["GeckoTerminal trades fill the swap log when the RPC refuses", () => {
     const t = (block, kind, from, to, ts) => ({ attributes: { block_number: block, kind, from_token_amount: from, to_token_amount: to, block_timestamp: ts, is_anomalous: false } });
     const rows = parseGtTrades({ data: [t(12, "sell", "1000", "0.002", "2026-12-03T13:00:02Z"), t(11, "buy", "0.001", "1000", "2026-12-03T13:00:01Z"), t(11, "buy", "0.003", "1000", "2026-12-03T13:00:01Z"), t(9, "buy", "1", "1", "2026-12-03T12:00:00Z")] }, 10);

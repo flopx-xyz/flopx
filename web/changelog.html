@@ -20,6 +20,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.8.0</span><span class="date">2026-12-03</span></div>
+    <ul>
+      <li>Quantum compute prices: per-task, per-shot and hourly list prices of cloud quantum computers on AWS Braket, IBM Quantum and Azure Quantum, next to the H100 index for scale. Page <a class="acc" href="quantum.html">Quantum prices</a>, API <code class="acc">GET /v1/quantum</code>. AWS rows refresh twice a day from the official AWS Price List API; the rest are checked by hand with a source link. Reference only: not part of the GPU index or the oracle.</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.7.0</span><span class="date">2026-12-03</span></div>
     <ul>
       <li>Holder access: sign in with your wallet at <a class="acc" href="account.html">/account</a> (a signed message, no transaction) to get an API key. Wallets with 1,000,000+ $XFLOP get 600 requests per minute; any key gets 120; no key 60 per IP. <code class="acc">GET /v1/account</code> shows your tier.</li>

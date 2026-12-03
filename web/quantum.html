@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum compute prices · FLOPX</title>
+<meta name="description" content="What an hour, a task and a shot cost on cloud quantum computers: AWS Braket, IBM Quantum and Azure Quantum list prices next to the FLOPX H100 index.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<style>
+.rp-k{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.rp-k div{background:#0a0a0b;padding:20px}
+.rp-k span{font:500 11px var(--mono);letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.rp-k b{display:block;margin-top:8px;font:600 28px var(--mono);letter-spacing:-.02em;color:var(--text)}
+.rp-k p{margin:8px 0 0;font-size:13px;color:var(--muted);line-height:1.45}
+.qp p{max-width:760px;line-height:1.65;color:var(--muted)}
+.qp p b{color:var(--text);font-weight:600}
+.qp td.mono,.qp th.mono{font-family:var(--mono)}
+.qp td.note{color:var(--muted);font-size:12px;max-width:360px}
+.bar{display:inline-block;width:110px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);vertical-align:middle;margin-right:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff}
+@media (max-width:900px){.rp-k{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body data-page="Quantum">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx quantum --list-prices</div>
+  <h1>Quantum compute<br>prices</h1>
+  <p class="lede">What a task, a shot and an hour cost on cloud quantum computers, from the official price lists of AWS Braket, IBM Quantum and Azure Quantum. Next to it, for scale, what an hour of an H100 costs on the FLOPX index.</p>
+</div></section>
+
+<main class="wrap qp">
+  <section class="sec">
+    <div class="num-eb">01 / In four numbers</div>
+    <div class="rp-k" id="q-k">
+      <div><span>Cheapest QPU hour</span><b>–</b></div><div><span>Priciest QPU hour</span><b>–</b></div><div><span>H100 SXM hour</span><b>–</b></div><div><span>1,000 shots from</span><b>–</b></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / AWS Braket</div>
+    <div class="panel" style="overflow-x:auto"><table>
+      <thead><tr><th>QPU</th><th class="mono">Per task</th><th class="mono">Per shot</th><th class="mono">1 task × 1,000 shots</th><th class="mono">Reserved hour</th><th>Price list</th></tr></thead>
+      <tbody id="q-aws"><tr><td colspan="6" class="mu">Loading…</td></tr></tbody>
+    </table></div>
+    <p class="small" id="q-aws-src" style="margin-top:16px"></p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">03 / IBM Quantum &amp; Azure Quantum</div>
+    <div class="panel" style="overflow-x:auto"><table>
+      <thead><tr><th>System</th><th>Via</th><th class="mono">Per hour</th><th>How it is billed</th></tr></thead>
+      <tbody id="q-other"></tbody>
+    </table></div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">04 / How to read this</div>
+    <p><b>These are list prices, not a market.</b> GPU rentals change every few minutes as hosts compete; quantum providers publish one price list and change it rarely. That is why quantum prices are a reference table here and are not part of the GPU index or the on-chain oracle.</p>
+    <p><b>An hour is not the same work.</b> "Reserved hour" is a whole QPU booked for you (Braket Direct); IBM and Azure Rigetti rates are QPU runtime converted to an hour. A QPU hour and a GPU hour do completely different jobs: you do not train or serve an LLM on a quantum computer. The H100 figure is there for scale only.</p>
+    <p><b>Most real use is per task.</b> On AWS a job costs $0.30 per task plus a per-shot fee, so a 1,000-shot experiment costs from under a dollar to about $80 depending on the machine.</p>
+    <p class="small">Data: <a class="acc" href="/v1/quantum">GET /v1/quantum</a>. AWS Braket rows refresh twice a day from the official AWS Price List API; IBM and Azure rows are checked by hand on the date shown, with a link to each source. Not financial advice.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (v, d) => v == null ? "–" : "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: d ?? (v >= 100 ? 0 : 2), maximumFractionDigits: d ?? (v >= 100 ? 0 : 2) });
+  const shot = (v) => "$" + (v >= 0.01 ? v.toFixed(4).replace(/0+$/, "").replace(/\.$/, "") : String(v));
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+  fetch(BASE + "/v1/quantum").then((r) => r.json()).then((q) => {
+    const aws = q.systems.filter((s) => s.via === "AWS Braket");
+    const other = q.systems.filter((s) => s.via !== "AWS Braket");
+    const maxH = q.perHourRange?.max || 1;
+    const cheap1k = Math.min(...aws.map((s) => s.cost1kShots));
+    const byH = q.systems.filter((s) => s.perHour > 0).sort((a, b) => a.perHour - b.perHour);
+    const lo = byH[0], hi = byH[byH.length - 1];
+    const how = (s) => `${s.system}, ${s.hourKind === "reservation" ? "reserved" : "runtime"} on ${s.via}.`;
+    const k = [
+      ["Cheapest QPU hour", usd(q.perHourRange?.min), lo ? how(lo) : ""],
+      ["Priciest QPU hour", usd(q.perHourRange?.max), hi ? how(hi) : ""],
+      ["H100 SXM hour", usd(q.h100SxmPerHour), q.multipleOfH100 ? `A QPU hour costs ${q.multipleOfH100.min.toLocaleString("en-US")}–${q.multipleOfH100.max.toLocaleString("en-US")}× more. Different work, for scale only.` : "FLOPX index."],
+      ["1,000 shots from", usd(cheap1k), "One task of 1,000 shots on the cheapest AWS QPU."],
+    ];
+    $("q-k").innerHTML = k.map(([a, b, p]) => `<div><span>${a}</span><b>${b}</b><p>${esc(p)}</p></div>`).join("");
+    $("q-aws").innerHTML = aws.map((s) => `<tr><td>${esc(s.system)}</td><td class="mono">${usd(s.perTask)}</td><td class="mono">${shot(s.perShot)}</td><td class="mono">${usd(s.cost1kShots)}</td><td class="mono"><span class="bar"><i style="width:${Math.round(s.perHour / maxH * 100)}%"></i></span>${usd(s.perHour)}</td><td class="mu">${s.live ? "AWS Price List API" : "pricing page"}</td></tr>`).join("");
+    $("q-aws-src").innerHTML = `Source: <a class="acc" href="https://aws.amazon.com/braket/pricing/" target="_blank" rel="noopener">aws.amazon.com/braket/pricing</a>${q.awsPublishedAt ? ` · AWS price list published ${esc(q.awsPublishedAt.slice(0, 10))}` : ""}${q.updatedAt ? ` · read by FLOPX ${esc(q.updatedAt.slice(0, 16).replace("T", " "))} UTC` : ""}.`;
+    $("q-other").innerHTML = other.map((s) => `<tr><td>${esc(s.system)}</td><td>${esc(s.via)}</td><td class="mono">${s.perHour ? usd(s.perHour) : s.perMonth ? usd(s.perMonth) + "/mo" : "–"}</td><td class="note">${esc(s.note)} · <a class="acc" href="${esc(s.source)}" target="_blank" rel="noopener">${esc(host(s.source))}</a>, checked ${esc(q.checked)}</td></tr>`).join("");
+  }).catch(() => { $("q-aws").innerHTML = `<tr><td colspan="6" class="mu">Could not load /v1/quantum.</td></tr>`; });
+})();
+</script>
+</body>
+</html>
