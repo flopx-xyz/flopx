@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // FLOPX MCP server: GPU-hour prices for AI agents. Zero dependencies, stdio transport (newline-delimited JSON-RPC).
-// Data: the public FLOPX API (https://flopx.xyz), no key needed. Set FLOPX_API to point elsewhere.
+// Data: the public FLOPX API (https://flopx.xyz), no key needed. Set FLOPX_API to point elsewhere,
+// FLOPX_API_KEY to send an API key (https://flopx.xyz/account) for a higher rate limit.
 import { createInterface } from "node:readline";
 
 const API = (process.env.FLOPX_API || "https://flopx.xyz").replace(/\/+$/, "");
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
+const KEY = process.env.FLOPX_API_KEY || "";
 
 async function api(path) {
-  const r = await fetch(API + path, { headers: { "user-agent": "flopx-mcp/" + VERSION } });
+  const r = await fetch(API + path, { headers: { "user-agent": "flopx-mcp/" + VERSION, ...(KEY ? { "x-api-key": KEY } : {}) } });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
   return body;

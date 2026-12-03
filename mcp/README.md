@@ -14,11 +14,10 @@ MCP server for [FLOPX](https://flopx.xyz), the open GPU-hour price index. Gives 
 
 ## Install
 
-Needs Node 18+. From a clone of this repo:
+Needs Node 18+. Claude Code:
 
 ```
-git clone https://github.com/flopx-xyz/flopx
-claude mcp add flopx -- node ./flopx/mcp/index.js
+claude mcp add flopx -- npx -y flopx-mcp
 ```
 
 Any client with a JSON config (Claude Desktop, Cursor, ...):
@@ -26,12 +25,14 @@ Any client with a JSON config (Claude Desktop, Cursor, ...):
 ```json
 {
   "mcpServers": {
-    "flopx": { "command": "node", "args": ["/path/to/flopx/mcp/index.js"] }
+    "flopx": { "command": "npx", "args": ["-y", "flopx-mcp"] }
   }
 }
 ```
 
-An npm package (`npx -y flopx-mcp`) is coming.
+No key needed. With an API key from [flopx.xyz/account](https://flopx.xyz/account) the rate limit goes from 60 to 120 requests a minute, or 600 for $XFLOP holders: add `"env": { "FLOPX_API_KEY": "fx_..." }` to the config.
+
+From a clone of the repo instead: `claude mcp add flopx -- node ./flopx/mcp/index.js`.
 
 ## Example
 

@@ -1,6 +1,6 @@
 {
   "name": "flopx-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server for the FLOPX GPU-hour price index: live GPU prices, availability and model-to-GPU sizing for AI agents.",
   "type": "module",
   "bin": { "flopx-mcp": "index.js" },
