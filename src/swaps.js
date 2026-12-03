@@ -34,7 +34,7 @@ export function decodeSwap(log) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** JSON-RPC call with retry and backoff on 429/5xx (the public RPC is rate-limited). */
-async function rpc(fetchFn, body, tries = 5) {
+export async function rpc(fetchFn, body, tries = 5) {
   for (let i = 0; ; i++) {
     const r = await fetchFn(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (r.ok) return r.json();

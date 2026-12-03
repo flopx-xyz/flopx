@@ -46,4 +46,5 @@ Akash Network (console API, on-chain provider bids), Lium (public nodes feed) an
 ## Contracts
 
 - $XFLOP token (Robinhood Chain, 4663): 0x82b9519671c05e39f12b67197a6a4f14ead3116d (https://robinhoodchain.blockscout.com/token/0x82b9519671c05e39f12b67197a6a4f14ead3116d)
+- $XFLOP supply: https://flopx.xyz/v1/token/supply (JSON), /v1/token/supply/total and /v1/token/supply/circulating (plain number). Max supply fixed at 1,000,000,000 (no mint function, no owner); burned tokens sit at 0x000000000000000000000000000000000000dEaD and are excluded from total and circulating.
 - Source: https://github.com/flopx-xyz/flopx

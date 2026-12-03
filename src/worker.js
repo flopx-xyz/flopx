@@ -6,6 +6,7 @@ import { XFLOP, tokenStats } from "./token.js";
 import { syncSwaps, swapCandles } from "./swaps.js";
 import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, DEVIATION, HEARTBEAT } from "./oracle.js";
+import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 
 const TOKEN_TF = { "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
 
@@ -157,6 +158,14 @@ export async function handle(request, env, fetchFn = fetch) {
         const { results } = await env.DB.prepare("SELECT ts, price_eth, eth FROM token_swaps ORDER BY block, log_index").all();
         return json({ pair: XFLOP.pair, tf, source: "robinhood-chain swaps", candles: swapCandles(results, TOKEN_TF[tf], ethUsd) }, 200, 60);
       }
+      if (p === "/v1/token/supply" || p === "/v1/token/supply/total" || p === "/v1/token/supply/circulating") {
+        const s = await supplyFor(env.DB, fetchFn);
+        // CoinGecko/CMC supply endpoints expect a bare number as text.
+        if (p.endsWith("/total") || p.endsWith("/circulating")) {
+          return new Response(String(p.endsWith("/total") ? s.total : s.circulating), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=300", ...CORS } });
+        }
+        return json({ token: XFLOP.token, chain: "Robinhood Chain", decimals: 18, maxSupply: 1e9, mintable: false, burnWallet: DEAD, ...s }, 200, 300);
+      }
       if (p === "/v1/token/stats") {
         const s = await tokenStats(fetchFn);
         return s ? json({ token: XFLOP.token, pair: XFLOP.pair, ...s }, 200, 60) : json({ error: "pair not found" }, 502, 0);
@@ -197,6 +206,7 @@ export default {
       })(),
     );
     // $XFLOP swaps for the token chart; independent of the index run.
+    ctx.waitUntil(readSupplyLive(fetch).then((s) => saveSupply(env.DB, s)).catch((e) => console.warn(`supply read failed: ${e.message}`)));
     ctx.waitUntil(syncSwaps(env.DB, fetch).then((n) => console.log(`synced ${n} XFLOP swaps`)).catch((e) => console.warn(`swap sync failed: ${e.message}`)));
   },
 };
