@@ -37,17 +37,22 @@ export async function store(db, run) {
   await db.batch(stmts);
 }
 
+/** Sorted provider ids of a stored by_provider JSON, e.g. "akash,lium". */
+export function sourceKey(byProviderJson) {
+  try { return Object.keys(JSON.parse(byProviderJson || "{}")).sort().join(","); } catch { return ""; }
+}
+
 /** @param {D1Database} db */
 async function latestIndex(db) {
   const run = await db.prepare("SELECT ts, method, providers FROM runs WHERE ts = (SELECT MAX(ts) FROM points)").first();
   if (!run) return null;
   const { results: rows } = await db.prepare("SELECT * FROM points WHERE ts = ?").bind(run.ts).all();
   const prev = await db.prepare("SELECT MAX(ts) AS ts FROM points WHERE ts <= ?").bind(run.ts - DAY).first();
-  /** @type {Record<string, number>} */
+  /** @type {Record<string, {idx:number, src:string}>} */
   const ago = {};
   if (prev?.ts) {
-    const { results } = await db.prepare("SELECT gpu, idx FROM points WHERE ts = ?").bind(prev.ts).all();
-    for (const r of results) ago[r.gpu] = r.idx;
+    const { results } = await db.prepare("SELECT gpu, idx, by_provider FROM points WHERE ts = ?").bind(prev.ts).all();
+    for (const r of results) ago[r.gpu] = { idx: r.idx, src: sourceKey(r.by_provider) };
   }
   const order = GPUS.map((g) => g.id);
   return {
@@ -61,7 +66,9 @@ async function latestIndex(db) {
         index: r.idx, min: r.min, max: r.max, providers: r.providers, offers: r.offers,
         available: r.available ?? null,
         byProvider: JSON.parse(r.by_provider),
-        change24h: ago[r.gpu] ? Math.round(((r.idx - ago[r.gpu]) / ago[r.gpu]) * 1e4) / 100 : null,
+        // Only compare like with like: if a source joined or dropped out, the move is the method, not the market.
+        change24h: ago[r.gpu] && ago[r.gpu].src === sourceKey(r.by_provider) ? Math.round(((r.idx - ago[r.gpu].idx) / ago[r.gpu].idx) * 1e4) / 100 : null,
+        sourcesChanged24h: !!ago[r.gpu] && ago[r.gpu].src !== sourceKey(r.by_provider),
       }))
       .sort((a, b) => order.indexOf(a.gpu) - order.indexOf(b.gpu)),
   };

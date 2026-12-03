@@ -8,7 +8,7 @@ import * as akash from "../src/adapters/akash.js";
 import * as lium from "../src/adapters/lium.js";
 import * as nosana from "../src/adapters/nosana.js";
 import { collect, ADAPTERS } from "../src/collect.js";
-import { handle, store, toCandles } from "../src/worker.js";
+import { handle, store, toCandles, sourceKey } from "../src/worker.js";
 import { decodeSwap } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
@@ -278,6 +278,21 @@ export const tests = [
     eq(g("RTX_PRO_6000"), [2.2], "6x bundle priced per GPU");
     eq(g("RTX6000_ADA"), [0.7]);
     eq(nosana.parse({}), []);
+  }],
+
+  ["24h change is only reported for the same set of sources", async () => {
+    eq(sourceKey(JSON.stringify({ lium: 1, akash: 2 })), "akash,lium"); eq(sourceKey(null), "");
+    const now = { gpu: "H100_SXM", ts: 5, idx: 2.2, min: 2, max: 3, providers: 2, offers: 9, by_provider: JSON.stringify({ akash: 2, lium: 2.4 }) };
+    const mk = (agoRow) => {
+      const db = { prepare(sql) { const st = { bind() { return st; },
+        first: async () => (sql.includes("ts <= ?") ? { ts: 1 } : { ts: 5, method: 1, providers: "[]" }),
+        all: async () => ({ results: sql.includes("by_provider FROM") ? [agoRow] : [now] }) }; return st; } };
+      return handle(new Request("https://x.test/v1/index"), { DB: db }).then((r) => r.json());
+    };
+    const same = await mk({ gpu: "H100_SXM", idx: 2, by_provider: JSON.stringify({ lium: 1, akash: 2 }) });
+    eq([same.gpus[0].change24h, same.gpus[0].sourcesChanged24h], [10, false]);
+    const added = await mk({ gpu: "H100_SXM", idx: 2, by_provider: JSON.stringify({ akash: 2 }) });
+    eq([added.gpus[0].change24h, added.gpus[0].sourcesChanged24h], [null, true]);
   }],
 ];
 
