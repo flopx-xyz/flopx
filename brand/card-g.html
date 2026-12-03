@@ -54,6 +54,7 @@ const K = {
 };
 const d = K[k] || K.markets;
 for (const key of ["h", "p", "url"]) if (q.get(key)) d[key] = q.get(key);
+if (q.get("shot")) d.shot = q.get("shot");
 if (q.get("y")) d.y = +q.get("y"); d.x = +(q.get("x") || 0); d.w = +(q.get("w") || 1300); // crop offset and zoom
 if (q.get("stats")) try { d.stats = JSON.parse(q.get("stats")); } catch {}
 document.getElementById("root").innerHTML = `<div class="card">

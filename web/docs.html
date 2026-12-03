@@ -110,7 +110,7 @@ claude mcp add flopx -- node ./flopx/mcp/index.js
     <script src="widget.js" async></script>
 
     <h2 id="oracle">On-chain oracle</h2>
-    <p><code>FlopxOracle</code> keeps the index on Robinhood Chain (chain id 4663) so contracts can read a GPU-hour price directly. Prices have 6 decimals; GPU ids are the FLOPX ids as <code>bytes32</code>. The updater pushes when any price moves 1% or more, and at least once an hour. Contract address and status: <a class="acc" href="/v1/oracle">/v1/oracle</a>. Source: <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" target="_blank" rel="noopener">FlopxOracle.sol</a> (MIT).</p>
+    <p><code>FlopxOracle</code> keeps the index on Robinhood Chain (chain id 4663) so contracts can read a GPU-hour price directly. Prices have 6 decimals; GPU ids are the FLOPX ids as <code>bytes32</code>. The updater pushes when any price moves 1% or more, and at least once an hour. Contract: <a class="acc" href="https://robinhoodchain.blockscout.com/address/0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5" target="_blank" rel="noopener"><code>0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5</code></a> on Blockscout. Status: <a class="acc" href="/v1/oracle">/v1/oracle</a>. Source: <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" target="_blank" rel="noopener">FlopxOracle.sol</a> (MIT).</p>
 <pre class="code">interface IFlopxOracle {
   function getPrice(bytes32 gpu) external view returns (uint64 price, uint32 updatedAt);
 }
@@ -127,7 +127,7 @@ require(block.timestamp - t &lt; 2 hours, "stale");   // p = 2_560000 means $2.5
       <tr><td>$XFLOP token contract (Robinhood Chain, chain id 4663)</td><td><a class="acc" href="https://robinhoodchain.blockscout.com/token/0x82b9519671c05e39f12b67197a6a4f14ead3116d" target="_blank" rel="noopener"><code>0x82b9519671c05e39f12b67197a6a4f14ead3116d</code></a> on Blockscout</td></tr>
       <tr><td>$XFLOP / ETH pool (Uniswap v4)</td><td><a class="acc" href="https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da" target="_blank" rel="noopener">DexScreener</a></td></tr>
       <tr><td>$XFLOP supply (read live from the contract)</td><td><a class="acc" href="/v1/token/supply"><code>/v1/token/supply</code></a> (JSON) · <a class="acc" href="/v1/token/supply/total"><code>/total</code></a> · <a class="acc" href="/v1/token/supply/circulating"><code>/circulating</code></a> (plain number). Fixed 1,000,000,000 max supply, no mint, burns go to <code>0x…dEaD</code>.</td></tr>
-      <tr><td>FlopxOracle contract</td><td>Not deployed yet; the address will appear here and at <a class="acc" href="/v1/oracle">/v1/oracle</a></td></tr>
+      <tr><td>FlopxOracle contract</td><td><a class="acc" href="https://robinhoodchain.blockscout.com/address/0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5" target="_blank" rel="noopener"><code>0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5</code></a> on Blockscout · <a class="acc" href="/v1/oracle">/v1/oracle</a></td></tr>
       <tr><td>Source code (MIT)</td><td><a class="acc" href="https://github.com/flopx-xyz/flopx" target="_blank" rel="noopener">github.com/flopx-xyz/flopx</a></td></tr>
       <tr><td>Releases</td><td><a class="acc" href="https://github.com/flopx-xyz/flopx/releases" target="_blank" rel="noopener">GitHub releases</a> · <a class="acc" href="changelog.html">Changelog</a></td></tr>
       <tr><td>X</td><td><a class="acc" href="https://x.com/flopx_xyz" target="_blank" rel="noopener">@flopx_xyz</a></td></tr>

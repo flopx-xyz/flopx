@@ -19,7 +19,7 @@
     { n: "02", name: "On-chain", when: "Building now", status: "building",
       lead: "The same price, readable by any smart contract on Robinhood Chain.",
       items: [
-        ["building", "FLOPX Oracle", "Contract and pusher are open source and tested; mainnet deploy next", "docs.html#oracle"],
+        ["shipped", "FLOPX Oracle", "Live on Robinhood Chain at 0xc2d1…50d5; pushes on 1% moves and hourly", "docs.html#oracle"],
         ["done", "MCP server", "Prices, history and model sizing inside Claude, Cursor and any MCP agent", "docs.html#agents"],
         ["done", "Model fit", "Pick a model, get the cheapest GPU setup you can rent now", "fit.html"],
         ["done", "Embeddable widget", "Live index on any site with two lines of HTML", "docs.html#widget"],

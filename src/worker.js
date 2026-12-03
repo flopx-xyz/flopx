@@ -8,6 +8,7 @@ import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 
+const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
 const TOKEN_TF = { "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
 
 const DAY = 86_400_000;
@@ -122,7 +123,10 @@ export async function handle(request, env, fetchFn = fetch) {
         const data = await latestIndex(env.DB);
         return data ? json(data) : json({ error: "no data yet" }, 503, 0);
       }
-      if (p === "/v1/oracle") return json({ chain: "Robinhood Chain", chainId: 4663, address: env.ORACLE_ADDRESS || null, live: !!(env.ORACLE_ADDRESS && env.ORACLE_KEY), decimals: 6, deviation: DEVIATION, heartbeatSeconds: HEARTBEAT, source: "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" }, 200, 300);
+      if (p === "/v1/oracle") {
+        const row = env.ORACLE_ADDRESS ? await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle'").first().catch(() => null) : null;
+        return json({ chain: "Robinhood Chain", chainId: 4663, address: env.ORACLE_ADDRESS || null, live: !!(env.ORACLE_ADDRESS && env.ORACLE_KEY), lastRun: row ? JSON.parse(String(row.v)) : null, decimals: 6, deviation: DEVIATION, heartbeatSeconds: HEARTBEAT, source: "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" }, 200, 60);
+      }
       if (p === "/v1/models") return json({ models: MODELS.map(({ id, label, params }) => ({ id, label, params })), quant: Object.keys(QUANT) }, 200, 3600);
       if (p === "/v1/fit") {
         // Either a known model (+quant, ctx, batch) or a raw memory need in GB.
@@ -194,15 +198,26 @@ export default {
 
   /** @param {ScheduledController} _c @param {any} env @param {ExecutionContext} ctx */
   async scheduled(_c, env, ctx) {
+    // The oracle runs on its own trigger: one Worker invocation has a subrequest limit, and collect + swaps use most of it.
+    if (_c.cron === ORACLE_CRON) {
+      ctx.waitUntil((async () => {
+        const idx = await latestIndex(env.DB);
+        if (!idx) return;
+        const run = { at: Date.parse(idx.updatedAt), rows: idx.gpus };
+        // On-chain oracle (no-op until ORACLE_ADDRESS and ORACLE_KEY are set).
+        let st;
+        try { const tx = await pushOracle(env, run); st = { at: Date.now(), ok: true, tx }; if (tx) console.log(`oracle push ${tx}`); }
+        catch (e) { st = { at: Date.now(), ok: false, error: String([e.shortMessage, e.details, e.cause?.message].filter(Boolean).join(" / ") || e.message).slice(0, 400) }; console.warn(`oracle push failed: ${st.error}`); }
+        if (env.ORACLE_ADDRESS) await env.DB.prepare("INSERT INTO kv (k, v, ts) VALUES ('oracle', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts").bind(JSON.stringify(st), st.at).run().catch(() => {});
+      })());
+      return;
+    }
     ctx.waitUntil(
       (async () => {
         const run = await collect(fetch);
         for (const pr of run.providers) if (!pr.ok) console.warn(`provider ${pr.id} failed: ${pr.error}`);
         await store(env.DB, run);
         console.log(`stored ${run.rows.length} GPUs at ${new Date(run.at).toISOString()}`);
-        // On-chain oracle (no-op until ORACLE_ADDRESS and ORACLE_KEY are set).
-        const tx = await pushOracle(env, run).catch((e) => console.warn(`oracle push failed: ${e.shortMessage || e.message}`));
-        if (tx) console.log(`oracle push ${tx}`);
       })(),
     );
     // $XFLOP swaps for the token chart; independent of the index run.

@@ -1,12 +1,22 @@
 // Push the index on-chain to FlopxOracle on Robinhood Chain (contracts/FlopxOracle.sol).
 // Off unless both secrets are set: ORACLE_ADDRESS (the deployed contract) and ORACLE_KEY (the updater's private key).
 // Pushes when a price moves by DEVIATION or more, a new GPU appears, or HEARTBEAT has passed since the last push.
-import { createPublicClient, createWalletClient, http, defineChain, parseAbi, stringToHex, hexToString } from "viem";
+import { createPublicClient, custom, defineChain, encodeFunctionData, parseAbi, stringToHex, hexToString } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { RPC } from "./swaps.js";
+import { RPC, rpc } from "./swaps.js";
+
+// The public RPC rate-limits Cloudflare egress; send one call at a time with backoff (swaps.rpc).
+const transport = custom({
+  async request({ method, params }) {
+    const r = await rpc(fetch, { jsonrpc: "2.0", id: 1, method, params }, 6);
+    if (r.error) throw Object.assign(new Error(r.error.message), { code: r.error.code, data: r.error.data });
+    return r.result;
+  },
+});
 
 export const DEVIATION = 0.01; // 1%
 export const HEARTBEAT = 3600; // seconds
+const GAS_LIMIT = 2_500_000n; // a full push of 16 GPUs into empty slots measured 1.22M
 export const UNKNOWN = 0xffffffff; // `available` when a source does not report it
 
 export const robinhood = defineChain({
@@ -64,7 +74,7 @@ export function toPush(next, onchain) {
 export async function pushOracle(env, run) {
   if (!env.ORACLE_ADDRESS || !env.ORACLE_KEY) return null;
   const address = /** @type {`0x${string}`} */ (env.ORACLE_ADDRESS);
-  const pub = createPublicClient({ chain: robinhood, transport: http(RPC, { retryCount: 3 }) });
+  const pub = createPublicClient({ chain: robinhood, transport });
   const [ids, prices] = await pub.readContract({ address, abi: ORACLE_ABI, functionName: "getAll" });
   const onchain = new Map(ids.map((id, i) => [id, prices[i]]));
   const due = toPush(toPrices(run.rows, run.at), onchain);
@@ -72,6 +82,10 @@ export async function pushOracle(env, run) {
   // Heartbeat or a big move: refresh every GPU at once, so the whole board shares one timestamp.
   const all = toPrices(run.rows, run.at).filter((x) => (onchain.get(x.id)?.updatedAt ?? 0) < x.price.updatedAt);
   const key = env.ORACLE_KEY.startsWith("0x") ? env.ORACLE_KEY : "0x" + env.ORACLE_KEY;
-  const wallet = createWalletClient({ account: privateKeyToAccount(/** @type {`0x${string}`} */ (key)), chain: robinhood, transport: http(RPC, { retryCount: 3 }) });
-  return wallet.writeContract({ address, abi: ORACLE_ABI, functionName: "push", args: [all.map((x) => x.id), all.map((x) => x.price)] });
+  // Few RPC calls on purpose (Worker subrequest limit): nonce + gas price, sign locally, send. No estimateGas.
+  const account = privateKeyToAccount(/** @type {`0x${string}`} */ (key));
+  const [nonce, gasPrice] = await Promise.all([pub.getTransactionCount({ address: account.address, blockTag: "pending" }), pub.getGasPrice()]);
+  const data = encodeFunctionData({ abi: ORACLE_ABI, functionName: "push", args: [all.map((x) => x.id), all.map((x) => x.price)] });
+  const tx = await account.signTransaction({ type: "eip1559", chainId: robinhood.id, to: address, data, nonce, gas: GAS_LIMIT, maxFeePerGas: gasPrice * 2n, maxPriorityFeePerGas: 0n });
+  return pub.request({ method: "eth_sendRawTransaction", params: [tx] });
 }
