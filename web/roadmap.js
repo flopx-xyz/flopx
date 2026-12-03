@@ -84,7 +84,7 @@
   const daysLive = Math.max(1, Math.ceil((Date.now() - Date.UTC(2026, 11, 1)) / 86400000));
   FX.load().then(({ data: D }) => {
     const gpus = D ? D.gpus.length : "—", offers = D ? D.gpus.reduce((a, g) => a + g.offers, 0) : "—";
-    const stats = [["Items shipped", `${doneN} / ${all.length}`], ["GPUs indexed", gpus], ["GPUs tracked", offers.toLocaleString ? offers.toLocaleString("en-US") : offers], ["Releases", "8"], ["Days live", daysLive]];
+    const stats = [["Items shipped", `${doneN} / ${all.length}`], ["GPUs indexed", gpus], ["GPUs tracked", offers.toLocaleString ? offers.toLocaleString("en-US") : offers], ["Releases", "9"], ["Days live", daysLive]];
     $("rm-stats").innerHTML = stats.map(([k, v]) => `<div><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join("");
     document.querySelectorAll("#rm-stats .v").forEach((el) => FXA.countUp(el));
   });

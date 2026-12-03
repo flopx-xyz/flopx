@@ -9,6 +9,7 @@ import { pushOracle, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN } from "./access.js";
 import { fetchBraket, quantumTable, REFRESH_MS } from "./quantum.js";
+import { ask, brief, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
 const CHAIN_CRON = "4-59/5 * * * *"; // $XFLOP swaps + supply, own invocation (subrequest limit)
@@ -164,7 +165,7 @@ export async function handle(request, env, fetchFn = fetch) {
         const r = await verifyAndIssue(env.DB, fetchFn, body.message, body.signature);
         return r.status === 200 ? json({ key: r.key, account: r.account }, 200, 0) : json({ error: r.error }, r.status, 0);
       }
-      if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
+      if (request.method !== "GET" && !(p === "/v1/ask" && request.method === "POST")) return json({ error: "method not allowed" }, 405);
 
       // Access tiers and rate limits.
       const key = keyFrom(request, url);
@@ -188,6 +189,32 @@ export async function handle(request, env, fetchFn = fetch) {
         }
       }
       if (p === "/health") return json({ ok: true }, 200, 0);
+      if (p === "/v1/ask") {
+        const enabled = !!env.DEEPSEEK_API_KEY;
+        if (request.method === "GET") return json({ enabled, model: env.DEEPSEEK_MODEL || DEFAULT_MODEL, limitsPerDay: ASK_LIMITS, usage: "POST {\"question\": \"...\"}" }, 200, 60);
+        if (!enabled) return json({ error: "Ask FLOPX is not switched on yet" }, 503, 0);
+        const body = await request.json().catch(() => ({}));
+        const question = cleanQuestion(body.question);
+        if (question.length < 3) return json({ error: "send {\"question\": \"...\"} (3 to 500 characters)" }, 400, 0);
+        const qid = acc ? acc.address : "ip:" + (request.headers.get("cf-connecting-ip") || "unknown");
+        const remaining = await takeQuota(env.DB, qid, ASK_LIMITS[tier]);
+        if (remaining < 0) return json({ error: `daily limit reached: ${ASK_LIMITS[tier]} questions a day for tier ${tier}. Holders of ${HOLDER_MIN.toLocaleString("en-US")} XFLOP get ${ASK_LIMITS.holder}: https://flopx.xyz/account` }, 429, 0);
+        const idx = await latestIndex(env.DB);
+        if (!idx) return json({ error: "no data yet" }, 503, 0);
+        const qrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum'").first().catch(() => null);
+        const quantum = quantumTable(qrow ? JSON.parse(String(qrow.v)) : null, idx.gpus.find((g) => g.gpu === "H100_SXM") ?? null);
+        try {
+          const r = await ask(fetchFn, { key: env.DEEPSEEK_API_KEY, model: env.DEEPSEEK_MODEL }, question, idx, quantum);
+          return json({ question, ...r, tier, remainingToday: remaining, model: env.DEEPSEEK_MODEL || DEFAULT_MODEL }, 200, 0);
+        } catch (e) {
+          console.warn(`ask failed: ${e.message}`);
+          return json({ error: "the language model did not answer, try again in a minute" }, 502, 0);
+        }
+      }
+      if (p === "/v1/brief") {
+        const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'brief'").first().catch(() => null);
+        return row ? json(JSON.parse(String(row.v)), 200, 300) : json({ error: "no brief yet" }, 404, 60);
+      }
       if (p === "/v1/gpus") return json({ gpus: GPUS, headline: HEADLINE }, 200, 3600);
       if (p === "/v1/index") {
         const data = await latestIndex(env.DB);
@@ -290,6 +317,16 @@ export default {
         if (env.ORACLE_ADDRESS) await env.DB.prepare(kv).bind("oracle", JSON.stringify(st), st.at).run().catch(() => {});
         if (st.ok && st.tx) await env.DB.prepare(kv).bind("oracle_push", JSON.stringify(st), st.at).run().catch(() => {});
       })());
+      // Daily market brief (once per UTC day, only when the DeepSeek key is set).
+      if (env.DEEPSEEK_API_KEY) ctx.waitUntil((async () => {
+        const today = new Date().toISOString().slice(0, 10);
+        const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'brief'").first().catch(() => null);
+        if (row && JSON.parse(String(row.v)).date === today) return;
+        const idx = await latestIndex(env.DB);
+        if (!idx) return;
+        const b = { ...(await brief(fetch, { key: env.DEEPSEEK_API_KEY, model: env.DEEPSEEK_MODEL }, idx)), date: today, model: env.DEEPSEEK_MODEL || DEFAULT_MODEL };
+        await env.DB.prepare("INSERT INTO kv (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts").bind("brief", JSON.stringify(b), b.at).run();
+      })().catch((e) => console.warn(`brief failed: ${e.message}`)));
       // Quantum list prices: refresh from the AWS Price List API twice a day.
       ctx.waitUntil((async () => {
         const row = await env.DB.prepare("SELECT ts FROM kv WHERE k = 'quantum'").first().catch(() => null);

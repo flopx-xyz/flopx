@@ -12,7 +12,7 @@
   const GH_URL = "https://github.com/flopx-xyz/flopx";
   const NAV = [
     ["index.html", "Index"], ["markets.html", "Markets"], ["index.html#terminal", "Terminal"],
-    ["fit.html", "Model fit"], ["docs.html", "Docs"], ["roadmap.html", "Roadmap"], ["changelog.html", "Changelog"],
+    ["fit.html", "Model fit"], ["ask.html", "Ask"], ["docs.html", "Docs"], ["roadmap.html", "Roadmap"], ["changelog.html", "Changelog"],
   ];
 
   const usd = (x) => (x == null || !Number.isFinite(x) ? "—" : "$" + (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(2) : x.toFixed(x < 1 ? 3 : 2)));

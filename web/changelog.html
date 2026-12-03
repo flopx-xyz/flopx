@@ -20,6 +20,13 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.9.0</span><span class="date">2026-12-03</span></div>
+    <ul>
+      <li>Ask FLOPX: ask what to rent in plain language at <a class="acc" href="ask.html">/ask</a> or <code class="acc">POST /v1/ask</code>. A language model (DeepSeek) answers using only the live index, model-fit setups and quantum list prices, so every number can be checked. 5 questions a day free, 20 with an API key, 100 for holders of 1,000,000 $XFLOP.</li>
+      <li>Daily market brief: once a day the model writes a short summary of the biggest moves and what is scarce, from the index alone. <code class="acc">GET /v1/brief</code>.</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.8.0</span><span class="date">2026-12-03</span></div>
     <ul>
       <li>Quantum compute prices: per-task, per-shot and hourly list prices of cloud quantum computers on AWS Braket, IBM Quantum and Azure Quantum, next to the H100 index for scale. Page <a class="acc" href="quantum.html">Quantum prices</a>, API <code class="acc">GET /v1/quantum</code>. AWS rows refresh twice a day from the official AWS Price List API; the rest are checked by hand with a source link. Reference only: not part of the GPU index or the oracle.</li>

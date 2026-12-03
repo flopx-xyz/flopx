@@ -15,6 +15,7 @@ import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
 import { parseBraket, quantumTable, AWS_DEVICES } from "../src/quantum.js";
+import { ask, buildContext, takeQuota, cleanQuestion, DEEPSEEK_URL } from "../src/ask.js";
 import vastFx from "./fixtures/vast.js";
 import runpodFx from "./fixtures/runpod.js";
 import akashFx from "./fixtures/akash.js";
@@ -319,6 +320,44 @@ function authDb() {
   return { nonces, keys, prepare: (sql) => st(sql), async batch(list) { for (const x of list) await x.run(); return []; } };
 }
 const balanceRpc = (tokens) => async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0x" + (BigInt(tokens) * 10n ** 18n).toString(16) }));
+
+tests.push(
+  ["Ask FLOPX sends live index data to DeepSeek and returns its answer", async () => {
+    const idx = { updatedAt: "2026-12-03T16:45:00.000Z", gpus: [
+      { gpu: "H100_SXM", label: "H100 SXM", vram: 80, index: 2.66, min: 2.56, max: 2.75, offers: 58, available: 6, byProvider: { akash: 2.56, lium: 2.75 }, change24h: -2.39 },
+      { gpu: "RTX3090", label: "RTX 3090", vram: 24, index: 0.17, min: 0.14, max: 0.3, offers: 53, available: 40, byProvider: { akash: 0.14 }, change24h: null },
+    ] };
+    const ctx = buildContext(idx, quantumTable(null, idx.gpus[0]));
+    ok(ctx.includes("H100 SXM (80 GB): index $2.66/h") && ctx.includes("6 of 58 rentable now") && ctx.includes("24h -2.39%"), "index in context");
+    ok(ctx.includes("Llama 3.1 8B fp16") && ctx.includes("1x RTX 3090 $0.17/h"), "model fit in context");
+    ok(ctx.includes("IonQ Forte via AWS Braket: $7000/hour"), "quantum in context");
+    let sent;
+    const fake = async (url, init) => { sent = { url, init, body: JSON.parse(init.body) }; return new Response(JSON.stringify({ choices: [{ message: { content: " Rent 1x RTX 3090 at $0.17/h. " } }] })); };
+    const r = await ask(fake, { key: "sk-test" }, "cheapest for llama 8b?", idx, null);
+    eq([sent.url, sent.init.headers.authorization, sent.body.model, sent.body.messages[1].content], [DEEPSEEK_URL, "Bearer sk-test", "deepseek-chat", "cheapest for llama 8b?"]);
+    ok(sent.body.messages[0].content.includes("Answer ONLY from the DATA block"), "grounding rules");
+    eq([r.answer, r.pricesAt], ["Rent 1x RTX 3090 at $0.17/h.", "2026-12-03T16:45:00.000Z"]);
+    let failed = false;
+    try { await ask(async () => new Response("no", { status: 401 }), { key: "x" }, "q", idx, null); } catch { failed = true; }
+    ok(failed, "HTTP errors throw");
+    eq(cleanQuestion("  hi there " + "x".repeat(600)).length, 500);
+  }],
+  ["Ask FLOPX counts questions per caller per day", async () => {
+    const rows = new Map();
+    const db = { prepare: () => ({ bind: (id, day) => ({ first: async () => { const k = id + day; rows.set(k, (rows.get(k) ?? 0) + 1); return { n: rows.get(k) }; } }) }) };
+    const t0 = Date.parse("2026-12-03T10:00:00Z");
+    eq([await takeQuota(db, "ip:1", 2, t0), await takeQuota(db, "ip:1", 2, t0), await takeQuota(db, "ip:1", 2, t0)], [1, 0, -1]);
+    eq(await takeQuota(db, "ip:1", 2, t0 + 86_400_000), 1, "new day resets");
+    eq(await takeQuota(db, "ip:2", 2, t0), 1, "per caller");
+  }],
+  ["/v1/ask says when it is switched off", async () => {
+    const env = { DB: { prepare: () => ({ bind: () => ({ first: async () => null }), first: async () => null }) } };
+    const r = await handle(new Request("https://flopx.xyz/v1/ask", { method: "POST", body: "{}", headers: { "sec-fetch-site": "same-origin" } }), env);
+    eq(r.status, 503);
+    const g = await (await handle(new Request("https://flopx.xyz/v1/ask", { headers: { "sec-fetch-site": "same-origin" } }), env)).json();
+    eq([g.enabled, g.limitsPerDay.holder], [false, 100]);
+  }],
+);
 
 tests.push(
   ["AWS Braket price list parses into per-task, per-shot and reserved-hour prices", () => {
