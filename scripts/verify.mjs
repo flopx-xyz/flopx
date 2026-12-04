@@ -51,7 +51,11 @@ check(bad === 0, `every raw run matches its hash (${list.length - bad}/${list.le
 
 // 4. recompute the pushed prices
 const { args: [ids, prices] } = decodeFunctionData({ abi: ORACLE_ABI, data: anchor.calldata });
-const runTs = Number(prices[0].updatedAt) * 1000;
+// the contract stores whole seconds; find the run (unix ms) in that second
+const sec = Number(prices[0].updatedAt);
+const runTs = [...raw.keys()].find((ts) => Math.floor(ts / 1000) === sec)
+  ?? (await (await get(`/v1/raw?from=${sec * 1000}&to=${sec * 1000 + 999}`)).json()).runs[0]?.[0];
+if (!runTs) { check(false, `raw run for the pushed time ${new Date(sec * 1000).toISOString()} is published`); process.exit(1); }
 if (!raw.has(runTs)) raw.set(runTs, await (await get(`/v1/raw/${runTs}`)).text());
 const hourBefore = (await (await get(`/v1/raw?from=${runTs - SMOOTH_MS + 1}&to=${runTs - 1}`)).json()).runs;
 const earlier = [];
