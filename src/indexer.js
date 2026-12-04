@@ -21,7 +21,7 @@ export const SMOOTH_MS = 3_600_000;
  *   count = GPUs listed, available = GPUs rentable right now (when the source reports it)
  * @typedef {{gpu:string,label:string,vram:number,tier:string,index:number,min:number,max:number,
  *   providers:number,offers:number,available:number|null,byProvider:Record<string,number>,
- *   rawByProvider?:Record<string,number>}} IndexRow
+ *   rawByProvider?:Record<string,number>, dropped?:number, droppedSample?:{provider:string,price:number}[]}} IndexRow
  *   byProvider = the prices the index is the median of; rawByProvider = this run's provider medians (v2)
  */
 
@@ -45,12 +45,15 @@ export function computeIndex(observations) {
   for (const [gpu, byP] of groups) {
     /** @type {Record<string, number>} */
     const byProvider = {};
-    let offers = 0, min = Infinity, max = -Infinity;
+    let offers = 0, min = Infinity, max = -Infinity, dropped = 0;
+    /** @type {{provider:string, price:number}[]} */
+    const droppedSample = [];
     // GPUs rentable right now; null when no source reports availability for this GPU.
     let available = null;
     for (const [provider, obs] of byP) {
       const m0 = median(obs.map((o) => o.price));
       const kept = obs.filter((o) => o.price >= m0 * 0.25 && o.price <= m0 * 4);
+      for (const o of obs) if (!kept.includes(o)) { dropped++; if (droppedSample.length < 5) droppedSample.push({ provider, price: round4(o.price) }); }
       if (!kept.length) continue;
       byProvider[provider] = round4(median(kept.map((o) => o.price)));
       for (const o of kept) {
@@ -66,7 +69,7 @@ export function computeIndex(observations) {
     rows.push({
       gpu, label: g.label, vram: g.vram, tier: g.tier,
       index: round4(median(meds)), min: round4(min), max: round4(max),
-      providers: meds.length, offers, available, byProvider,
+      providers: meds.length, offers, available, byProvider, dropped, droppedSample,
     });
   }
   const order = Object.keys(GPU_BY_ID);

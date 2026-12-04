@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price of 1M tokens · FLOPX</title>
+<meta name="description" content="What 1M generated tokens cost right now on each GPU: live FLOPX GPU prices divided by MLPerf inference throughput. Best case, with sources.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=4">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.t-tab .mono{font-family:var(--mono)}
+.t-tab td,.t-tab th{white-space:nowrap}
+.t-mu{color:var(--muted);font-size:12px;font-family:var(--mono)}
+.t-head{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.t-head>div{padding:26px 26px 22px;border-left:1px solid var(--line,rgba(0,0,0,.14))}
+.t-head>div:first-child{border-left:0}
+.t-head .big{font:700 64px/1 "Barlow Condensed",var(--mono);margin:10px 0 8px;letter-spacing:-.01em}
+.t-tag{display:inline-block;border:1px solid var(--line,rgba(0,0,0,.14));padding:1px 7px;font:500 11px var(--mono);letter-spacing:.04em;text-transform:uppercase}
+@media (max-width:640px){.t-head{grid-template-columns:1fr}.t-head>div{border-left:0;border-top:1px solid var(--line,rgba(0,0,0,.14))}.t-head>div:first-child{border-top:0}.t-head .big{font-size:48px}}
+</style>
+</head>
+<body data-page="Token prices">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx tokens</div>
+  <h1>Price of 1M tokens</h1>
+  <p class="lede">What it costs to generate a million tokens on each GPU right now: the live FLOPX GPU price divided by published MLPerf throughput. A best case at full load, with every number traceable to its source.</p>
+</div></section>
+<main class="wrap">
+  <section class="sec">
+    <div class="panel t-head" id="t-head"><div>Loading…</div></div>
+  </section>
+  <section class="sec" id="t-models"></section>
+  <section class="sec">
+    <div class="num-eb">How it is computed</div>
+    <pre class="code">USD per 1M output tokens = GPU price per hour / (tokens per second per GPU × 3600) × 1,000,000</pre>
+    <ul class="mu" style="line-height:1.7">
+      <li><b>GPU price</b>: the live FLOPX index, USD per GPU-hour, on-demand, refreshed every 5 minutes.</li>
+      <li><b>Throughput</b>: MLPerf Inference by MLCommons, closed division, datacenter, <i>Offline</i> scenario, available systems, one node. For each GPU and model the best published result, divided by the number of GPUs in that system. Rounds v5.0 (April 2025) and v5.1 (September 2025).</li>
+      <li><b>Best case.</b> Offline means the system is fed as many requests as it can take, with each submitter's tuned software. A deployment with fewer concurrent users, longer prompts or a stock setup gets less throughput, so it pays more per token, often several times more.</li>
+      <li><b>Precision differs.</b> Blackwell results (B200, RTX PRO 6000) run fp4 weights, Hopper and MI300X fp8, the L40S Llama 2 70B result fp16. Compare within one precision for a like-for-like view; the tag on each row says which.</li>
+      <li>Only GPUs that have both a FLOPX price and an MLPerf result for the model are listed. Input (prompt) tokens are not priced separately.</li>
+    </ul>
+    <p class="mu small" style="margin-top:16px">Data: <a class="acc" href="/v1/tokens">/v1/tokens</a>. Sources: <a class="acc" href="https://github.com/mlcommons/inference_results_v5.1" target="_blank" rel="noopener">MLCommons inference results v5.1</a>, <a class="acc" href="https://github.com/mlcommons/inference_results_v5.0" target="_blank" rel="noopener">v5.0</a>. Not financial advice.</p>
+  </section>
+</main>
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=4"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const c = (x) => "$" + (x < 1 ? x.toFixed(3) : x.toFixed(2));
+  const n = (x) => Math.round(x).toLocaleString("en-US");
+  async function load() {
+    try {
+      const t = await (await fetch(BASE + "/v1/tokens")).json();
+      $("t-head").innerHTML = t.models.map((m) => {
+        const fp8 = m.cheapestByWeights.fp8, best = m.cheapest;
+        if (!best) return `<div><span class="t-mu">${esc(m.label)}</span><div class="big">–</div></div>`;
+        return `<div><span class="t-mu">${esc(m.label)} · cheapest now</span>
+          <div class="big">${c(best.usdPerMillionTokens)}</div>
+          <div class="mu small">per 1M tokens on ${esc(best.label)} at ${c(best.gpuPerHour)}/h <span class="t-tag">${esc(best.benchmark.weights)}</span>${fp8 && fp8.gpu !== best.gpu ? `<br>fp8: ${c(fp8.usdPerMillionTokens)} on ${esc(fp8.label)}` : ""}</div></div>`;
+      }).join("");
+      $("t-models").innerHTML = t.models.map((m, i) => `
+        <div style="margin-bottom:48px"><div class="num-eb">0${i + 1} / ${esc(m.label)}</div>
+        <div class="panel tablewrap" style="overflow-x:auto"><table class="t-tab"><thead><tr>
+          <th>GPU</th><th>GPU price</th><th>Tokens/s per GPU</th><th>Per 1M tokens</th><th>Weights</th><th>MLPerf result</th>
+        </tr></thead><tbody>${m.gpus.map((g) => `<tr>
+          <td><a class="acc" href="gpu.html?id=${esc(g.gpu)}">${esc(g.label)}</a>${g.note ? ` <span class="t-mu" title="${esc(g.note)}">*</span>` : ""}</td>
+          <td class="mono">${c(g.gpuPerHour)}/h</td>
+          <td class="mono">${n(g.tokensPerSecPerGpu)}</td>
+          <td class="mono"><b>${c(g.usdPerMillionTokens)}</b></td>
+          <td><span class="t-tag">${esc(g.benchmark.weights)}</span></td>
+          <td class="t-mu"><a class="acc" href="${esc(g.benchmark.details)}" target="_blank" rel="noopener">${esc(g.benchmark.result)}</a> · ${esc(g.benchmark.submitter)}, ${g.benchmark.systemGpus}× ${esc(g.benchmark.accelerator)}</td>
+        </tr>`).join("")}</tbody></table></div>
+        <p class="t-mu" style="margin:10px 0 0">${esc(m.benchmark)}${m.gpus.some((g) => g.note) ? " · * " + esc(m.gpus.find((g) => g.note).note) : ""}</p></div>`).join("");
+    } catch {
+      $("t-head").innerHTML = `<div>Token price API unreachable</div>`;
+    }
+  }
+  load();
+  setInterval(load, 300000);
+})();
+</script>
+</body>
+</html>

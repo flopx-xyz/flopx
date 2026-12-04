@@ -659,3 +659,47 @@ tests.push(
     eq((await handle(new Request("https://x.test/v1/index", { method: "DELETE" }), env)).status, 405);
   }],
 );
+
+import { buildQuality, qualitySnapshot } from "../src/quality.js";
+import { tokenPrices, BENCH } from "../src/tokens.js";
+
+tests.push(
+  ["computeIndex reports dropped outliers", () => {
+    const [r] = computeIndex([1, 1.1, 1.2, 9, 0.1].map((price) => ({ provider: "p", gpu: "L40S", price })));
+    eq([r.dropped, r.droppedSample.map((d) => d.price)], [2, [9, 0.1]]);
+    eq(qualitySnapshot(5, [r]).gpus.L40S.dropped, 2);
+  }],
+
+  ["buildQuality flags single sources and counts moves", () => {
+    const idx = { updatedAt: "t", method: 2, gpus: [
+      { gpu: "H200", label: "H200", index: 5, min: 4, max: 6, offers: 10, available: 3, byProvider: { a: 4, b: 6 } },
+      { gpu: "H100_NVL", label: "H100 NVL", index: 3, min: 3, max: 3, offers: 2, available: 0, byProvider: { a: 3 } },
+    ] };
+    const points = [5, 5, 6, 6, 5].map((v, i) => ({ gpu: "H200", ts: i, idx: v, providers: i === 0 ? 1 : 2 }));
+    const runs = [{ ts: 1, providers: JSON.stringify([{ id: "a", name: "A", ok: true, observations: 7 }, { id: "b", name: "B", ok: false, observations: 0 }]) }];
+    const q = buildQuality(idx, points, runs, { at: 1, gpus: { H200: { dropped: 1, droppedSample: [{ provider: "a", price: 40 }] } } }, 0);
+    const [h200, nvl] = q.gpus;
+    eq([h200.movesOver10pct24h, h200.maxMovePct24h, h200.singleSourceShare24h, h200.droppedNow, h200.spread], [2, 20, 20, 1, 1.5]);
+    eq(nvl.flags, ["single source", "none rentable"]);
+    eq(q.summary.singleSource, ["H100_NVL"]);
+    eq(q.sources.map((s) => [s.id, s.uptime24h]), [["a", 100], ["b", 0]]);
+  }],
+
+  ["tokenPrices divides the GPU price by MLPerf throughput", () => {
+    const b = BENCH.find((x) => x.model === "llama2-70b" && x.gpu === "H100_SXM");
+    ok(b && b.tokensPerSec > 1000 && /mlcommons\/inference_results_v5\.[01]/.test(b.details), "H100 SXM row with a source link");
+    const idx = { updatedAt: "t", gpus: [{ gpu: "H100_SXM", label: "H100 SXM", index: 2.88, available: 5, providers: 3 }, { gpu: "RTX4090", label: "RTX 4090", index: 0.3, available: 9, providers: 4 }] };
+    const t = tokenPrices(idx);
+    const m = t.models.find((x) => x.model === "llama2-70b");
+    eq(m.gpus.map((g) => g.gpu), ["H100_SXM"], "only GPUs with both a price and a benchmark");
+    eq(m.cheapest.usdPerMillionTokens, Math.round((2.88 / (b.tokensPerSec * 3600)) * 1e6 * 1e4) / 1e4);
+    eq(m.cheapestByWeights.fp8.gpu, "H100_SXM");
+    ok(BENCH.every((x) => x.tokensPerSec > 0 && x.systemGpus >= 1 && x.details.startsWith("https://github.com/mlcommons/")), "every row is sourced");
+  }],
+
+  ["API quality and tokens answer 503 before data", async () => {
+    const env = { DB: stubDb() };
+    eq((await handle(new Request("https://x.test/v1/quality"), env)).status, 503);
+    eq((await handle(new Request("https://x.test/v1/tokens"), env)).status, 503);
+  }],
+);

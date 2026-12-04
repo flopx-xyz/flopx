@@ -2,6 +2,8 @@
 import { collect } from "./collect.js";
 import { GPUS, GPU_BY_ID, HEADLINE } from "./gpus.js";
 import { METHOD_VERSION, SMOOTH_MS, smooth } from "./indexer.js";
+import { buildQuality, qualitySnapshot } from "./quality.js";
+import { tokenPrices } from "./tokens.js";
 import { createAlert, listAlerts, deleteAlert, checkAlerts, AlertError, ALERT_LIMITS } from "./alerts.js";
 import { XFLOP, tokenStats } from "./token.js";
 import { syncSwaps, swapCandles } from "./swaps.js";
@@ -271,6 +273,22 @@ export async function handle(request, env, fetchFn = fetch) {
         return data ? json(data) : json({ error: "no data yet" }, 503, 0);
       }
       if (p === "/v1/status") return json(await status(env), 200, 30);
+      if (p === "/v1/tokens") {
+        const idx = await latestIndex(env.DB);
+        if (!idx) return json({ error: "no data yet" }, 503, 0);
+        return json(tokenPrices(idx), 200, 60);
+      }
+      if (p === "/v1/quality") {
+        const idx = await latestIndex(env.DB);
+        if (!idx) return json({ error: "no data yet" }, 503, 0);
+        const since = Date.parse(idx.updatedAt) - DAY;
+        const [{ results: points }, { results: runs }, snap] = await Promise.all([
+          env.DB.prepare("SELECT gpu, ts, idx, providers FROM points WHERE ts > ? ORDER BY ts").bind(since).all(),
+          env.DB.prepare("SELECT ts, providers FROM runs WHERE ts > ?").bind(since).all(),
+          env.DB.prepare("SELECT v FROM kv WHERE k = 'quality'").first().catch(() => null),
+        ]);
+        return json(buildQuality(idx, points ?? [], runs ?? [], snap ? JSON.parse(String(snap.v)) : null), 200, 120);
+      }
       if (p === "/v1/oracle") {
         const row = env.ORACLE_ADDRESS ? await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle'").first().catch(() => null) : null;
         return json({ chain: "Robinhood Chain", chainId: 4663, address: env.ORACLE_ADDRESS || null, live: !!(env.ORACLE_ADDRESS && env.ORACLE_KEY), lastRun: row ? JSON.parse(String(row.v)) : null, decimals: 6, deviation: DEVIATION, heartbeatSeconds: HEARTBEAT, source: "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" }, 200, 60);
@@ -397,6 +415,8 @@ export default {
         try { run = await smoothRun(env.DB, run); }
         catch (e) { console.warn(`smoothing failed, storing raw run: ${e.message}`); }
         await store(env.DB, run);
+        await env.DB.prepare("INSERT INTO kv (k, v, ts) VALUES ('quality', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts")
+          .bind(JSON.stringify(qualitySnapshot(run.at, run.rows)), run.at).run().catch((e) => console.warn(`quality snapshot failed: ${e.message}`));
         console.log(`stored ${run.rows.length} GPUs at ${new Date(run.at).toISOString()}`);
       })(),
     );

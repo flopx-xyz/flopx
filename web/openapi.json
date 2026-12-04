@@ -863,6 +863,325 @@
           }
         }
       }
+    },
+    "/v1/tokens": {
+      "get": {
+        "summary": "Price of 1M output tokens per GPU (best case, MLPerf throughput)",
+        "operationId": "getTokenPrices",
+        "description": "USD per 1M output tokens = gpuPerHour / (tokensPerSecPerGpu * 3600) * 1e6, for Llama 2 70B and Llama 3.1 8B. Throughput: best MLPerf Inference result per GPU (MLCommons v5.0/v5.1, closed, datacenter, Offline, available systems), divided by the system's GPU count. Best case at full load. Rows carry the MLPerf result id, link and weight precision.",
+        "responses": {
+          "200": {
+            "description": "Token prices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": "string"
+                    },
+                    "formula": {
+                      "type": "string"
+                    },
+                    "caveat": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "model": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "benchmark": {
+                            "type": "string"
+                          },
+                          "cheapest": {
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "cheapestByWeights": {
+                            "type": "object"
+                          },
+                          "gpus": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "gpu": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "gpuPerHour": {
+                                  "type": "number"
+                                },
+                                "available": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "providers": {
+                                  "type": "integer"
+                                },
+                                "tokensPerSecPerGpu": {
+                                  "type": "number"
+                                },
+                                "tokensPerHourPerGpu": {
+                                  "type": "integer"
+                                },
+                                "usdPerMillionTokens": {
+                                  "type": "number"
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "benchmark": {
+                                  "type": "object",
+                                  "properties": {
+                                    "accelerator": {
+                                      "type": "string"
+                                    },
+                                    "weights": {
+                                      "type": "string"
+                                    },
+                                    "submitter": {
+                                      "type": "string"
+                                    },
+                                    "systemGpus": {
+                                      "type": "integer"
+                                    },
+                                    "result": {
+                                      "type": "string"
+                                    },
+                                    "round": {
+                                      "type": "string"
+                                    },
+                                    "details": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No data yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/quality": {
+      "get": {
+        "summary": "Data quality per GPU and source, last 24 hours",
+        "operationId": "getQuality",
+        "responses": {
+          "200": {
+            "description": "Quality report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "type": "integer"
+                    },
+                    "window": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "gpus": {
+                          "type": "integer"
+                        },
+                        "singleSource": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "droppedNow": {
+                          "type": "integer"
+                        },
+                        "runs24h": {
+                          "type": "integer"
+                        },
+                        "expectedRuns24h": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "uptime24h": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "runs": {
+                            "type": "integer"
+                          },
+                          "medianOffers": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "gpus": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "gpu": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "index": {
+                            "type": "number"
+                          },
+                          "sources": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "providers": {
+                            "type": "integer"
+                          },
+                          "offers": {
+                            "type": "integer"
+                          },
+                          "available": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "spread": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "description": "max/min of kept offers"
+                          },
+                          "droppedNow": {
+                            "type": "integer"
+                          },
+                          "droppedSample": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "provider": {
+                                  "type": "string"
+                                },
+                                "price": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          },
+                          "runs24h": {
+                            "type": "integer"
+                          },
+                          "singleSourceShare24h": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "movesOver10pct24h": {
+                            "type": "integer"
+                          },
+                          "maxMovePct24h": {
+                            "type": "number"
+                          },
+                          "flags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "single source",
+                                "jumpy",
+                                "wide range",
+                                "none rentable"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No data yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

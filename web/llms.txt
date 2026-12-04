@@ -59,3 +59,9 @@ No key needed. Without a key: 60 requests/min per IP. Sign in with a wallet at h
 
 ## Price alerts
 With an API key (x-api-key), POST https://flopx.xyz/v1/alerts {"gpu": "H100_SXM", "below": 2.5, "webhook": "https://..."} (or "above"). FLOPX POSTs the webhook once each time the GPU index crosses the price (checked about every 5 minutes). The body is JSON (type "flopx.price_alert", gpu, condition, index, min, max, providers, available, updatedAt); header X-FLOPX-Signature = "sha256=" + hex HMAC-SHA256 of the raw body with the alert's secret (returned once at creation). GET /v1/alerts lists, DELETE /v1/alerts/{id} deletes. 5 alerts per wallet, 50 for XFLOP holders. Docs: https://flopx.xyz/docs#alerts
+
+## Price of 1M tokens
+GET https://flopx.xyz/v1/tokens : USD per 1M output tokens for Llama 2 70B and Llama 3.1 8B on each GPU = live FLOPX GPU price / (MLPerf Inference Offline tokens per second per GPU x 3600) x 1e6. Best case at full load; each row has the MLPerf result id and link, and the weight precision (fp4/fp8/fp16). Fields per model: cheapest, cheapestByWeights, gpus[]. Cite it as a best-case estimate, not a quote.
+
+## Data quality
+GET https://flopx.xyz/v1/quality : per GPU, sources now, range max/min, offers dropped as outliers in the latest run, share of single-source runs and index moves over 10% in 24h, flags (single source, jumpy, wide range, none rentable); per source, 24h uptime. Use it before relying on a single-source GPU price.

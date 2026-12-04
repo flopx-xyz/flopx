@@ -26,7 +26,7 @@
   <aside class="toc">
     <b>On this page</b>
     <a href="#quick">Quick start</a><a href="#api">API reference</a><a href="#objects">Objects</a><a href="#gpus">GPU ids</a>
-    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#alerts">Price alerts</a><a href="#x402">Pay per answer (x402)</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
+    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#tokens">Price of 1M tokens</a><a href="#quality">Data quality</a><a href="#alerts">Price alerts</a><a href="#x402">Pay per answer (x402)</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
   </aside>
   <div>
     <h2 id="quick">Quick start</h2>
@@ -134,6 +134,12 @@ require(block.timestamp - t &lt; 2 hours, "stale");   // p = 2_560000 means $2.5
 <pre class="code">curl -H "x-api-key: fx_..." https://flopx.xyz/v1/index
 curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limit</pre>
     <p>Over the limit the API answers <code>429</code> with <code>retry-after: 60</code>. Programmatic sign-in: <code>GET /v1/auth/nonce?address=0x…</code> returns a message; sign it (EIP-191 <code>personal_sign</code>) and <code>POST /v1/auth/verify</code> with <code>{"message", "signature"}</code>. Signing in again replaces the old key.</p>
+
+    <h2 id="tokens">Price of 1M tokens</h2>
+    <p><code>GET /v1/tokens</code> turns GPU prices into the cost of generating 1M output tokens, for Llama 2 70B and Llama 3.1 8B: <code>gpuPerHour / (tokensPerSecPerGpu × 3600) × 1e6</code>. Throughput is the best MLPerf Inference result per GPU (MLCommons, closed division, datacenter, Offline, available systems, rounds v5.0 and v5.1), divided by the GPUs in that system. Each row links to the MLPerf result it uses. This is a <b>best case</b>: Offline throughput at full load with tuned software. Weights differ by result (fp4 on Blackwell, fp8 on Hopper and MI300X), so <code>cheapestByWeights</code> gives the cheapest per precision. Page: <a class="acc" href="tokens.html">flopx.xyz/tokens</a>.</p>
+
+    <h2 id="quality">Data quality</h2>
+    <p><code>GET /v1/quality</code> reports how far each GPU price can be trusted: sources now, the range of kept offers (max/min), offers dropped as outliers in the latest run with sample prices, the share of runs with a single source and the number of index moves over 10% in the last 24 hours, plus each source's uptime. Flags: <code>single source</code>, <code>jumpy</code>, <code>wide range</code>, <code>none rentable</code>. Page: <a class="acc" href="quality.html">flopx.xyz/quality</a>.</p>
 
     <h2 id="alerts">Price alerts</h2>
     <p>Get a webhook when a GPU's index crosses a price. Needs an API key (free, see above): 5 alerts per wallet, 50 for holders. Alerts are checked after every collection run, about every 5 minutes. An alert fires once when its condition becomes true and fires again only after the condition has been false in between, so you get one call per crossing, not one every five minutes.</p>

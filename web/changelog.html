@@ -22,6 +22,13 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.15.0</span><span class="date">2026-12-04</span></div>
+    <ul>
+      <li>Price of 1M tokens: <a class="acc" href="tokens.html">tokens</a> and <code class="acc">GET /v1/tokens</code> divide the live GPU price by MLPerf Inference throughput (MLCommons v5.0 and v5.1, Offline, best published result per GPU) for Llama 2 70B and Llama 3.1 8B. A best case at full load; every row links to the MLPerf result it uses and shows the weight precision.</li>
+      <li>Data quality: <a class="acc" href="quality.html">quality</a> and <code class="acc">GET /v1/quality</code> show, per GPU, the sources, the range of kept offers, offers dropped as outliers, single-source share and index moves over 10% in the last 24 hours, and each source's uptime. The collector now records dropped offers.</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.14.0</span><span class="date">2026-12-04</span></div>
     <ul>
       <li>Price alerts: <code class="acc">POST /v1/alerts</code> with an API key and FLOPX calls your webhook when a GPU's index goes below or above a price. One call per crossing, signed with HMAC-SHA256 (<code class="acc">X-FLOPX-Signature</code>). 5 alerts per wallet, 50 for holders. <a class="acc" href="docs.html#alerts">Docs</a>.</li>

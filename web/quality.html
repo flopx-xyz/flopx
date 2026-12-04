@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data quality · FLOPX</title>
+<meta name="description" content="How far to trust each FLOPX GPU price: sources per GPU, offers dropped as outliers, price range and jumps over the last 24 hours.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=4">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.q-tab .mono{font-family:var(--mono)}
+.q-tab td,.q-tab th{white-space:nowrap}
+.q-flag{display:inline-block;border:1px solid var(--line,rgba(0,0,0,.14));padding:2px 8px;margin:0 4px 2px 0;font:500 11px var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.q-mu{color:var(--muted);font-size:12px;font-family:var(--mono)}
+.q-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.q-sum div{padding:20px 22px;border-left:1px solid var(--line,rgba(0,0,0,.14))}
+.q-sum div:first-child{border-left:0}
+.q-sum b{display:block;font:600 28px var(--mono);margin-top:6px}
+@media (max-width:640px){.q-sum{grid-template-columns:1fr 1fr}.q-sum div:nth-child(3){border-left:0}}
+</style>
+</head>
+<body data-page="Data quality">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx quality</div>
+  <h1>Data quality</h1>
+  <p class="lede">How far to trust each price. Sources per GPU, offers dropped as outliers, the price range, and how much the index moved over the last 24 hours. Nothing here is hidden from the API.</p>
+</div></section>
+<main class="wrap">
+  <section class="sec">
+    <div class="panel q-sum" id="q-sum"><div>Loading…</div></div>
+  </section>
+  <section class="sec">
+    <div class="num-eb">01 / Per GPU, now and over 24 hours</div>
+    <div class="panel tablewrap" style="overflow-x:auto"><table class="q-tab"><thead><tr>
+      <th>GPU</th><th>Index</th><th>Sources</th><th>Range max/min</th><th>Dropped now</th><th>Single source 24h</th><th>Moves &gt;10% 24h</th><th>Largest move 24h</th><th>Flags</th>
+    </tr></thead><tbody id="q-gpus"></tbody></table></div>
+    <p class="mu small" style="margin-top:16px">
+      <b>Range max/min</b>: the most expensive kept offer divided by the cheapest; a wide range means the "price" of that GPU depends a lot on where you rent.
+      <b>Dropped now</b>: offers outside 0.25×–4× of their provider's median in the latest run (hover for prices).
+      <b>Moves</b>: change of the index between two runs 5 minutes apart. The 24h window can include a source joining, which moves the index without any market change.
+    </p>
+  </section>
+  <section class="sec">
+    <div class="num-eb">02 / Sources, last 24 hours</div>
+    <div class="panel" style="overflow-x:auto"><table class="q-tab"><thead><tr><th>Source</th><th>Uptime</th><th>Runs</th><th>Median offers per run</th></tr></thead><tbody id="q-src"></tbody></table></div>
+  </section>
+  <section class="sec">
+    <div class="num-eb">03 / How to read this</div>
+    <ul class="mu" id="q-notes" style="line-height:1.7"></ul>
+    <p class="mu small" style="margin-top:16px">Data: <a class="acc" href="/v1/quality">/v1/quality</a>, refreshed every 2 minutes. Method: <a class="acc" href="docs.html#method">docs</a>. Live health of each part: <a class="acc" href="status.html">status</a>.</p>
+  </section>
+</main>
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=4"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (x) => x == null ? "–" : "$" + (x >= 10 ? x.toFixed(2) : x.toFixed(3).replace(/0$/, ""));
+  async function load() {
+    try {
+      const q = await (await fetch(BASE + "/v1/quality")).json();
+      const s = q.summary;
+      $("q-sum").innerHTML = [
+        ["GPUs tracked", s.gpus],
+        ["Single source now", s.singleSource.length],
+        ["Offers dropped now", s.droppedNow],
+        ["Runs in 24h", `${s.runs24h}/${s.expectedRuns24h}`],
+      ].map(([k, v]) => `<div><span class="q-mu">${k}</span><b>${esc(v)}</b></div>`).join("");
+      $("q-gpus").innerHTML = q.gpus.map((g) => `<tr>
+        <td><a class="acc" href="gpu.html?id=${esc(g.gpu)}">${esc(g.label)}</a></td>
+        <td class="mono">${usd(g.index)}</td>
+        <td class="mono" title="${esc(g.sources.join(", "))}">${g.providers} <span class="q-mu">${esc(g.sources.join(", "))}</span></td>
+        <td class="mono">${g.spread == null ? "–" : g.spread + "×"}</td>
+        <td class="mono" title="${esc(g.droppedSample.map((d) => d.provider + " " + usd(d.price)).join(", "))}">${g.droppedNow}</td>
+        <td class="mono">${g.singleSourceShare24h == null ? "–" : g.singleSourceShare24h + "%"}</td>
+        <td class="mono">${g.movesOver10pct24h}</td>
+        <td class="mono">${g.maxMovePct24h}%</td>
+        <td>${g.flags.map((f) => `<span class="q-flag">${esc(f)}</span>`).join("") || '<span class="q-mu">–</span>'}</td>
+      </tr>`).join("");
+      $("q-src").innerHTML = q.sources.map((p) => `<tr><td>${esc(p.name)}</td><td class="mono">${p.uptime24h ?? "–"}%</td><td class="mono">${p.runs}</td><td class="mono">${p.medianOffers ?? "–"}</td></tr>`).join("");
+      $("q-notes").innerHTML = q.notes.map((n) => `<li>${esc(n)}</li>`).join("");
+    } catch {
+      $("q-sum").innerHTML = `<div>Quality API unreachable</div>`;
+    }
+  }
+  load();
+  setInterval(load, 120000);
+})();
+</script>
+</body>
+</html>
