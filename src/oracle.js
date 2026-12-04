@@ -14,7 +14,7 @@ const transport = custom({
   },
 });
 
-export const DEVIATION = 0.01; // 1%
+export const DEVIATION = 0.02; // 2% (was 1% until v0.19; 2% halves the gas and stays fresh for GPU rental prices)
 export const HEARTBEAT = 3600; // seconds
 const GAS_LIMIT = 2_500_000n; // a full push of 16 GPUs into empty slots measured 1.22M
 export const UNKNOWN = 0xffffffff; // `available` when a source does not report it

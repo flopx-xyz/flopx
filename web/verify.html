@@ -31,7 +31,7 @@ ol.v-steps{line-height:1.75;padding-left:22px}
     <div class="num-eb">01 / How it works</div>
     <ol class="v-steps mu">
       <li>Every 5 minutes the collector stores the raw offers it used, as one JSON record: <a class="acc" href="/v1/raw">/v1/raw</a>, <code>/v1/raw/{ts}</code>. Its SHA-256 is fixed at that moment.</li>
-      <li>Each oracle push (on a 1% move, at least hourly) appends a root to its transaction input: SHA-256 over the lines <code>ts:hash</code> of every run since the previous push. The contract ignores those bytes; the chain keeps them forever.</li>
+      <li>Each oracle push (on a 2% move, at least hourly) appends a root to its transaction input: SHA-256 over the lines <code>ts:hash</code> of every run since the previous push. The contract ignores those bytes; the chain keeps them forever.</li>
       <li>To check: read the root from the transaction, hash the list of runs, hash each raw run, recompute the index of the pushed run (median per provider, one-hour smoothing, median of providers) and compare with the prices the same transaction wrote.</li>
     </ol>
 <pre class="code">git clone https://github.com/flopx-xyz/flopx && cd flopx && npm install

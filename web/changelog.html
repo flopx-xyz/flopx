@@ -22,6 +22,14 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.19.0</span><span class="date">2026-12-04</span></div>
+    <ul>
+      <li>Holder tiers. Three levels by $XFLOP balance instead of one: <b>supporter</b> (100,000+): 300 requests/min, 50 AI questions a day, 15 alerts; <b>holder</b> (1,000,000+): 600, 100, 50; <b>pro</b> (5,000,000+): 1,200, 300, 200. Holding is enough: no staking, no lock. <a class="acc" href="account.html">Account</a>.</li>
+      <li>Oracle: pushes on a 2% move instead of 1%, still at least hourly. Rental prices move in small steps all day, so 1% pushed about ten times an hour; 2% keeps the on-chain prices fresh at a fraction of the gas.</li>
+      <li>New <code class="acc">GET /v1/tiers</code>; <code class="acc">/v1/account</code> now also shows AI questions, alerts and how much XFLOP the next tier needs.</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.18.0</span><span class="date">2026-12-04</span></div>
     <ul>
       <li>Pay in $XFLOP, and it burns. Past the free daily limit, the x402 quote for FLOPX AI now also lists XFLOP sent to the dead address <code class="acc">0x…dEaD</code>. The tokens burn the moment the transfer is mined; FLOPX never holds them. A burn is valued at the lower of the last swap price and the hour's median, so a short pump does not buy more answers. <a class="acc" href="docs.html#burn">Docs</a>.</li>

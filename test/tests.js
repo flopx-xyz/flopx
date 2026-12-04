@@ -13,7 +13,7 @@ import { handle, store, smoothRun, toCandles, sourceKey } from "../src/worker.js
 import { decodeSwap, parseGtTrades, GT_LOG_BASE, fetchSwaps } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
-import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, HOLDER_MIN } from "../src/access.js";
+import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
 import { parseBraket, quantumTable, AWS_DEVICES } from "../src/quantum.js";
 import { ask, buildContext, takeQuota, cleanQuestion, DEEPSEEK_URL } from "../src/ask.js";
@@ -321,7 +321,8 @@ export const tests = [
     const on = new Map([[a.id, { price: 2561200n, updatedAt: 1_800_000_000 - 300 }]]);
     eq(toPush([a], on).length, 0, "small move, within heartbeat");
     eq(toPush([b], on).length, 1, "new gpu");
-    eq(toPush([{ ...a, price: { ...a.price, price: 2600000n } }], on).length, 1, "1.5% move");
+    eq(toPush([{ ...a, price: { ...a.price, price: 2600000n } }], on).length, 0, "1.5% move stays under the 2% threshold");
+    eq(toPush([{ ...a, price: { ...a.price, price: 2620000n } }], on).length, 1, "2.3% move");
     eq(toPush([{ ...a, price: { ...a.price, updatedAt: 1_800_000_000 - 300 + 3600 } }], on).length, 1, "heartbeat");
     eq(toPush([{ ...a, price: { ...a.price, updatedAt: 1 } }], on).length, 0, "older than on-chain");
   }],
@@ -479,7 +480,7 @@ tests.push(
     const acc = await accountFor(db, balanceRpc(0), r.key);
     eq([acc.address, acc.tier], [wallet.address, "holder"]);
     eq(await accountFor(db, balanceRpc(0), "fx_" + "0".repeat(48)), null, "unknown key");
-    eq([tierFor(HOLDER_MIN), tierFor(HOLDER_MIN - 1)], ["holder", "free"]);
+    eq([tierFor(HOLDER_MIN), tierFor(HOLDER_MIN - 1), tierFor(99_999), tierFor(100_000), tierFor(5_000_000), tierFor(0)], ["holder", "supporter", "free", "supporter", "pro", "free"]);
   }],
   ["sign-in refuses a signature from another wallet", async () => {
     const owner = privateKeyToAccount("0x" + "22".repeat(32)), other = privateKeyToAccount("0x" + "33".repeat(32));
@@ -855,5 +856,20 @@ tests.push(
     eq(burnPriceEth([{ price_eth: 4 }, { price_eth: 6 }], { price_eth: 3 }), 3, "a dip counts");
     eq(burnPriceEth([], { price_eth: 5 }), 5, "quiet hour: last swap");
     eq(burnPriceEth([], null), null);
+  }],
+);
+
+tests.push(
+  ["tiers: next tier and what is missing", () => {
+    eq(nextTier(0), { tier: "supporter", min: 100_000, need: 100_000 });
+    eq(nextTier(250_000), { tier: "holder", min: 1_000_000, need: 750_000 });
+    eq(nextTier(1_000_000).tier, "pro");
+    eq(nextTier(5_000_000), null, "top tier");
+    ok(LIMITS.free < LIMITS.supporter && LIMITS.supporter < LIMITS.holder && LIMITS.holder < LIMITS.pro, "limits grow with the tier");
+  }],
+  ["GET /v1/tiers lists every tier", async () => {
+    const r = await handle(new Request("https://flopx.xyz/v1/tiers"), { DB: x402Db() }, fetch);
+    const j = await r.json();
+    eq(j.tiers.map((t) => [t.tier, t.minXflop, t.requestsPerMinute]), [["anon", null, 60], ["free", 0, 120], ["supporter", 100_000, 300], ["holder", 1_000_000, 600], ["pro", 5_000_000, 1200]]);
   }],
 );

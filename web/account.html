@@ -13,15 +13,18 @@
 <link rel="stylesheet" href="lux.css?v=4">
 <script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <style>
-.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden}
-.tiers div{background:#0a0a0b;padding:22px}
-.tiers .on{background:#111113}
+.tiers{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:0;overflow:hidden}
+.tiers div{background:var(--bg);padding:22px}
+.tiers .on{background:var(--text);color:var(--bg)}
+.tiers .on b,.tiers .on h3,.tiers .on p,.tiers .on ul{color:var(--bg)}
 .tiers h3{margin:0 0 6px;font:600 13px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .tiers b{display:block;font:600 30px var(--mono);letter-spacing:-.02em;color:var(--text)}
 .tiers p{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.5}
+.tiers ul{margin:10px 0 0;padding:0;list-style:none;color:var(--muted);font-size:13px;line-height:1.7}
+@media (max-width:980px){.tiers{grid-template-columns:1fr 1fr}}
 .acc-box{margin-top:18px;padding:22px}
 .acc-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.acc-key{margin-top:14px;padding:14px 16px;border:1px solid var(--border);border-radius:10px;font:13px var(--mono);word-break:break-all;background:#070708}
+.acc-key{margin-top:14px;padding:14px 16px;border:1px solid var(--border);border-radius:10px;font:13px var(--mono);word-break:break-all;background:transparent}
 .acc-st{margin-top:14px;font:13px var(--mono);color:var(--muted);line-height:1.7}
 .acc-st b{color:var(--text);font-weight:600}
 .acc-warn{margin-top:10px;font-size:13px;color:var(--muted)}
@@ -33,16 +36,18 @@
 <section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
   <div class="eyebrow">&gt; flopx login --wallet</div>
   <h1>API access</h1>
-  <p class="lede">Sign in with your wallet to get an API key. The index stays free for everyone; $XFLOP holders get ten times the rate limit.</p>
+  <p class="lede">Sign in with your wallet to get an API key. The index stays free for everyone; holding $XFLOP raises your limits. Holding is enough: no staking, no lock.</p>
 </div></section>
 
 <main class="wrap">
   <section class="sec">
     <div class="num-eb">01 / Tiers</div>
     <div class="tiers">
-      <div id="t-anon"><h3>No key</h3><b>60</b><p>requests per minute per IP. Every endpoint, no sign-up.</p></div>
-      <div id="t-free"><h3>Key</h3><b>120</b><p>requests per minute per wallet. Any wallet that signs in.</p></div>
-      <div id="t-holder"><h3>Holder key</h3><b>600</b><p>requests per minute for wallets holding <span id="h-min">1,000,000</span> $XFLOP or more on Robinhood Chain.</p></div>
+      <div id="t-anon"><h3>No key</h3><b>60</b><p>requests/min per IP. Every endpoint, no sign-up.</p><ul><li>5 AI questions a day</li><li>no alerts</li></ul></div>
+      <div id="t-free"><h3>Key</h3><b>120</b><p>requests/min. Any wallet that signs in.</p><ul><li>20 AI questions a day</li><li>5 price alerts</li></ul></div>
+      <div id="t-supporter"><h3>Supporter · 100k</h3><b>300</b><p>requests/min. 100,000+ $XFLOP.</p><ul><li>50 AI questions a day</li><li>15 price alerts</li></ul></div>
+      <div id="t-holder"><h3>Holder · 1M</h3><b>600</b><p>requests/min. 1,000,000+ $XFLOP.</p><ul><li>100 AI questions a day</li><li>50 price alerts</li></ul></div>
+      <div id="t-pro"><h3>Pro · 5M</h3><b>1,200</b><p>requests/min. 5,000,000+ $XFLOP.</p><ul><li>300 AI questions a day</li><li>200 price alerts</li></ul></div>
     </div>
   </section>
 
@@ -73,9 +78,8 @@
   const KEY = "flopx_api_key";
 
   function show(acc, key) {
-    for (const t of ["anon", "free", "holder"]) $("t-" + t).classList.toggle("on", t === acc.tier);
-    $("h-min").textContent = fmt(acc.holderMin);
-    const need = acc.tier === "holder" ? "" : `<br>Hold <b>${fmt(acc.holderMin)}</b> XFLOP in this wallet for the holder tier, then sign in again.`;
+    for (const t of ["anon", "free", "supporter", "holder", "pro"]) $("t-" + t).classList.toggle("on", t === acc.tier);
+    const need = acc.next ? `<br>${fmt(Math.ceil(acc.next.need))} more XFLOP for the <b>${esc(acc.next.tier)}</b> tier (${fmt(acc.next.min)}). It updates within 6 hours, or sign in again.` : "";
     out(`${key ? `<div class="acc-key" id="a-key">${esc(key)}</div><div class="acc-row" style="margin-top:10px"><button class="btn ghost" id="a-copy">Copy key</button><span class="mu small">Shown once. It is also kept in this browser so you can check your status.</span></div>` : ""}
       <div class="acc-st">Wallet <b>${esc(acc.address)}</b><br>Tier <b>${esc(acc.tier)}</b> · <b>${acc.limitPerMinute}</b> requests/min<br>${acc.balance == null ? `XFLOP balance <b>not read yet</b>: the Robinhood Chain RPC did not answer. It is retried within 5 minutes; press Refresh status then.` : `XFLOP balance <b>${fmt(acc.balance)}</b> · checked ${new Date(acc.checkedAt).toISOString().slice(0, 16).replace("T", " ")} UTC${need}`}</div>`);
     if (key) $("a-copy").onclick = () => navigator.clipboard.writeText(key).then(() => { $("a-copy").textContent = "Copied"; });

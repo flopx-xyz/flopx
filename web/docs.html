@@ -115,7 +115,7 @@ claude mcp add flopx -- node ./flopx/mcp/index.js
     <script src="widget.js" async></script>
 
     <h2 id="oracle">On-chain oracle</h2>
-    <p><code>FlopxOracle</code> keeps the index on Robinhood Chain (chain id 4663) so contracts can read a GPU-hour price directly. Prices have 6 decimals; GPU ids are the FLOPX ids as <code>bytes32</code>. The updater pushes when any price moves 1% or more, and at least once an hour. Contract: <a class="acc" href="https://robinhoodchain.blockscout.com/address/0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5" target="_blank" rel="noopener"><code>0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5</code></a> on Blockscout. Status: <a class="acc" href="/v1/oracle">/v1/oracle</a>. Source: <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" target="_blank" rel="noopener">FlopxOracle.sol</a> (MIT).</p>
+    <p><code>FlopxOracle</code> keeps the index on Robinhood Chain (chain id 4663) so contracts can read a GPU-hour price directly. Prices have 6 decimals; GPU ids are the FLOPX ids as <code>bytes32</code>. The updater pushes when any price moves 2% or more, and at least once an hour. Contract: <a class="acc" href="https://robinhoodchain.blockscout.com/address/0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5" target="_blank" rel="noopener"><code>0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5</code></a> on Blockscout. Status: <a class="acc" href="/v1/oracle">/v1/oracle</a>. Source: <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" target="_blank" rel="noopener">FlopxOracle.sol</a> (MIT).</p>
 <pre class="code">interface IFlopxOracle {
   function getPrice(bytes32 gpu) external view returns (uint64 price, uint32 updatedAt);
 }
@@ -125,14 +125,16 @@ require(block.timestamp - t &lt; 2 hours, "stale");   // p = 2_560000 means $2.5
     <p><b>Example consumer:</b> <code>FlopxQuote</code> at <a class="acc" href="https://robinhoodchain.blockscout.com/address/0xe4c144a67d937512408a338278d06d636dc740d2?tab=read_contract" target="_blank" rel="noopener"><code>0xe4c144a67d937512408a338278d06d636dc740d2</code></a> prices a GPU job at the live index. <code>quote("H100_SXM", 8, 24)</code> returns the USD cost of 8 H100s for 24 hours (6 decimals), the price per GPU-hour, how many are rentable and when the index ran. <code>cheapest(["H100_SXM","H200","B200"], 8, 24)</code> picks the cheapest model with enough GPUs free. It reverts on prices older than 2 hours. Source: <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxQuote.sol" target="_blank" rel="noopener">FlopxQuote.sol</a> (MIT).</p>
 
     <h2 id="access">API keys &amp; holder access</h2>
-    <p>Every endpoint works without a key. A key raises your rate limit; get one by signing a message with your wallet at <a class="acc" href="account.html">flopx.xyz/account</a> (no transaction, no gas). Wallets holding 1,000,000 $XFLOP or more on Robinhood Chain get the holder tier; the balance is read from the contract at sign-in and every 6 hours after.</p>
-    <table><thead><tr><th>Tier</th><th>Who</th><th>Requests per minute</th></tr></thead><tbody>
-      <tr><td>No key</td><td>Anyone, per IP</td><td>60</td></tr>
-      <tr><td>Key</td><td>Any wallet that signs in</td><td>120</td></tr>
-      <tr><td>Holder key</td><td>Wallets with 1,000,000+ XFLOP</td><td>600</td></tr>
+    <p>Every endpoint works without a key. A key raises your rate limit; get one by signing a message with your wallet at <a class="acc" href="account.html">flopx.xyz/account</a> (no transaction, no gas). Holding $XFLOP on Robinhood Chain raises the limits; the balance is read from the contract at sign-in and every 6 hours after. Holding is enough: no staking, no lock. <code>GET /v1/tiers</code> returns this table.</p>
+    <table><thead><tr><th>Tier</th><th>Who</th><th>Requests / min</th><th>AI questions / day</th><th>Price alerts</th></tr></thead><tbody>
+      <tr><td>No key</td><td>Anyone, per IP</td><td>60</td><td>5</td><td>none</td></tr>
+      <tr><td>free</td><td>Any wallet that signs in</td><td>120</td><td>20</td><td>5</td></tr>
+      <tr><td>supporter</td><td>100,000+ XFLOP</td><td>300</td><td>50</td><td>15</td></tr>
+      <tr><td>holder</td><td>1,000,000+ XFLOP</td><td>600</td><td>100</td><td>50</td></tr>
+      <tr><td>pro</td><td>5,000,000+ XFLOP</td><td>1,200</td><td>300</td><td>200</td></tr>
     </tbody></table>
 <pre class="code">curl -H "x-api-key: fx_..." https://flopx.xyz/v1/index
-curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limit</pre>
+curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limits, XFLOP to the next tier</pre>
     <p>Over the limit the API answers <code>429</code> with <code>retry-after: 60</code>. Programmatic sign-in: <code>GET /v1/auth/nonce?address=0x…</code> returns a message; sign it (EIP-191 <code>personal_sign</code>) and <code>POST /v1/auth/verify</code> with <code>{"message", "signature"}</code>. Signing in again replaces the old key.</p>
 
     <h2 id="verify">Verify the index</h2>

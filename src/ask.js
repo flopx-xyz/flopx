@@ -7,7 +7,7 @@ import { MODELS, requiredGb, fit } from "./fit.js";
 export const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 export const DEFAULT_MODEL = "deepseek-chat";
 /** Questions per UTC day. */
-export const ASK_LIMITS = { anon: 5, free: 20, holder: 100 };
+export const ASK_LIMITS = { anon: 5, free: 20, supporter: 50, holder: 100, pro: 300 };
 export const MAX_QUESTION = 500;
 
 const SYSTEM = `You are FLOPX AI, the assistant of FLOPX, for people who rent GPUs (and want to know what cloud quantum computers cost).

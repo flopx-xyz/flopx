@@ -7,7 +7,7 @@
 import { GPU_BY_ID } from "./gpus.js";
 
 /** Alerts per wallet by tier. */
-export const ALERT_LIMITS = { free: 5, holder: 50 };
+export const ALERT_LIMITS = { free: 5, supporter: 15, holder: 50, pro: 200 };
 /** Webhooks sent per check at most (one Worker invocation has a subrequest limit). */
 export const MAX_SENDS = 25;
 /** An alert whose webhook failed this many times in a row is switched off. */

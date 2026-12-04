@@ -11,7 +11,7 @@ import { syncSwaps, swapCandles, burnPriceEth } from "./swaps.js";
 import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
-import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN } from "./access.js";
+import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier } from "./access.js";
 import { fetchBraket, quantumTable, REFRESH_MS } from "./quantum.js";
 import { ask, brief, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
@@ -192,17 +192,19 @@ export async function handle(request, env, fetchFn = fetch) {
       if (key && !acc) return json({ error: "unknown API key, sign in again at https://flopx.xyz/account" }, 401, 0);
       if (p === "/v1/account") {
         if (!acc) return json({ error: "send your API key in the x-api-key header" }, 401, 0);
-        return json({ ...acc, limitPerMinute: LIMITS[acc.tier], holderMin: HOLDER_MIN }, 200, 0);
+        return json({ ...acc, limitPerMinute: LIMITS[acc.tier], askPerDay: ASK_LIMITS[acc.tier], alerts: ALERT_LIMITS[acc.tier] ?? ALERT_LIMITS.free, holderMin: HOLDER_MIN, next: acc.balance == null ? null : nextTier(acc.balance) }, 200, 0);
       }
+      if (p === "/v1/tiers") return json({ token: XFLOP_TOKEN, note: "Holding is enough: the balance is read from the token contract at sign-in and every 6 hours. No staking, no lock.", tiers: tierTable() }, 200, 300);
       const tier = acc ? acc.tier : "anon";
       // The site's own pages are not limited (same-origin browser requests).
       const sameOrigin = request.headers.get("sec-fetch-site") === "same-origin";
-      const rl = acc ? (tier === "holder" ? env.RL_HOLDER : env.RL_FREE) : sameOrigin ? null : env.RL_ANON;
+      const RL = { free: env.RL_FREE, supporter: env.RL_SUPPORTER, holder: env.RL_HOLDER, pro: env.RL_PRO };
+      const rl = acc ? (RL[tier] ?? env.RL_FREE) : sameOrigin ? null : env.RL_ANON;
       if (rl) {
         const id = acc ? acc.address : request.headers.get("cf-connecting-ip") || "unknown";
         const { success } = await rl.limit({ key: id });
         if (!success) {
-          const r = json({ error: `rate limit: ${LIMITS[tier]} requests per minute for tier ${tier}. Holders of ${HOLDER_MIN.toLocaleString("en-US")} XFLOP get ${LIMITS.holder}: https://flopx.xyz/account` }, 429, 0);
+          const r = json({ error: `rate limit: ${LIMITS[tier]} requests per minute for tier ${tier}. Hold XFLOP for more (100k: ${LIMITS.supporter}, 1M: ${LIMITS.holder}, 5M: ${LIMITS.pro}): https://flopx.xyz/account` }, 429, 0);
           r.headers.set("retry-after", "60");
           return r;
         }
@@ -235,7 +237,7 @@ export async function handle(request, env, fetchFn = fetch) {
           const payTo = env.X402_PAY_TO || PAY_TO;
           const ethUsd = async () => { const st = await tokenStats(fetchFn).catch(() => null); return st?.priceUsd && st?.priceNative ? st.priceUsd / st.priceNative : null; };
           const xflopUsd = () => xflopBurnUsd(env.DB, ethUsd);
-          const limitMsg = `daily free limit reached: ${ASK_LIMITS[tier]} questions a day for tier ${tier}. Pay $${usd(PRICE_MICRO)} per answer with x402, or hold ${HOLDER_MIN.toLocaleString("en-US")} XFLOP for ${ASK_LIMITS.holder} a day.`;
+          const limitMsg = `daily free limit reached: ${ASK_LIMITS[tier]} questions a day for tier ${tier}. Pay $${usd(PRICE_MICRO)} per answer with x402, or hold XFLOP for more a day (100k: ${ASK_LIMITS.supporter}, 1M: ${ASK_LIMITS.holder}, 5M: ${ASK_LIMITS.pro}).`;
           const pay = parsePayment(request.headers.get("payment-signature") || request.headers.get("x-payment"));
           const exact = !!env.X402_RELAYER_KEY;
           if (!pay) return paymentRequiredResponse(paymentRequired(url.origin + "/v1/ask", await ethUsd(), { payTo, error: limitMsg, exact, xflopUsd: await xflopUsd() }), CORS);
@@ -505,4 +507,10 @@ async function xflopBurnUsd(db, ethUsdFn) {
     const eth = await ethUsdFn();
     return eth > 0 ? pe * eth : null;
   } catch { return null; }
+}
+
+/** Public table of access tiers: what each XFLOP balance unlocks. */
+function tierTable() {
+  const row = (id, min, label) => ({ tier: id, label, minXflop: min, requestsPerMinute: LIMITS[id], askPerDay: ASK_LIMITS[id], alerts: ALERT_LIMITS[id] ?? null });
+  return [row("anon", null, "No key"), row("free", 0, "Any wallet"), ...[...TIERS].reverse().map((t) => row(t.id, t.min, t.id[0].toUpperCase() + t.id.slice(1)))];
 }

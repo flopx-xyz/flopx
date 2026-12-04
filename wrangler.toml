@@ -40,6 +40,16 @@ name = "RL_HOLDER"
 namespace_id = "4663003"
 simple = { limit = 600, period = 60 }
 
+[[ratelimits]]
+name = "RL_SUPPORTER"
+namespace_id = "4663004"
+simple = { limit = 300, period = 60 }
+
+[[ratelimits]]
+name = "RL_PRO"
+namespace_id = "4663005"
+simple = { limit = 1200, period = 60 }
+
 [observability]
 enabled = true
 

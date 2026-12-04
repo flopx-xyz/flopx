@@ -1436,6 +1436,55 @@
           }
         }
       }
+    },
+    "/v1/tiers": {
+      "get": {
+        "summary": "Access tiers by XFLOP balance",
+        "operationId": "getTiers",
+        "responses": {
+          "200": {
+            "description": "Tiers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tiers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "tier": {
+                            "type": "string"
+                          },
+                          "minXflop": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "requestsPerMinute": {
+                            "type": "integer"
+                          },
+                          "askPerDay": {
+                            "type": "integer"
+                          },
+                          "alerts": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

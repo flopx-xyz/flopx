@@ -5,9 +5,15 @@ import { recoverMessageAddress, getAddress } from "viem";
 import { rpc } from "./swaps.js";
 import { XFLOP } from "./token.js";
 
-export const HOLDER_MIN = 1_000_000; // XFLOP (0.1% of max supply)
+export const HOLDER_MIN = 1_000_000; // XFLOP (0.1% of max supply): the "holder" tier
+/** Holder tiers by $XFLOP balance, highest first. Holding is enough: no staking, no lock, nothing to claim. */
+export const TIERS = [
+  { id: "pro", min: 5_000_000 },      // 0.5% of max supply
+  { id: "holder", min: HOLDER_MIN },  // 0.1%
+  { id: "supporter", min: 100_000 },  // 0.01%
+];
 /** Requests per minute. Must match the [[ratelimits]] bindings in wrangler.toml. */
-export const LIMITS = { anon: 60, free: 120, holder: 600 };
+export const LIMITS = { anon: 60, free: 120, supporter: 300, holder: 600, pro: 1200 };
 const NONCE_TTL = 10 * 60_000;
 const RECHECK = 6 * 3_600_000; // re-read the balance of a key at most every 6 hours
 const RETRY = 5 * 60_000; // when the RPC fails at sign-in, try the balance again after 5 minutes
@@ -39,7 +45,13 @@ export function parseMessage(msg) {
   return { address, nonce, issued };
 }
 
-export const tierFor = (balance) => (balance >= HOLDER_MIN ? "holder" : "free");
+export const tierFor = (balance) => TIERS.find((t) => balance >= t.min)?.id ?? "free";
+
+/** The next tier up for a balance, or null at the top. */
+export function nextTier(balance) {
+  const up = [...TIERS].reverse().find((t) => !(balance >= t.min));
+  return up ? { tier: up.id, min: up.min, need: Math.max(0, up.min - (balance > 0 ? balance : 0)) } : null;
+}
 
 /** $XFLOP balance of an address, in token units. @param {typeof fetch} fetchFn */
 export async function balanceOf(fetchFn, address, tries = 3) {
