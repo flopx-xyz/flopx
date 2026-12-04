@@ -1,12 +1,15 @@
 // Shared helpers for every FLOPX page: data loading, formatting, header and footer.
 (function () {
-  // Fonts: Geist for text, Geist Mono for data (falls back to system fonts offline).
+  // Fonts: Barlow Condensed for headings, Barlow for text, IBM Plex Mono for data (falls back to system fonts offline).
   if (!document.querySelector("link[data-fonts]")) {
     for (const [rel, href, extra] of [["preconnect", "https://fonts.googleapis.com"], ["preconnect", "https://fonts.gstatic.com", "anonymous"],
-      ["stylesheet", "https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap"]]) {
+      ["stylesheet", "https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"]]) {
       const l = document.createElement("link"); l.rel = rel; l.href = href; l.dataset.fonts = "1"; if (extra) l.crossOrigin = extra; document.head.appendChild(l);
     }
   }
+  // Theme colors for code-drawn charts. Light grey paper is the default; "dark" is near-black.
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  window.FXT = { ink: () => css("--ink") || "#111111", paper: () => css("--paper") || "#ededea", rgb: () => css("--ink-rgb") || "17,17,17" };
   const PROVIDER_NAMES = { akash: "Akash", lium: "Lium", nosana: "Nosana", spheron: "Spheron" };
   const X_URL = "https://x.com/flopx_xyz";
   const GH_URL = "https://github.com/flopx-xyz/flopx";
@@ -65,7 +68,7 @@
     const bw = W / points.length;
     let grid = "";
     for (let i = 1; i <= 3; i++) { const v = mn + ((mx - mn) * i) / 4; grid += `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${W - 4}" y="${y(v) - 6}" text-anchor="end" class="gt">$${v.toFixed(2)}</text>`; }
-    const bars = points.map((p, i) => `<rect x="${i * bw + 1}" y="${y(p[1])}" width="${Math.max(bw - 2, 1)}" height="${H - y(p[1])}" fill="#ffffff" opacity="${0.35 + 0.65 * (i / points.length)}"><title>${new Date(p[0]).toISOString().slice(0, 16).replace("T", " ")} · $${p[1]}</title></rect>`).join("");
+    const bars = points.map((p, i) => `<rect x="${i * bw + 1}" y="${y(p[1])}" width="${Math.max(bw - 2, 1)}" height="${H - y(p[1])}" fill="currentColor" opacity="${0.35 + 0.65 * (i / points.length)}"><title>${new Date(p[0]).toISOString().slice(0, 16).replace("T", " ")} · $${p[1]}</title></rect>`).join("");
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="chart" style="height:${H}px">${grid}${bars}</svg>`;
   }
 
@@ -73,7 +76,7 @@
     const max = Math.max(...Object.values(g.byProvider), g.index);
     return `<div class="prov">${Object.entries(g.byProvider).map(([p, v]) => `
       <div class="row"><span>${esc(pname(p))}</span><div class="track"><div class="bar" style="width:${(v / max) * 100}%"></div></div><span class="mono">${usd(v)}</span></div>`).join("")}
-      <div class="row"><span class="mu">FLOPX index</span><div class="track"><div class="bar" style="width:${(g.index / max) * 100}%;background:#fff"></div></div><span class="mono">${usd(g.index)}</span></div></div>`;
+      <div class="row"><span class="mu">FLOPX index</span><div class="track"><div class="bar" style="width:${(g.index / max) * 100}%;background:var(--ink)"></div></div><span class="mono">${usd(g.index)}</span></div></div>`;
   }
 
   function header(active) {
@@ -83,20 +86,61 @@
     el.innerHTML = `<div class="wrap navin">
       <a class="logo" href="index.html"><img src="logo.svg" alt="" width="26" height="26"><span>FLOPX</span></a>
       <nav>${NAV.map(([href, label]) => `<a href="${href}"${label === active ? ' class="on"' : ""}>${label}</a>`).join("")}</nav>
-      <div class="cta"><a class="btn ghost xbtn" href="${X_URL}" target="_blank" rel="noopener" aria-label="FLOPX on X">𝕏</a><a class="btn ghost" href="token.html">$XFLOP</a><a class="btn solid" href="docs.html">Use the API</a></div></div>`;
+      <div class="cta"><button type="button" class="btn ghost themebtn" id="themebtn" aria-label="Switch theme"></button><a class="btn ghost xbtn" href="${X_URL}" target="_blank" rel="noopener" aria-label="FLOPX on X">𝕏</a><a class="btn ghost" href="token.html">$XFLOP</a><a class="btn solid" href="docs.html">Use the API</a></div></div>`;
+    themeButton();
+  }
+
+  function themeButton() {
+    const b = document.getElementById("themebtn");
+    if (!b) return;
+    const label = () => (b.textContent = document.documentElement.dataset.theme === "dark" ? "Light" : "Dark");
+    label();
+    b.onclick = () => {
+      const dark = document.documentElement.dataset.theme !== "dark";
+      if (dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
+      try { localStorage.setItem("flopxTheme", dark ? "dark" : "light"); } catch {}
+      label();
+      dispatchEvent(new Event("resize")); // canvases redraw in the new colors
+    };
   }
 
   function footer() {
     const el = document.getElementById("site-footer");
     if (!el) return;
-    el.innerHTML = `<div class="wrap foot">
-      <div><a class="logo" href="index.html"><img src="logo.svg" alt="" width="26" height="26"><span>FLOPX</span></a><p class="mu">GPU spot index for agents and contracts.</p></div>
-      <div class="cols">
-        <div><b>Product</b><a href="index.html">Index</a><a href="index.html#terminal">Terminal</a><a href="fit.html">Model fit</a><a href="index.html#calc">Calculator</a><a href="token.html">$XFLOP</a></div>
-        <div><b>Developers</b><a href="docs.html">Docs</a><a href="docs.html#api">API</a><a href="account.html">API key</a><a href="docs.html#method">Method</a><a href="changelog.html">Changelog</a></div>
-        <div><b>Project</b><a href="roadmap.html">Roadmap</a><a href="status.html">Status</a><a href="quantum.html">Quantum prices</a><a href="report-2026-12-03.html">Market report</a><a href="${GH_URL}" target="_blank" rel="noopener">GitHub · source</a><a href="${X_URL}" target="_blank" rel="noopener">X · @flopx_xyz</a><a href="https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da" target="_blank" rel="noopener">DexScreener</a><a href="https://ponsfamily.com/launchpad/0x82b9519671c05e39f12b67197a6a4f14ead3116d" target="_blank" rel="noopener">Pons</a></div>
-      </div></div>
-      <div class="wrap disc">Independent project. Not affiliated with Robinhood Markets, Inc., Akash Network, Lium or any GPU provider. Prices are public on-demand marketplace prices and may differ from what you pay. Not financial advice.</div>`;
+    const CA = "0x82b9519671c05e39f12b67197a6a4f14ead3116d";
+    const GH_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>`;
+    const X_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.9 1.5h3.68l-8.04 9.19L24 22.5h-7.4l-5.8-7.58-6.63 7.58H.48l8.6-9.83L0 1.5h7.59l5.24 6.93 6.07-6.93Zm-1.29 18.8h2.04L6.48 3.6H4.29l13.32 16.7Z"/></svg>`;
+    el.innerHTML = `
+      <section class="fcta"><div class="wrap fcta-in">
+        <div><h2 class="fcta-h">Need a GPU price?<br>Read it in one call.</h2><p>Type a GPU. Get the fair price, the range and the sources.</p></div>
+        <div><form class="fcta-form" id="fcta-form"><input id="fcta-q" placeholder="h100, b200, rtx 4090" autocomplete="off" spellcheck="false" aria-label="GPU name"><button type="submit">Get price</button></form>
+          <p class="fcta-note">Building an agent? <a href="docs.html">Read the API docs</a></p></div>
+      </div></section>
+      <div class="wrap fgrid">
+        <div class="fbrand"><a class="logo" href="index.html"><img src="logo.svg" alt="" width="28" height="28"><span>FLOPX</span></a>
+          <p>One verifiable price per GPU-hour from open GPU marketplaces. Built for AI agents and smart contracts.</p>
+          <div class="fsoc"><a href="${GH_URL}" target="_blank" rel="noopener" aria-label="GitHub">${GH_ICON}</a><a href="${X_URL}" target="_blank" rel="noopener" aria-label="X">${X_ICON}</a></div></div>
+        <div><b>Index</b><a href="index.html#board">Board</a><a href="markets.html">Markets</a><a href="index.html#heat">Heatmap</a><a href="index.html#calc">Calculator</a><a href="fit.html">Model fit</a></div>
+        <div><b>Build</b><a href="docs.html">Docs</a><a href="docs.html#api">API reference</a><a href="docs.html#x402">Pay per answer</a><a href="account.html">API key</a><a href="ask.html">Ask AI</a></div>
+        <div><b>Token</b><a href="token.html">$XFLOP</a><a href="https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da" target="_blank" rel="noopener">DexScreener</a><a href="https://ponsfamily.com/launchpad/${CA}" target="_blank" rel="noopener">Pons</a><a href="docs.html#oracle">Oracle</a></div>
+        <div><b>FLOPX</b><a href="roadmap.html">Roadmap</a><a href="changelog.html">Changelog</a><a href="status.html">Status</a><a href="${GH_URL}" target="_blank" rel="noopener">GitHub</a><a href="${X_URL}" target="_blank" rel="noopener">X</a></div>
+      </div>
+      <div class="fbar"><div class="wrap fbar-in">
+        <div class="fca"><b>$XFLOP CA</b><code>${CA}</code><button type="button" id="fca-copy">Copy</button></div>
+        <div class="fsrc">Prices come from public offers on Akash, Lium, Nosana and Spheron. Not financial advice.</div>
+      </div></div>`;
+    const copy = el.querySelector("#fca-copy");
+    copy.onclick = () => navigator.clipboard?.writeText(CA).then(() => { copy.textContent = "Copied"; setTimeout(() => (copy.textContent = "Copy"), 1500); });
+    el.querySelector("#fcta-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const q = el.querySelector("#fcta-q").value.trim().toLowerCase().replace(/\s+/g, "");
+      if (!q) return;
+      try {
+        const d = await fetch("/v1/index").then((r) => r.json());
+        const g = d.gpus.find((g) => g.gpu.toLowerCase().replace(/_/g, "").includes(q) || g.label.toLowerCase().replace(/\s+/g, "").includes(q));
+        location.href = g ? `gpu.html?id=${g.gpu}` : "index.html#board";
+      } catch { location.href = "index.html#board"; }
+    };
   }
 
   function motif(el, seed = 42) {

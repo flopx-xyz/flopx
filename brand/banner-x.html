@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- FLOPX X/Twitter header, 1500x500, new look (v0.12). ?dark for the black version.
+     The profile photo covers the bottom-left corner on X, so the text sits right of it. -->
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500&family=Barlow+Condensed:wght@700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#ededea;--ink:#111;--mute:#6b6b68;--line:rgba(0,0,0,.14);--rgb:17,17,17}
+:root.dark{--bg:#0e0e0e;--ink:#ededed;--mute:#8a8a8a;--line:rgba(255,255,255,.14);--rgb:237,237,237}
+html,body{width:1500px;height:500px;overflow:hidden;background:var(--bg);color:var(--ink)}
+canvas{position:absolute;inset:0}
+.wrap{position:absolute;left:500px;right:60px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
+.eb{font:500 15px "Barlow";letter-spacing:.26em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:14px}
+.eb i{width:9px;height:9px;background:var(--ink)}
+h1{font:700 92px/.92 "Barlow Condensed";text-transform:uppercase;margin-top:20px;white-space:nowrap}
+.foot{display:flex;gap:0;margin-top:30px;border:1px solid var(--line);width:max-content}
+.foot div{padding:12px 22px;border-left:1px solid var(--line);font:500 15px "IBM Plex Mono";letter-spacing:.04em}
+.foot div:first-child{border-left:0}
+.brand{position:absolute;right:80px;top:56px;display:flex;align-items:center;gap:14px;font:700 34px "Barlow Condensed"}
+.brand svg{width:44px;height:44px}
+</style></head><body>
+<canvas id="cv" width="1500" height="500"></canvas>
+<div class="brand"><svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#000"/><rect x="9.5" y="9.5" width="21" height="21" rx="2.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M13.5 15.5h13M13.5 20h9.5M13.5 24.5h6" stroke="#fff" stroke-width="2"/></svg>FLOPX</div>
+<div class="wrap">
+  <div class="eb"><i></i>Live GPU spot index · Robinhood Chain</div>
+  <h1>The price of compute,<br>for machines.</h1>
+  <div class="foot"><div>flopx.xyz</div><div>API · MCP · Oracle</div><div>$XFLOP</div></div>
+</div>
+<script>
+if (/dark/.test(location.search)) document.documentElement.classList.add("dark");
+const rgb = getComputedStyle(document.documentElement).getPropertyValue("--rgb").trim();
+const ctx = document.getElementById("cv").getContext("2d"), W = 1500, H = 500, t = 1.7;
+for (let i = 0; i < 44; i++) {
+  const k = i / 44, amp = H * (0.12 + 0.24 * Math.sin(k * Math.PI)), ph = k * 6 + t;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 6) {
+    const y = H * 0.56 + Math.sin(x * 0.005 + ph) * amp * Math.sin(x * 0.0017 + t * 0.4 + k * 2) + Math.sin(x * 0.013 - t + k * 9) * 5;
+    x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.strokeStyle = `rgba(${rgb},${0.04 + 0.16 * Math.pow(Math.sin(k * Math.PI), 2)})`; ctx.lineWidth = 1; ctx.stroke();
+}
+</script></body></html>

@@ -1,0 +1,12 @@
+FLOPX v0.6 is live.
+
+Model fit: pick a model, get the cheapest GPU setup you can rent right now, at live prices.
+MCP server: GPU prices and model sizing inside Claude, Cursor and any agent.
+Embed widget: the live index on any site, two lines of HTML.
+Nosana joins as a third source.
+FlopxOracle contract for Robinhood Chain: open source, tested, mainnet deploy next.
+
+flopx.xyz/fit
+github.com/flopx-xyz/flopx/releases/tag/v0.6.0
+
+(attach: video/out/flopx-v0.6.mp4)

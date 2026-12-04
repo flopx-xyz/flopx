@@ -1,0 +1,172 @@
+// x402-style payments for FLOPX AI questions beyond the free daily limit.
+//
+// Flow (HTTP 402, x402 v2 body shape, settlement by on-chain transfer receipt):
+//   1. POST /v1/ask over the daily limit and without payment -> 402 with a PAYMENT-REQUIRED header
+//      and the same JSON body: price, network eip155:4663 (Robinhood Chain), assets USDG and ETH, payTo.
+//   2. The agent sends USDG or ETH to payTo from its own wallet (any amount >= the price; the rest is credit).
+//   3. The agent retries with a PAYMENT-SIGNATURE (or X-PAYMENT) header: base64 JSON
+//      {"txHash": "0x...", "signature": personal_sign("FLOPX payment <txHash>")} signed by the paying wallet.
+//      The signature stops anyone else from spending a transfer they saw on the explorer.
+//   4. The Worker reads the transfer on-chain, credits its USD value to the payer once, and charges the price
+//      per answer from that balance. The same header keeps working until the balance runs out.
+//
+// USDG on Robinhood Chain has no EIP-3009, so the signature-based "exact" scheme would need Permit2 plus a
+// settlement transaction paid by the server (gas ~ the price of a question). A transfer receipt costs us nothing.
+// Money goes straight to payTo; the Worker holds no key for it.
+import { recoverMessageAddress, getAddress } from "viem";
+import { rpc } from "./swaps.js";
+
+export const CHAIN_ID = 4663;
+export const NETWORK = "eip155:4663";
+export const USDG = "0x5fc5360d0400a0fd4f2af552add042d716f1d168"; // Global Dollar, 6 decimals
+export const ETH = "0x0000000000000000000000000000000000000000";
+export const PAY_TO = "0x363f561a75cde69e15306792c217a9c443c1cafe";
+export const PRICE_MICRO = 20_000; // $0.02 per answer, in micro-USD
+export const MAX_TX_AGE = 7 * 86_400_000; // transfers older than this are not accepted
+const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+const SCHEME = "flopx-transfer";
+
+const pad = (a) => "0x" + a.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+const b64 = (o) => btoa(JSON.stringify(o));
+export const usd = (micro) => Math.round(micro) / 1e6;
+
+/** The text the paying wallet signs (EIP-191 personal_sign). */
+export const paymentMessage = (txHash) => `FLOPX payment ${String(txHash).toLowerCase()}`;
+
+/**
+ * 402 body (x402 v2 shape). ETH is offered only when the ETH price is known.
+ * @param {string} resourceUrl @param {number|null} ethUsd @param {{payTo?:string, error?:string, balanceMicro?:number}} [o]
+ */
+export function paymentRequired(resourceUrl, ethUsd, o = {}) {
+  const payTo = getAddress(o.payTo || PAY_TO);
+  const accepts = [{
+    scheme: SCHEME, network: NETWORK, amount: String(PRICE_MICRO), asset: getAddress(USDG), payTo, maxTimeoutSeconds: 600,
+    extra: { name: "USDG", decimals: 6, priceUsd: usd(PRICE_MICRO) },
+  }];
+  if (ethUsd > 0) {
+    const wei = BigInt(Math.ceil((PRICE_MICRO / 1e6 / ethUsd) * 1e18 * 1.02)); // +2% so a small ETH move still covers one answer
+    accepts.push({ scheme: SCHEME, network: NETWORK, amount: wei.toString(), asset: ETH, payTo, maxTimeoutSeconds: 600,
+      extra: { name: "ETH", decimals: 18, priceUsd: usd(PRICE_MICRO), ethUsd: Math.round(ethUsd * 100) / 100 } });
+  }
+  return {
+    x402Version: 2,
+    error: o.error || "payment required",
+    resource: { url: resourceUrl, description: "One FLOPX AI answer beyond the free daily limit", mimeType: "application/json" },
+    accepts,
+    ...(o.balanceMicro != null ? { balanceUsd: usd(o.balanceMicro) } : {}),
+    howToPay: `Send USDG or ETH on Robinhood Chain (chain id ${CHAIN_ID}) to ${payTo}. Any amount above the price stays as credit. `
+      + `Then retry with header PAYMENT-SIGNATURE: base64 of {"txHash":"0x...","signature":"<personal_sign of 'FLOPX payment <txHash>' by the paying wallet>"}. `
+      + `Docs: https://flopx.xyz/docs#x402`,
+  };
+}
+
+/** 402 Response with the PAYMENT-REQUIRED header. */
+export function paymentRequiredResponse(body, headers = {}) {
+  return new Response(JSON.stringify(body), {
+    status: 402,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "payment-required": b64(body), ...headers },
+  });
+}
+
+/** Read the payment header: base64 JSON or raw JSON, {txHash, signature} or {payload:{txHash, signature}}. */
+export function parsePayment(value) {
+  if (!value) return null;
+  let o = null;
+  const s = String(value).trim();
+  try { o = JSON.parse(s.startsWith("{") ? s : atob(s)); } catch { return null; }
+  const p = o?.payload && typeof o.payload === "object" ? o.payload : o;
+  const txHash = String(p?.txHash ?? p?.transaction ?? "").toLowerCase(), signature = String(p?.signature ?? "");
+  if (!/^0x[0-9a-f]{64}$/.test(txHash) || !/^0x[0-9a-fA-F]{130}$/.test(signature)) return null;
+  return { txHash, signature };
+}
+
+/**
+ * Read a transfer to payTo from the chain.
+ * @returns {Promise<{payer:string, asset:"USDG"|"ETH", amount:bigint, block:number, ts:number}>}
+ */
+export async function readTransfer(fetchFn, txHash, payTo = PAY_TO) {
+  const call = async (method, params) => {
+    const r = await rpc(fetchFn, { jsonrpc: "2.0", id: 1, method, params }, 4);
+    if (r.error) throw new Error(`${method}: ${r.error.message}`);
+    return r.result;
+  };
+  const receipt = await call("eth_getTransactionReceipt", [txHash]);
+  if (!receipt) throw new PaymentError("transaction not found or not mined yet, retry in a few seconds");
+  if (receipt.status !== "0x1") throw new PaymentError("transaction failed on-chain");
+  const to = pad(payTo);
+  let asset = null, amount = 0n, payer = null;
+  for (const l of receipt.logs ?? []) {
+    if (l.address?.toLowerCase() === USDG && l.topics?.[0] === TRANSFER && l.topics[2]?.toLowerCase() === to) {
+      amount += BigInt(l.data);
+      payer = "0x" + l.topics[1].slice(26).toLowerCase();
+      asset = "USDG";
+    }
+  }
+  if (!asset) {
+    const tx = await call("eth_getTransactionByHash", [txHash]);
+    if (tx?.to?.toLowerCase() === payTo.toLowerCase() && BigInt(tx.value ?? "0x0") > 0n) {
+      asset = "ETH"; amount = BigInt(tx.value); payer = tx.from.toLowerCase();
+    }
+  }
+  if (!asset || amount <= 0n) throw new PaymentError(`no USDG or ETH transfer to ${payTo} in this transaction`);
+  const block = parseInt(receipt.blockNumber, 16);
+  const b = await call("eth_getBlockByNumber", [receipt.blockNumber, false]);
+  return { payer, asset, amount, block, ts: parseInt(b.timestamp, 16) * 1000 };
+}
+
+export class PaymentError extends Error {}
+
+/**
+ * Charge one answer. Credits a new transfer once, then takes PRICE_MICRO from the payer's balance.
+ * @param {D1Database} db @param {typeof fetch} fetchFn @param {{txHash:string, signature:string}} pay
+ * @param {() => Promise<number|null>} ethUsdFn  current ETH price, read only for a new ETH transfer
+ * @returns {Promise<{payer:string, balanceMicro:number, credited:number}>}  throws PaymentError (with .balanceMicro) when it cannot charge
+ */
+export async function charge(db, fetchFn, pay, ethUsdFn, { now = Date.now(), payTo = PAY_TO } = {}) {
+  let signer;
+  try { signer = (await recoverMessageAddress({ message: paymentMessage(pay.txHash), signature: pay.signature })).toLowerCase(); }
+  catch { throw new PaymentError("bad signature"); }
+  let credited = 0;
+  const seen = await db.prepare("SELECT payer FROM x402_payments WHERE tx = ?").bind(pay.txHash).first();
+  if (seen) {
+    if (seen.payer !== signer) throw new PaymentError("this transfer was paid by another wallet");
+  } else {
+    const t = await readTransfer(fetchFn, pay.txHash, payTo);
+    if (t.payer !== signer) throw new PaymentError("the signature is not from the wallet that paid");
+    if (now - t.ts > MAX_TX_AGE) throw new PaymentError("transfer is older than 7 days");
+    let micro;
+    if (t.asset === "USDG") micro = Number(t.amount); // 6 decimals = micro-USD
+    else {
+      const eth = await ethUsdFn();
+      if (!(eth > 0)) throw new PaymentError("ETH price unavailable, retry in a minute");
+      micro = Math.floor((Number(t.amount) / 1e18) * eth * 1e6);
+    }
+    // Credit once: the INSERT only succeeds for the first request that sees this transfer.
+    const ins = await db.prepare("INSERT OR IGNORE INTO x402_payments (tx, payer, asset, amount, usd_micro, block, at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(pay.txHash, signer, t.asset, t.amount.toString(), micro, t.block, now).run();
+    if (ins.meta?.changes) {
+      await db.prepare("INSERT INTO x402_balance (payer, usd_micro, spent_micro, updated) VALUES (?, ?, 0, ?) ON CONFLICT(payer) DO UPDATE SET usd_micro = usd_micro + excluded.usd_micro, updated = excluded.updated")
+        .bind(signer, micro, now).run();
+      credited = micro;
+    }
+  }
+  const row = await db.prepare("UPDATE x402_balance SET usd_micro = usd_micro - ?, spent_micro = spent_micro + ?, updated = ? WHERE payer = ? AND usd_micro >= ? RETURNING usd_micro")
+    .bind(PRICE_MICRO, PRICE_MICRO, now, signer, PRICE_MICRO).first();
+  if (!row) {
+    const b = await db.prepare("SELECT usd_micro FROM x402_balance WHERE payer = ?").bind(signer).first();
+    const e = new PaymentError(`balance too low: $${usd(Number(b?.usd_micro ?? 0))}, one answer costs $${usd(PRICE_MICRO)}. Send another transfer.`);
+    e.balanceMicro = Number(b?.usd_micro ?? 0);
+    throw e;
+  }
+  return { payer: signer, balanceMicro: Number(row.usd_micro), credited };
+}
+
+/** Give one answer back (the model failed after we charged). */
+export async function refund(db, payer, now = Date.now()) {
+  await db.prepare("UPDATE x402_balance SET usd_micro = usd_micro + ?, spent_micro = spent_micro - ?, updated = ? WHERE payer = ?")
+    .bind(PRICE_MICRO, PRICE_MICRO, now, payer).run();
+}
+
+/** PAYMENT-RESPONSE header value. */
+export const paymentResponse = (payer, txHash, balanceMicro) =>
+  b64({ success: true, payer: getAddress(payer), transaction: txHash, network: NETWORK, balanceUsd: usd(balanceMicro) });

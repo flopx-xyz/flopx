@@ -39,7 +39,7 @@
     const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr;
     const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-    ctx.font = "11px 'Geist Mono', monospace";
+    ctx.font = "11px 'IBM Plex Mono', monospace";
     if (candles.length < 2) { ctx.fillStyle = "#8b8b92"; ctx.textAlign = "center"; ctx.fillText("Loading market data…", W / 2, H / 2); return; }
     const padR = 74, padB = 26, padT = 14, volH = Math.round(H * 0.18), cw = W - padR, ch = H - padB - padT - volH - 8;
     const cs = candles.map(([t, o, h, l, c, v]) => [t, val(o), val(h), val(l), val(c), v]);
@@ -51,25 +51,25 @@
     // grid + axis
     ctx.textAlign = "left";
     for (let i = 0; i <= 4; i++) { const v = lo + ((hi - lo) * i) / 4, yy = y(v);
-      ctx.strokeStyle = "rgba(255,255,255,.06)"; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke();
+      ctx.strokeStyle = `rgba(${FXT.rgb()},.06)`; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke();
       ctx.fillStyle = "#6f6f76"; ctx.fillText(fmt(v), cw + 8, yy + 4); }
     // candles: up = solid white, down = hollow grey
     cs.forEach(([t, o, h, l, c, v], i) => {
       const x = x0 + i * step + step / 2, up = c >= o;
-      ctx.strokeStyle = up ? "#ffffff" : "#8c8c8c"; ctx.lineWidth = 1;
+      ctx.strokeStyle = up ? FXT.ink() : "#8c8c8c"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x, y(h)); ctx.lineTo(x, y(l)); ctx.stroke();
       const top = y(Math.max(o, c)), bh = Math.max(Math.abs(y(o) - y(c)), 1.5);
-      if (up) { ctx.fillStyle = "#ffffff"; ctx.fillRect(x - bw / 2, top, bw, bh); }
-      else { ctx.fillStyle = "#050506"; ctx.fillRect(x - bw / 2, top, bw, bh); ctx.strokeRect(x - bw / 2 + 0.5, top + 0.5, bw - 1, bh - 1); }
-      const vh = (v / vmax) * volH; ctx.fillStyle = up ? "rgba(255,255,255,.35)" : "rgba(140,140,140,.25)";
+      if (up) { ctx.fillStyle = FXT.ink(); ctx.fillRect(x - bw / 2, top, bw, bh); }
+      else { ctx.fillStyle = FXT.paper(); ctx.fillRect(x - bw / 2, top, bw, bh); ctx.strokeRect(x - bw / 2 + 0.5, top + 0.5, bw - 1, bh - 1); }
+      const vh = (v / vmax) * volH; ctx.fillStyle = up ? `rgba(${FXT.rgb()},.35)` : "rgba(140,140,140,.25)";
       ctx.fillRect(x - bw / 2, H - padB - vh, bw, vh);
       if (i % Math.ceil(cs.length / 6) === 0) { ctx.fillStyle = "#6f6f76"; const d = new Date(t).toISOString(); ctx.fillText(tf === "1d" ? d.slice(5, 10) : d.slice(11, 16), x - 16, H - 8); }
     });
     // last price line
     const last = cs[cs.length - 1], ly = y(last[4]);
-    ctx.setLineDash([3, 4]); ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(cw, ly); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(cw + 2, ly - 10, padR - 4, 20); ctx.fillStyle = "#050506"; ctx.fillText(fmt(last[4]), cw + 7, ly + 4);
-    if (hover >= 0) { const x = x0 + hover * step + step / 2; ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke(); }
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = `rgba(${FXT.rgb()},.45)`; ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(cw, ly); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = FXT.ink(); ctx.fillRect(cw + 2, ly - 10, padR - 4, 20); ctx.fillStyle = FXT.paper(); ctx.fillText(fmt(last[4]), cw + 7, ly + 4);
+    if (hover >= 0) { const x = x0 + hover * step + step / 2; ctx.strokeStyle = `rgba(${FXT.rgb()},.25)`; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke(); }
     const h = cs[hover >= 0 ? hover : cs.length - 1];
     $("tk-ohlc").innerHTML = `${new Date(h[0]).toISOString().slice(0, 16).replace("T", " ")} O<b>${fmt(h[1])}</b>H<b>${fmt(h[2])}</b>L<b>${fmt(h[3])}</b>C<b>${fmt(h[4])}</b>V<b>${big(h[5])}</b>`;
     geom = { x0, step };

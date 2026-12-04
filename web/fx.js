@@ -118,7 +118,7 @@
           const y = H * 0.55 + Math.sin(x * 0.004 + ph) * amp * Math.sin(x * 0.0013 + t * 0.4 + k * 2) + Math.sin(x * 0.011 - t + k * 9) * 6;
           x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         }
-        ctx.strokeStyle = `rgba(${color},${0.05 + 0.22 * Math.pow(Math.sin(k * Math.PI), 2)})`; ctx.lineWidth = 1; ctx.stroke();
+        ctx.strokeStyle = `rgba(${typeof color === "function" ? color() : color},${0.05 + 0.22 * Math.pow(Math.sin(k * Math.PI), 2)})`; ctx.lineWidth = 1; ctx.stroke();
       }
       t += 0.006;
       if (!reduce) requestAnimationFrame(frame);

@@ -17,6 +17,7 @@ import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, HOLDER_
 import { privateKeyToAccount } from "viem/accounts";
 import { parseBraket, quantumTable, AWS_DEVICES } from "../src/quantum.js";
 import { ask, buildContext, takeQuota, cleanQuestion, DEEPSEEK_URL } from "../src/ask.js";
+import { paymentRequired, parsePayment, charge, paymentMessage, PaymentError, USDG, PAY_TO } from "../src/x402.js";
 import vastFx from "./fixtures/vast.js";
 import runpodFx from "./fixtures/runpod.js";
 import akashFx from "./fixtures/akash.js";
@@ -458,3 +459,85 @@ export async function runAll() {
   }
   return out;
 }
+
+function x402Db() {
+  const pays = new Map(), bal = new Map();
+  const st = (sql, args = []) => ({
+    bind(...a) { return st(sql, a); },
+    async first() {
+      if (sql.includes("FROM x402_payments")) return pays.get(args[0]) ?? null;
+      if (sql.startsWith("UPDATE x402_balance SET usd_micro = usd_micro -")) {
+        const [price, , , payer, min] = args; const b = bal.get(payer);
+        if (!b || b.usd_micro < min) return null;
+        b.usd_micro -= price; b.spent_micro += price; return { usd_micro: b.usd_micro };
+      }
+      if (sql.includes("FROM x402_balance")) return bal.get(args[0]) ?? null;
+      if (sql.includes("FROM ask_usage") || sql.includes("ask_usage")) return { n: 999 };
+      return null;
+    },
+    async run() {
+      if (sql.startsWith("INSERT OR IGNORE INTO x402_payments")) {
+        if (pays.has(args[0])) return { meta: { changes: 0 } };
+        pays.set(args[0], { payer: args[1] }); return { meta: { changes: 1 } };
+      }
+      if (sql.startsWith("INSERT INTO x402_balance")) { const b = bal.get(args[0]) ?? { usd_micro: 0, spent_micro: 0 }; b.usd_micro += args[1]; bal.set(args[0], b); }
+      if (sql.startsWith("UPDATE x402_balance SET usd_micro = usd_micro +")) { const b = bal.get(args[3]); b.usd_micro += args[0]; b.spent_micro -= args[1]; }
+      return { meta: { changes: 1 } };
+    },
+  });
+  return { pays, bal, prepare: (sql) => st(sql) };
+}
+/** Fake chain: txs = { hash: {kind:"usdg"|"eth", from, value, ts} } */
+const chainRpc = (txs) => { let last = null; return async (_u, o) => {
+  const b = JSON.parse(o.body); if (txs[b.params[0]]) last = txs[b.params[0]]; const t = txs[b.params[0]] ?? (b.method === "eth_getBlockByNumber" ? last : null);
+  const word = (v) => "0x" + BigInt(v).toString(16).padStart(64, "0");
+  if (b.method === "eth_getTransactionReceipt") return Response.json({ result: t && { status: "0x1", blockNumber: "0x10", logs: t.kind === "usdg"
+    ? [{ address: USDG, topics: ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", "0x" + t.from.slice(2).padStart(64, "0"), "0x" + PAY_TO.slice(2).padStart(64, "0")], data: word(t.value) }] : [] } });
+  if (b.method === "eth_getTransactionByHash") return Response.json({ result: { from: t.from, to: t.kind === "eth" ? PAY_TO : USDG, value: t.kind === "eth" ? "0x" + BigInt(t.value).toString(16) : "0x0" } });
+  if (b.method === "eth_getBlockByNumber") return Response.json({ result: { timestamp: "0x" + Math.floor(t.ts / 1000).toString(16) } });
+  return Response.json({ error: { message: "?" } });
+}; };
+const H = (n) => "0x" + String(n).repeat(64).slice(0, 64);
+
+tests.push(
+  ["x402: 402 quote, header parsing", () => {
+    const q = paymentRequired("https://flopx.xyz/v1/ask", 3000);
+    eq([q.x402Version, q.accepts.length, q.accepts[0].amount, q.accepts[0].network, q.accepts[0].payTo.toLowerCase()], [2, 2, "20000", "eip155:4663", PAY_TO]);
+    ok(BigInt(q.accepts[1].amount) > 6_666_666_666_666n, "ETH amount covers $0.02 with margin");
+    eq(paymentRequired("u", null).accepts.length, 1, "no ETH price, USDG only");
+    const p = { txHash: H(1), signature: "0x" + "ab".repeat(65) };
+    eq(parsePayment(btoa(JSON.stringify(p))), p);
+    eq(parsePayment(JSON.stringify({ x402Version: 2, payload: p })), p);
+    eq([parsePayment("junk"), parsePayment(btoa('{"txHash":"0x12"}')), parsePayment(null)], [null, null, null]);
+  }],
+  ["x402: a transfer is credited once, only to the wallet that paid, and charged per answer", async () => {
+    const payer = privateKeyToAccount("0x" + "22".repeat(32)), other = privateKeyToAccount("0x" + "33".repeat(32));
+    const now = Date.parse("2026-12-04T08:00:00Z");
+    const from = payer.address.toLowerCase();
+    const chain = chainRpc({ [H(1)]: { kind: "usdg", from, value: 50_000, ts: now - 60_000 }, [H(2)]: { kind: "eth", from, value: 10n ** 16n, ts: now - 60_000 }, [H(3)]: { kind: "usdg", from, value: 1_000_000, ts: now - 8 * 86_400_000 } });
+    const db = x402Db(), sig = (acc, h) => acc.signMessage({ message: paymentMessage(h) });
+    const eth = async () => 3000;
+    const p1 = { txHash: H(1), signature: await sig(payer, H(1)) };
+    const a = await charge(db, chain, p1, eth, { now });
+    eq([a.payer, a.credited, a.balanceMicro], [from, 50_000, 30_000], "$0.05 in, one answer out");
+    eq((await charge(db, chain, p1, eth, { now })).balanceMicro, 10_000, "same header, not credited twice");
+    const low = await charge(db, chain, p1, eth, { now }).catch((e) => e);
+    ok(low instanceof PaymentError && low.balanceMicro === 10_000, "balance too low");
+    const stolen = await charge(db, chain, { txHash: H(1), signature: await sig(other, H(1)) }, eth, { now }).catch((e) => e);
+    ok(stolen instanceof PaymentError && /another wallet/.test(stolen.message), "someone else's transfer");
+    const wrong = await charge(x402Db(), chain, { txHash: H(1), signature: await sig(other, H(1)) }, eth, { now }).catch((e) => e);
+    ok(wrong instanceof PaymentError && /not from the wallet that paid/.test(wrong.message), "first use by a stranger");
+    const e = await charge(db, chain, { txHash: H(2), signature: await sig(payer, H(2)) }, eth, { now });
+    eq([e.credited, e.balanceMicro], [30_000_000, 30_000_000 + 10_000 - 20_000], "0.01 ETH at $3000 = $30");
+    const old = await charge(db, chain, { txHash: H(3), signature: await sig(payer, H(3)) }, eth, { now }).catch((e) => e);
+    ok(old instanceof PaymentError && /older than 7 days/.test(old.message), "old transfers refused");
+  }],
+  ["/v1/ask over the daily limit answers 402 with payment instructions", async () => {
+    const env = { DEEPSEEK_API_KEY: "k", DB: x402Db() };
+    const r = await handle(new Request("https://flopx.xyz/v1/ask", { method: "POST", body: JSON.stringify({ question: "cheapest H100?" }), headers: { "sec-fetch-site": "same-origin" } }), env, async () => new Response("down", { status: 500 }));
+    eq(r.status, 402);
+    const body = await r.json(), hdr = JSON.parse(atob(r.headers.get("payment-required")));
+    eq([body.x402Version, body.accepts[0].asset.toLowerCase(), hdr.accepts[0].amount], [2, USDG, "20000"]);
+    ok(/daily free limit/.test(body.error) && r.headers.get("access-control-expose-headers").includes("payment-required"), "message and CORS");
+  }],
+);

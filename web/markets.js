@@ -33,7 +33,7 @@
     const max = Math.max(...Object.values(g.byProvider), g.index);
     $("mk-depth").innerHTML = `<div class="prov">${Object.entries(g.byProvider).sort((a, b) => a[1] - b[1]).map(([p, v]) =>
       `<div class="row"><span>${esc(pname(p))}</span><div class="track"><div class="bar" style="width:${(v / max) * 100}%"></div></div><span class="mono">${usd(v)}</span></div>`).join("")}
-      <div class="row"><span class="mu">Range</span><div class="track" style="position:relative"><div class="bar" style="position:absolute;left:${(g.min / max) * 100}%;width:${Math.max(((g.max - g.min) / max) * 100, 1)}%;background:rgba(255,255,255,.5);box-shadow:none"></div></div><span class="mono">${usd(g.min)}–${usd(g.max)}</span></div></div>`;
+      <div class="row"><span class="mu">Range</span><div class="track" style="position:relative"><div class="bar" style="position:absolute;left:${(g.min / max) * 100}%;width:${Math.max(((g.max - g.min) / max) * 100, 1)}%;background:rgba(var(--ink-rgb),.5);box-shadow:none"></div></div><span class="mono">${usd(g.min)}–${usd(g.max)}</span></div></div>`;
     $("mk-spec").innerHTML = [["VRAM", g.vram + " GB"], ["Tier", g.tier], ["Per GB·hr", usd(g.index / g.vram)], ["Per day", usd(g.index * 24)], ["Per month", usd(g.index * 730)], ["8× per month", usd(g.index * 730 * 8)]].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join("");
   }
 
@@ -81,28 +81,28 @@
     if (hi - lo < hi * 0.02) { const m = (hi + lo) / 2; lo = m * 0.98; hi = m * 1.02; }
     const y = (v) => padT + (1 - (v - lo) / (hi - lo)) * ch;
     const n = Math.max(candles.length, 16), step = cw / n, bw = Math.max(step * 0.62, 1.5);
-    ctx.font = "11px 'Geist Mono', monospace"; ctx.textAlign = "left";
+    ctx.font = "11px 'IBM Plex Mono', monospace"; ctx.textAlign = "left";
     for (let i = 0; i <= 4; i++) {
       const v = lo + ((hi - lo) * i) / 4, yy = y(v);
-      ctx.strokeStyle = "rgba(255,255,255,.06)"; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke();
+      ctx.strokeStyle = `rgba(${FXT.rgb()},.06)`; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke();
       ctx.fillStyle = "#6f6f76"; ctx.fillText("$" + v.toFixed(v < 1 ? 3 : 2), cw + 8, yy + 4);
     }
     const x0 = cw - candles.length * step;
     candles.forEach((c, i) => {
       const [t, o, h, l, cl] = c, x = x0 + i * step + step / 2, up = cl >= o;
-      const col = up ? "#ffffff" : "#8c8c8c";
-      ctx.strokeStyle = col; ctx.fillStyle = up ? "rgba(255,255,255,.85)" : "rgba(140,140,140,.85)";
+      const col = up ? FXT.ink() : "#8c8c8c";
+      ctx.strokeStyle = col; ctx.fillStyle = up ? `rgba(${FXT.rgb()},.85)` : "rgba(140,140,140,.85)";
       ctx.beginPath(); ctx.moveTo(x, y(h)); ctx.lineTo(x, y(l)); ctx.stroke();
       const top = y(Math.max(o, cl)), bot = y(Math.min(o, cl));
       ctx.fillRect(x - bw / 2, top, bw, Math.max(bot - top, 1.5));
       if (i % Math.ceil(candles.length / 6) === 0) { ctx.fillStyle = "#6f6f76"; ctx.fillText(new Date(t).toISOString().slice(interval === "1d" ? 5 : 11, interval === "1d" ? 10 : 16), x - 14, H - 6); }
     });
     const last = candles[candles.length - 1], ly = y(last[4]);
-    ctx.setLineDash([3, 4]); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(cw, ly); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(cw, ly - 9, padR, 18); ctx.fillStyle = "#0a0a0a"; ctx.fillText("$" + last[4].toFixed(last[4] < 1 ? 3 : 2), cw + 6, ly + 4);
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = `rgba(${FXT.rgb()},.5)`; ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(cw, ly); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = FXT.ink(); ctx.fillRect(cw, ly - 9, padR, 18); ctx.fillStyle = FXT.paper(); ctx.fillText("$" + last[4].toFixed(last[4] < 1 ? 3 : 2), cw + 6, ly + 4);
     if (hover >= 0 && candles[hover]) {
       const x = x0 + hover * step + step / 2;
-      ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke();
+      ctx.strokeStyle = `rgba(${FXT.rgb()},.25)`; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke();
     }
     const c = candles[hover >= 0 ? hover : candles.length - 1];
     $("mk-ohlc").innerHTML = `${new Date(c[0]).toISOString().slice(0, 16).replace("T", " ")} O<b>${usd(c[1])}</b>H<b>${usd(c[2])}</b>L<b>${usd(c[3])}</b>C<b>${usd(c[4])}</b>n<b>${c[5]}</b>`;

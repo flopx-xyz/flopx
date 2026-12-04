@@ -115,16 +115,16 @@
     if (vals.length < 2) {
       // No history yet: an honest range bar (min – max), index marker and provider dots, not a fake time series.
       const lo = g.min * 0.97, hi = g.max * 1.03 || g.index * 1.1, x = (v) => 8 + ((v - lo) / (hi - lo || 1)) * (W - 16);
-      const dots = Object.entries(g.byProvider).map(([p, v]) => `<circle cx="${x(v)}" cy="38" r="4" fill="#0a0a0a" stroke="#ffffff" stroke-width="2"><title>${esc(pname(p))} ${usd(v)}</title></circle>`).join("");
-      $("lc-spark").innerHTML = `<svg viewBox="0 0 ${W} ${H}"><rect x="${x(g.min)}" y="34" width="${Math.max(x(g.max) - x(g.min), 2)}" height="8" rx="4" fill="rgba(255,255,255,.25)"/>
-        <line x1="${x(g.index)}" x2="${x(g.index)}" y1="22" y2="54" stroke="#fff" stroke-width="2"/>${dots}
-        <text x="${x(g.index)}" y="15" text-anchor="middle" fill="#fff" font-size="10" font-family="Geist Mono,monospace">index</text>
-        <text x="8" y="68" fill="#8b8b92" font-size="10" font-family="Geist Mono,monospace">${usd(g.min)}</text><text x="${W - 8}" y="68" text-anchor="end" fill="#8b8b92" font-size="10" font-family="Geist Mono,monospace">${usd(g.max)}</text></svg>`;
+      const dots = Object.entries(g.byProvider).map(([p, v]) => `<circle cx="${x(v)}" cy="38" r="4" fill="var(--paper)" stroke="currentColor" style="fill:var(--paper)" stroke-width="2"><title>${esc(pname(p))} ${usd(v)}</title></circle>`).join("");
+      $("lc-spark").innerHTML = `<svg viewBox="0 0 ${W} ${H}"><rect x="${x(g.min)}" y="34" width="${Math.max(x(g.max) - x(g.min), 2)}" height="8" rx="4" fill="currentColor" fill-opacity=".15"/>
+        <line x1="${x(g.index)}" x2="${x(g.index)}" y1="22" y2="54" stroke="currentColor" stroke-width="2"/>${dots}
+        <text x="${x(g.index)}" y="15" text-anchor="middle" fill="currentColor" font-size="10" font-family="IBM Plex Mono,monospace">index</text>
+        <text x="8" y="68" fill="#8b8b92" font-size="10" font-family="IBM Plex Mono,monospace">${usd(g.min)}</text><text x="${W - 8}" y="68" text-anchor="end" fill="#8b8b92" font-size="10" font-family="IBM Plex Mono,monospace">${usd(g.max)}</text></svg>`;
     } else {
     const mn = Math.min(...vals), mx = Math.max(...vals);
     const pts = vals.map((v, i) => `${(i / Math.max(vals.length - 1, 1)) * W},${H - 6 - ((v - mn) / (mx - mn || 1)) * (H - 12)}`).join(" ");
-    $("lc-spark").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="lcg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".35"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>
-      <polygon points="0,${H} ${pts} ${W},${H}" fill="url(#lcg)"/><polyline points="${pts}" fill="none" stroke="#ffffff" stroke-width="2" vector-effect="non-scaling-stroke" class="lc-line"/></svg>`;
+    $("lc-spark").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="lcg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+      <polygon points="0,${H} ${pts} ${W},${H}" fill="url(#lcg)"/><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" class="lc-line"/></svg>`;
     }
     $("lc-rows").innerHTML = Object.entries(g.byProvider).map(([p, v]) => `<div><span>${esc(pname(p))}</span><b>${usd(v)}</b></div>`).join("") +
       `<div><span>Range</span><b>${usd(g.min)} – ${usd(g.max)}</b></div><div><span>Available now</span><b>${FX.avail(g)}</b></div>`;
@@ -178,7 +178,7 @@
       if (v == null) return `<td class="hm-empty">—</td>`;
       const r = v / g.index; // <1 cheaper than index
       const a = Math.max(0.12, Math.min(1, 1.15 - (r - 0.7) * 1.4));
-      return `<td style="background:rgba(255,255,255,${a.toFixed(2)});color:${a > 0.55 ? "#000" : "#ededed"}" title="${esc(pname(p))} · ${esc(g.label)}: ${usd(v)}/hr (${((r - 1) * 100).toFixed(0)}% vs index)">${usd(v)}</td>`;
+      return `<td style="background:rgba(var(--ink-rgb),${a.toFixed(2)});color:${a > 0.55 ? "var(--paper)" : "var(--ink)"}" title="${esc(pname(p))} · ${esc(g.label)}: ${usd(v)}/hr (${((r - 1) * 100).toFixed(0)}% vs index)">${usd(v)}</td>`;
     };
     $("heatmap").innerHTML = `<table class="hm"><thead><tr><th>GPU</th>${provs.map((p) => `<th>${esc(pname(p))}</th>`).join("")}<th>Index</th></tr></thead><tbody>` +
       D.gpus.map((g) => `<tr><td><a href="gpu.html?id=${g.gpu}"><b>${esc(g.label)}</b></a></td>${provs.map((p) => cell(g, p)).join("")}<td class="mono">${usd(g.index)}</td></tr>`).join("") + `</tbody></table>`;

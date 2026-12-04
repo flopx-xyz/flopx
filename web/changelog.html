@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="premium.css">
 <link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=2">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 </head>
 <body data-page="Changelog">
 <header id="site-header"></header>
@@ -19,6 +21,21 @@
 </div></section>
 
 <main class="wrap" style="padding-top:48px">
+  <div class="log">
+    <div><span class="ver">v0.12.0</span><span class="date">2026-12-04</span></div>
+    <ul>
+      <li>New look across the site: light grey paper, black ink and greys only, Barlow Condensed headings, Barlow text and IBM Plex Mono for data. Flat hairline panels instead of glass.</li>
+      <li>Calmer motion: headings rise word by word, a fine line field behind each hero, hairlines draw in as sections scroll into view.</li>
+      <li>Light and dark themes: switch in the header, the site remembers your choice. Charts redraw in the theme colors.</li>
+      <li>New footer: look up any GPU price from every page, link columns, and the $XFLOP contract address with a copy button.</li>
+    </ul>
+  </div>
+  <div class="log">
+    <div><span class="ver">v0.11.0</span><span class="date">2026-12-04</span></div>
+    <ul>
+      <li>Pay per answer with x402: past the free daily limit, FLOPX AI answers <code class="acc">402</code> with an x402 v2 quote instead of <code class="acc">429</code>. An agent pays $0.02 per answer in USDG or ETH on Robinhood Chain, signs the transfer hash with the paying wallet and retries; extra payment stays as credit. <code class="acc">GET /v1/x402/balance</code> shows it. How it works: <a class="acc" href="docs.html#x402">docs</a>.</li>
+    </ul>
+  </div>
   <div class="log">
     <div><span class="ver">v0.10.0</span><span class="date">2026-12-04</span></div>
     <ul>
@@ -106,6 +123,7 @@
   </div>
 </main>
 <footer id="site-footer"></footer>
-<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js"></script><script src="page.js"></script>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js"></script>
+<script src="lux.js?v=2"></script><script src="page.js"></script>
 </body>
 </html>

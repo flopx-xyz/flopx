@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="premium.css">
 <link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=2">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 </head>
 <body data-page="Docs">
 <header id="site-header"></header>
@@ -24,7 +26,7 @@
   <aside class="toc">
     <b>On this page</b>
     <a href="#quick">Quick start</a><a href="#api">API reference</a><a href="#objects">Objects</a><a href="#gpus">GPU ids</a>
-    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
+    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#x402">Pay per answer (x402)</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
   </aside>
   <div>
     <h2 id="quick">Quick start</h2>
@@ -131,6 +133,17 @@ require(block.timestamp - t &lt; 2 hours, "stale");   // p = 2_560000 means $2.5
 curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limit</pre>
     <p>Over the limit the API answers <code>429</code> with <code>retry-after: 60</code>. Programmatic sign-in: <code>GET /v1/auth/nonce?address=0x…</code> returns a message; sign it (EIP-191 <code>personal_sign</code>) and <code>POST /v1/auth/verify</code> with <code>{"message", "signature"}</code>. Signing in again replaces the old key.</p>
 
+    <h2 id="x402">Pay per answer (x402)</h2>
+    <p>FLOPX AI (<code>POST /v1/ask</code>) is free up to the daily limit. Past it, an agent can pay <b>$0.02 per answer</b> in USDG or ETH on Robinhood Chain (chain id 4663) instead of waiting for tomorrow. Payments go straight to the FLOPX wallet <code>0x363f561a75cde69e15306792c217a9c443c1cafe</code>; the API holds no key to it.</p>
+    <ol>
+      <li>Over the limit, <code>POST /v1/ask</code> answers <code>402</code> with an x402 v2 body (also base64 in the <code>PAYMENT-REQUIRED</code> header): price, network <code>eip155:4663</code>, assets USDG (<code>0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168</code>, 6 decimals) and ETH, and <code>payTo</code>.</li>
+      <li>Send USDG or ETH to <code>payTo</code> from your agent's wallet. Any amount above $0.02 stays as credit for later answers.</li>
+      <li>Sign the text <code>FLOPX payment &lt;txHash&gt;</code> (lowercase hash, EIP-191 <code>personal_sign</code>) with the same wallet and retry with header <code>PAYMENT-SIGNATURE</code>: base64 of <code>{"txHash","signature"}</code>. The signature proves the transfer is yours, so nobody can spend a transfer they saw on the explorer.</li>
+      <li>The API reads the transfer on-chain, credits it once, charges $0.02 and returns the answer with a <code>PAYMENT-RESPONSE</code> header (payer, transaction, balance left). Reuse the same header until the balance runs out; if the model fails, the charge is returned.</li>
+    </ol>
+<pre class="code">GET /v1/x402/balance?address=0x…   # balance, spent, answers left</pre>
+    <p class="small">The scheme is <code>flopx-transfer</code>: settlement by an on-chain transfer receipt, not the signature-based <code>exact</code> scheme, because USDG on Robinhood Chain has no EIP-3009 and a server-side settlement transaction would cost about as much gas as the answer. Transfers older than 7 days are not accepted. ETH is valued at the DexScreener ETH price when the transfer is first used.</p>
+
     <h2 id="limits">Limits &amp; caching</h2>
     <p>Responses are edge-cached (see the table above). Data changes every 5 minutes, so polling more often than once a minute gains nothing. Rate limits per tier are listed under <a class="acc" href="#access">API keys</a>.</p>
 
@@ -152,12 +165,13 @@ curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limi
 
     <h2 id="errors">Errors</h2>
     <table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
-      <tr><td><code>400</code></td><td>bad <code>range</code>, <code>interval</code>, <code>model</code>, <code>quant</code> or <code>gb</code></td></tr><tr><td><code>404</code></td><td>unknown GPU id or route</td></tr>
+      <tr><td><code>400</code></td><td>bad <code>range</code>, <code>interval</code>, <code>model</code>, <code>quant</code> or <code>gb</code></td></tr><tr><td><code>402</code></td><td>FLOPX AI daily limit reached: pay per answer with <a class="acc" href="#x402">x402</a></td></tr><tr><td><code>404</code></td><td>unknown GPU id or route</td></tr>
       <tr><td><code>405</code></td><td>only GET is supported</td></tr><tr><td><code>503</code></td><td>no data collected yet</td></tr>
     </tbody></table>
   </div>
 </main>
 <footer id="site-footer"></footer>
-<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js"></script><script src="page.js"></script>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js"></script>
+<script src="lux.js?v=2"></script><script src="page.js"></script>
 </body>
 </html>

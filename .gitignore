@@ -27,3 +27,8 @@ brand/posts/v3/
 brand/posts/batch1/
 brand/posts/g/
 brand/posts/daily/
+
+# third-party soundtrack for the v0.12 video
+video/public/track-lunar.mp3
+# local design drafts and screenshots
+brand/draft/

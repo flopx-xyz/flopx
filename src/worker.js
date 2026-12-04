@@ -10,6 +10,7 @@ import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN } from "./access.js";
 import { fetchBraket, quantumTable, REFRESH_MS } from "./quantum.js";
 import { ask, brief, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
+import { paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, usd } from "./x402.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
 const CHAIN_CRON = "4-59/5 * * * *"; // $XFLOP swaps + supply, own invocation (subrequest limit)
@@ -19,7 +20,7 @@ const DAY = 86_400_000;
 const RANGES = { "24h": [DAY, 0], "7d": [7 * DAY, 3_600_000], "30d": [30 * DAY, 4 * 3_600_000], "90d": [90 * DAY, 12 * 3_600_000] };
 const RETENTION = 400 * DAY;
 
-const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "x-api-key, authorization, content-type" };
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "x-api-key, authorization, content-type, payment-signature, x-payment", "access-control-expose-headers": "payment-required, payment-response" };
 
 /** @param {unknown} body @param {number} [status] @param {number} [maxAge] */
 function json(body, status = 200, maxAge = 30) {
@@ -191,25 +192,49 @@ export async function handle(request, env, fetchFn = fetch) {
       if (p === "/health") return json({ ok: true }, 200, 0);
       if (p === "/v1/ask") {
         const enabled = !!env.DEEPSEEK_API_KEY;
-        if (request.method === "GET") return json({ enabled, model: env.DEEPSEEK_MODEL || DEFAULT_MODEL, limitsPerDay: ASK_LIMITS, usage: "POST {\"question\": \"...\"}" }, 200, 60);
+        if (request.method === "GET") return json({ enabled, model: env.DEEPSEEK_MODEL || DEFAULT_MODEL, limitsPerDay: ASK_LIMITS, usage: "POST {\"question\": \"...\"}",
+          x402: { priceUsd: usd(PRICE_MICRO), network: NETWORK, payTo: env.X402_PAY_TO || PAY_TO, assets: { USDG, ETH: "native" }, docs: "https://flopx.xyz/docs#x402" } }, 200, 60);
         if (!enabled) return json({ error: "Ask FLOPX is not switched on yet" }, 503, 0);
         const body = await request.json().catch(() => ({}));
         const question = cleanQuestion(body.question);
         if (question.length < 3) return json({ error: "send {\"question\": \"...\"} (3 to 500 characters)" }, 400, 0);
         const qid = acc ? acc.address : "ip:" + (request.headers.get("cf-connecting-ip") || "unknown");
         const remaining = await takeQuota(env.DB, qid, ASK_LIMITS[tier]);
-        if (remaining < 0) return json({ error: `daily limit reached: ${ASK_LIMITS[tier]} questions a day for tier ${tier}. Holders of ${HOLDER_MIN.toLocaleString("en-US")} XFLOP get ${ASK_LIMITS.holder}: https://flopx.xyz/account` }, 429, 0);
+        // Over the free daily limit: answer only with an x402 payment (HTTP 402 tells the agent how to pay).
+        let paid = null;
+        if (remaining < 0) {
+          const payTo = env.X402_PAY_TO || PAY_TO;
+          const ethUsd = async () => { const st = await tokenStats(fetchFn).catch(() => null); return st?.priceUsd && st?.priceNative ? st.priceUsd / st.priceNative : null; };
+          const limitMsg = `daily free limit reached: ${ASK_LIMITS[tier]} questions a day for tier ${tier}. Pay $${usd(PRICE_MICRO)} per answer with x402, or hold ${HOLDER_MIN.toLocaleString("en-US")} XFLOP for ${ASK_LIMITS.holder} a day.`;
+          const pay = parsePayment(request.headers.get("payment-signature") || request.headers.get("x-payment"));
+          if (!pay) return paymentRequiredResponse(paymentRequired(url.origin + "/v1/ask", await ethUsd(), { payTo, error: limitMsg }), CORS);
+          try { paid = { ...(await charge(env.DB, fetchFn, pay, ethUsd, { payTo })), tx: pay.txHash }; }
+          catch (e) {
+            if (!(e instanceof PaymentError)) { console.warn(`x402 charge failed: ${e.message}`); return json({ error: "could not check the payment on-chain, retry in a minute" }, 502, 0); }
+            return paymentRequiredResponse(paymentRequired(url.origin + "/v1/ask", await ethUsd(), { payTo, error: e.message, balanceMicro: e.balanceMicro }), CORS);
+          }
+        }
         const idx = await latestIndex(env.DB);
-        if (!idx) return json({ error: "no data yet" }, 503, 0);
+        if (!idx) { if (paid) await refund(env.DB, paid.payer).catch(() => {}); return json({ error: "no data yet" }, 503, 0); }
         const qrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum'").first().catch(() => null);
         const quantum = quantumTable(qrow ? JSON.parse(String(qrow.v)) : null, idx.gpus.find((g) => g.gpu === "H100_SXM") ?? null);
         try {
           const r = await ask(fetchFn, { key: env.DEEPSEEK_API_KEY, model: env.DEEPSEEK_MODEL }, question, idx, quantum);
-          return json({ question, ...r, tier, remainingToday: remaining, model: env.DEEPSEEK_MODEL || DEFAULT_MODEL }, 200, 0);
+          const res = json({ question, ...r, tier, remainingToday: Math.max(0, remaining), model: env.DEEPSEEK_MODEL || DEFAULT_MODEL,
+            ...(paid ? { paid: { priceUsd: usd(PRICE_MICRO), balanceUsd: usd(paid.balanceMicro), payer: paid.payer } } : {}) }, 200, 0);
+          if (paid) res.headers.set("payment-response", paymentResponse(paid.payer, paid.tx, paid.balanceMicro));
+          return res;
         } catch (e) {
+          if (paid) await refund(env.DB, paid.payer).catch(() => {});
           console.warn(`ask failed: ${e.message}`);
           return json({ error: "the language model did not answer, try again in a minute" }, 502, 0);
         }
+      }
+      if (p === "/v1/x402/balance") {
+        const a = String(url.searchParams.get("address") || "").toLowerCase();
+        if (!/^0x[0-9a-f]{40}$/.test(a)) return json({ error: "send ?address=0x..." }, 400, 0);
+        const b = await env.DB.prepare("SELECT usd_micro, spent_micro FROM x402_balance WHERE payer = ?").bind(a).first().catch(() => null);
+        return json({ address: a, balanceUsd: usd(Number(b?.usd_micro ?? 0)), spentUsd: usd(Number(b?.spent_micro ?? 0)), priceUsd: usd(PRICE_MICRO), answersLeft: Math.floor(Number(b?.usd_micro ?? 0) / PRICE_MICRO) }, 200, 0);
       }
       if (p === "/v1/brief") {
         const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'brief'").first().catch(() => null);
