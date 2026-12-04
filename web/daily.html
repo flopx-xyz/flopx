@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600">
+<title>GPU price of the day · FLOPX</title>
+<meta name="description" content="Today's FLOPX GPU card: one GPU up close and the live board, from the open GPU-hour price index.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* A 1600x900 card for X, in the site's light look. ?gpu=H100_SXM picks the GPU; otherwise it rotates daily. */
+:root{--bg:#ededea;--ink:#111;--mu:#6b6b68;--line:rgba(0,0,0,.18)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1600px;height:900px;background:var(--bg);color:var(--ink);overflow:hidden}
+body{font-family:Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.card{position:relative;width:1600px;height:900px;display:grid;grid-template-columns:640px 1fr}
+.waves{position:absolute;inset:0;opacity:.22;pointer-events:none}
+.l{position:relative;padding:64px 0 56px 80px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:14px;font:700 40px "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.01em}
+.eb{margin-top:54px;font:500 17px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--mu)}
+h1{margin-top:18px;font:700 132px/0.9 "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:-.005em}
+.px{margin-top:22px;font:700 104px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.px small{font:500 30px "IBM Plex Mono",ui-monospace,monospace;color:var(--mu);margin-left:8px}
+.facts{margin-top:30px;border-top:1px solid var(--line);display:grid;grid-template-columns:1.5fr 1fr .6fr;column-gap:28px}
+.facts div{padding:16px 0 0;font:500 14px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.16em;color:var(--mu);text-transform:uppercase}
+.facts b{display:block;margin-top:6px;font:700 36px "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:0;color:var(--ink);text-transform:none}
+.foot{margin-top:auto;font:500 16px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.18em;color:var(--mu);text-transform:uppercase}
+.r{position:relative;padding:64px 80px 56px 40px;display:flex;flex-direction:column}
+.rh{display:flex;justify-content:space-between;font:500 15px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.18em;color:var(--mu);text-transform:uppercase;padding-bottom:12px;border-bottom:1px solid var(--ink)}
+table{width:100%;border-collapse:collapse}
+td{padding:11px 0;border-bottom:1px solid var(--line);font:500 25px "Barlow",system-ui,sans-serif;white-space:nowrap}
+td.p{text-align:right;font:500 25px "IBM Plex Mono",ui-monospace,monospace;width:150px}
+td.a{width:250px;padding-left:34px}
+td.n{text-align:right;width:120px;font:400 18px "IBM Plex Mono",ui-monospace,monospace;color:var(--mu)}
+tr.on td{font-weight:700}
+.bar{height:8px;border:1px solid var(--ink);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.notes{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+.notes div{padding:16px 18px 0 0;font:500 13px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.14em;color:var(--mu);text-transform:uppercase}
+.notes b{display:block;margin-top:6px;font:600 26px "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:0;color:var(--ink);text-transform:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <svg class="waves" id="waves" width="1600" height="900"></svg>
+  <div class="l">
+    <div class="brand"><svg width="44" height="44" viewBox="0 0 40 40"><rect width="40" height="40" fill="#000"/><rect x="9.5" y="9.5" width="21" height="21" rx="2.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M13.5 15.5h13M13.5 20h9.5M13.5 24.5h6" stroke="#fff" stroke-width="2"/></svg>FLOPX</div>
+    <div class="eb" id="eb">GPU price of the day</div>
+    <h1 id="name">…</h1>
+    <div class="px" id="px">…</div>
+    <div class="facts">
+      <div>Range<b id="rng">…</b></div>
+      <div>Rentable now<b id="av">…</b></div>
+      <div>Sources<b id="src">…</b></div>
+    </div>
+    <div class="foot">flopx.xyz · open GPU-hour index</div>
+  </div>
+  <div class="r">
+    <div class="rh"><span>Live index · $ per GPU-hour</span><span>Rentable / listed</span></div>
+    <table><tbody id="board"></tbody></table>
+    <div class="notes">
+      <div>Cheapest per GB<b id="n1">…</b></div>
+      <div>Scarcest<b id="n2">…</b></div>
+      <div>Most supply<b id="n3">…</b></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const $ = (id) => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const ROTATE = ["H100_SXM", "B200", "H200", "RTX4090", "A100_SXM", "RTX5090", "B300", "L40S", "RTX_PRO_6000"];
+  const SHOW = ["B300", "B200", "H200", "H100_SXM", "A100_SXM", "L40S", "RTX_PRO_6000", "RTX5090", "RTX4090", "RTX3090"];
+  const usd = (x) => "$" + (x >= 10 ? x.toFixed(2) : x >= 1 ? x.toFixed(2) : x.toFixed(3));
+  const day = Math.floor(Date.now() / 86_400_000);
+
+  // fine line field, like the site hero
+  let w = "";
+  for (let i = 0; i < 34; i++) {
+    const k = i / 34, amp = 900 * (0.08 + 0.18 * Math.sin(k * Math.PI)), ph = k * 6;
+    let d = "";
+    for (let x = 0; x <= 1600; x += 16) { const y = 560 + Math.sin(x * 0.004 + ph) * amp * Math.sin(x * 0.0013 + k * 2); d += (x ? "L" : "M") + x + " " + y.toFixed(1); }
+    w += `<path d="${d}" fill="none" stroke="#111" stroke-opacity="${(0.05 + 0.2 * Math.sin(k * Math.PI) ** 2).toFixed(3)}"/>`;
+  }
+  $("waves").innerHTML = w;
+
+  fetch(BASE + "/v1/index").then((r) => r.json()).then((idx) => {
+    const gpus = idx.gpus.filter((g) => g.index > 0);
+    const by = Object.fromEntries(gpus.map((g) => [g.gpu, g]));
+    const pick = by[q.get("gpu")] || by[ROTATE[day % ROTATE.length]] || by.H100_SXM || gpus[0];
+    const date = new Date(idx.updatedAt);
+    $("eb").textContent = "GPU price of the day · " + date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+    $("name").textContent = pick.label;
+    $("px").innerHTML = usd(pick.index) + "<small>/ GPU-hour</small>";
+    $("rng").textContent = usd(pick.min) + " – " + usd(pick.max);
+    $("av").textContent = pick.available != null ? `${pick.available} of ${pick.offers}` : "n/a";
+    $("src").textContent = pick.providers;
+    $("board").innerHTML = SHOW.filter((id) => by[id]).sort((a, b) => by[b].index - by[a].index).map((id) => {
+      const g = by[id], share = g.offers ? (g.available ?? 0) / g.offers : 0;
+      return `<tr class="${g === pick ? "on" : ""}"><td>${g.label}</td><td class="p">${usd(g.index)}</td>
+        <td class="a"><div class="bar"><i style="width:${(share * 100).toFixed(1)}%"></i></div></td><td class="n">${g.available ?? "–"}/${g.offers}</td></tr>`;
+    }).join("");
+    const perGb = gpus.filter((g) => g.vram >= 24).map((g) => [g, g.index / g.vram]).sort((a, b) => a[1] - b[1])[0];
+    $("n1").textContent = `${perGb[0].label} · $${perGb[1].toFixed(4)}`;
+    const big = gpus.filter((g) => g.offers >= 10 && g.available != null);
+    const scarce = big.map((g) => [g, g.available / g.offers]).sort((a, b) => a[1] - b[1])[0];
+    $("n2").textContent = scarce ? `${scarce[0].label} · ${Math.round(scarce[1] * 100)}% free` : "n/a";
+    const most = big.sort((a, b) => b.available - a.available)[0];
+    $("n3").textContent = most ? `${most.label} · ${most.available} free` : "n/a";
+    window.FLOPX_DAILY = { date: idx.updatedAt, pick, board: SHOW.filter((id) => by[id]).map((id) => by[id]), perGb: [perGb[0].label, perGb[1]], scarce: scarce && [scarce[0].label, scarce[1]], most: most && [most.label, most.available] };
+    document.fonts.ready.then(() => { document.body.dataset.ready = "1"; });
+  });
+})();
+</script>
+</body>
+</html>
