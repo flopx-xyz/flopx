@@ -2,6 +2,7 @@
 import { collect } from "./collect.js";
 import { GPUS, GPU_BY_ID, HEADLINE } from "./gpus.js";
 import { METHOD_VERSION, SMOOTH_MS, smooth } from "./indexer.js";
+import { createAlert, listAlerts, deleteAlert, checkAlerts, AlertError, ALERT_LIMITS } from "./alerts.js";
 import { XFLOP, tokenStats } from "./token.js";
 import { syncSwaps, swapCandles } from "./swaps.js";
 import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
@@ -20,7 +21,7 @@ const DAY = 86_400_000;
 const RANGES = { "24h": [DAY, 0], "7d": [7 * DAY, 3_600_000], "30d": [30 * DAY, 4 * 3_600_000], "90d": [90 * DAY, 12 * 3_600_000] };
 const RETENTION = 400 * DAY;
 
-const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "x-api-key, authorization, content-type, payment-signature, x-payment", "access-control-expose-headers": "payment-required, payment-response" };
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, DELETE, OPTIONS", "access-control-allow-headers": "x-api-key, authorization, content-type, payment-signature, x-payment", "access-control-expose-headers": "payment-required, payment-response" };
 
 /** @param {unknown} body @param {number} [status] @param {number} [maxAge] */
 function json(body, status = 200, maxAge = 30) {
@@ -178,7 +179,8 @@ export async function handle(request, env, fetchFn = fetch) {
         const r = await verifyAndIssue(env.DB, fetchFn, body.message, body.signature);
         return r.status === 200 ? json({ key: r.key, account: r.account }, 200, 0) : json({ error: r.error }, r.status, 0);
       }
-      if (request.method !== "GET" && !(p === "/v1/ask" && request.method === "POST")) return json({ error: "method not allowed" }, 405);
+      const alertsPath = p === "/v1/alerts" || p.startsWith("/v1/alerts/");
+      if (request.method !== "GET" && !(p === "/v1/ask" && request.method === "POST") && !(alertsPath && ["POST", "DELETE"].includes(request.method))) return json({ error: "method not allowed" }, 405);
 
       // Access tiers and rate limits.
       const key = keyFrom(request, url);
@@ -202,6 +204,17 @@ export async function handle(request, env, fetchFn = fetch) {
         }
       }
       if (p === "/health") return json({ ok: true }, 200, 0);
+      if (alertsPath) {
+        if (!acc) return json({ error: "price alerts need an API key in the x-api-key header: https://flopx.xyz/account" }, 401, 0);
+        const id = p.slice("/v1/alerts/".length);
+        if (p === "/v1/alerts" && request.method === "GET") return json({ alerts: await listAlerts(env.DB, acc.address), limit: ALERT_LIMITS[acc.tier] ?? ALERT_LIMITS.free }, 200, 0);
+        if (p === "/v1/alerts" && request.method === "POST") {
+          try { return json(await createAlert(env.DB, acc, await request.json().catch(() => ({}))), 201, 0); }
+          catch (e) { if (e instanceof AlertError) return json({ error: e.message }, 400, 0); throw e; }
+        }
+        if (id && request.method === "DELETE") return (await deleteAlert(env.DB, acc.address, id)) ? json({ deleted: id }, 200, 0) : json({ error: "no such alert" }, 404, 0);
+        return json({ error: "use GET or POST /v1/alerts, DELETE /v1/alerts/{id}" }, 405, 0);
+      }
       if (p === "/v1/ask") {
         const enabled = !!env.DEEPSEEK_API_KEY;
         if (request.method === "GET") return json({ enabled, model: env.DEEPSEEK_MODEL || DEFAULT_MODEL, limitsPerDay: ASK_LIMITS, usage: "POST {\"question\": \"...\"}",
@@ -346,6 +359,10 @@ export default {
         const idx = await latestIndex(env.DB);
         if (!idx) return;
         const run = { at: Date.parse(idx.updatedAt), rows: idx.gpus };
+        // Price alerts: same trigger, so the collector keeps its subrequests.
+        ctx.waitUntil(checkAlerts(env.DB, fetch, idx)
+          .then((r) => { if (r.sent || r.failed) console.log(`alerts sent ${r.sent}, failed ${r.failed}`); })
+          .catch((e) => console.warn(`alerts check failed: ${e.message}`)));
         // On-chain oracle (no-op until ORACLE_ADDRESS and ORACLE_KEY are set).
         let st;
         try { const tx = await pushOracle(env, run); st = { at: Date.now(), ok: true, tx }; if (tx) console.log(`oracle push ${tx}`); }

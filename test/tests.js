@@ -17,6 +17,7 @@ import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, HOLDER_
 import { privateKeyToAccount } from "viem/accounts";
 import { parseBraket, quantumTable, AWS_DEVICES } from "../src/quantum.js";
 import { ask, buildContext, takeQuota, cleanQuestion, DEEPSEEK_URL } from "../src/ask.js";
+import { checkWebhook, sign, holds, createAlert, checkAlerts, AlertError, MAX_FAILS } from "../src/alerts.js";
 import { paymentRequired, parsePayment, charge, paymentMessage, PaymentError, USDG, PAY_TO } from "../src/x402.js";
 import vastFx from "./fixtures/vast.js";
 import runpodFx from "./fixtures/runpod.js";
@@ -38,6 +39,14 @@ function stubDb({ first = null, all = [] } = {}) {
     prepare() { calls.stmts++; return stmt; },
     async batch(s) { calls.batch = s.length; return []; },
   };
+}
+
+/** D1 stub for alerts: returns rows for SELECT, records bound UPDATE/INSERT statements. */
+function alertsDb(rows = [], count = 0) {
+  const log = [];
+  const mk = (sql) => { const st = { sql, args: [], bind(...a) { st.args = a; return st; },
+    first: async () => ({ n: count }), all: async () => ({ results: rows }), run: async () => { log.push(st); return { meta: { changes: 1 } }; } }; return st; };
+  return { log, prepare: mk, async batch(sts) { log.push(...sts); return []; } };
 }
 
 export const tests = [
@@ -579,5 +588,74 @@ tests.push(
     const body = await r.json(), hdr = JSON.parse(atob(r.headers.get("payment-required")));
     eq([body.x402Version, body.accepts[0].asset.toLowerCase(), hdr.accepts[0].amount], [2, USDG, "20000"]);
     ok(/daily free limit/.test(body.error) && r.headers.get("access-control-expose-headers").includes("payment-required"), "message and CORS");
+  }],
+);
+
+tests.push(
+  ["alerts accept only public https webhooks", () => {
+    eq(checkWebhook("https://hooks.example.com/x?y=1"), "https://hooks.example.com/x?y=1");
+    for (const bad of ["http://example.com/x", "https://localhost/x", "https://127.0.0.1/x", "https://[::1]/x", "https://printer.local/x",
+      "https://a:b@example.com/", "https://example.com:8443/", "https://intranet/x", "not a url"]) {
+      let threw = false; try { checkWebhook(bad); } catch (e) { threw = e instanceof AlertError; }
+      ok(threw, "should refuse " + bad);
+    }
+  }],
+
+  ["alerts sign the body with HMAC-SHA256", async () => {
+    // RFC 4231 test case 2
+    eq(await sign("Jefe", "what do ya want for nothing?"), "sha256=5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843");
+  }],
+
+  ["createAlert validates and respects the tier limit", async () => {
+    const acc = { address: "0xabc", tier: "free" };
+    const a = await createAlert(alertsDb(), acc, { gpu: "h100_sxm", below: 2.5, webhook: "https://hooks.example.com/f" }, 1000);
+    eq([a.gpu, a.below, a.armed, a.active], ["H100_SXM", 2.5, true, true]);
+    ok(/^al_[0-9a-f]{16}$/.test(a.id) && /^whsec_[0-9a-f]{48}$/.test(a.secret), "id and secret");
+    const bad = async (body, db = alertsDb()) => { try { await createAlert(db, acc, body); return false; } catch (e) { return e instanceof AlertError; } };
+    ok(await bad({ gpu: "NOPE", below: 1, webhook: "https://a.example.com" }), "unknown gpu");
+    ok(await bad({ gpu: "H200", below: 1, above: 2, webhook: "https://a.example.com" }), "both below and above");
+    ok(await bad({ gpu: "H200", webhook: "https://a.example.com" }), "no price");
+    ok(await bad({ gpu: "H200", below: -1, webhook: "https://a.example.com" }), "negative price");
+    ok(await bad({ gpu: "H200", below: 1, webhook: "https://a.example.com" }, alertsDb([], 5)), "free tier limit 5");
+  }],
+
+  ["checkAlerts fires once on crossing, re-arms when the condition clears", async () => {
+    const idx = { updatedAt: "2026-12-04T13:00:00.000Z", method: 2, gpus: [{ gpu: "H100_SXM", label: "H100 SXM", index: 2.4, min: 2, max: 3, providers: 3, available: 9 }] };
+    const base = { owner: "0xabc", gpu: "H100_SXM", url: "https://hooks.example.com/f", secret: "s", active: 1, fires: 0, fails: 0 };
+    const rows = [
+      { ...base, id: "al_due", op: "below", price: 2.5, armed: 1 },   // true and armed: fires
+      { ...base, id: "al_done", op: "below", price: 2.5, armed: 0 },  // true but already fired: quiet
+      { ...base, id: "al_clear", op: "above", price: 3, armed: 0 },   // false and disarmed: re-arm
+      { ...base, id: "al_other", gpu: "B300", op: "below", price: 1, armed: 1 }, // GPU not in index: skipped
+    ];
+    const calls = [];
+    const fetchFn = async (url, init) => { calls.push({ url, init }); return new Response(null, { status: 204 }); };
+    const db = alertsDb(rows);
+    const r = await checkAlerts(db, fetchFn, idx, 5000);
+    eq(r, { sent: 1, failed: 0, rearmed: 1 });
+    eq(calls.length, 1);
+    const body = JSON.parse(calls[0].init.body);
+    eq([body.alert, body.gpu, body.index, body.condition], ["al_due", "H100_SXM", 2.4, { below: 2.5 }]);
+    eq(calls[0].init.headers["x-flopx-signature"], await sign("s", calls[0].init.body));
+    eq(db.log.map((st) => st.args.at(-1)), ["al_clear", "al_due"]);
+    ok(db.log[1].sql.includes("armed = 0"), "fired alert is disarmed");
+    eq(holds({ op: "above", price: 3 }, 3), true);
+  }],
+
+  ["checkAlerts keeps a failed alert armed and counts the failure", async () => {
+    const idx = { updatedAt: "x", method: 2, gpus: [{ gpu: "H200", label: "H200", index: 5, min: 4, max: 6, providers: 2, available: 1 }] };
+    const db = alertsDb([{ id: "al_f", owner: "0x", gpu: "H200", op: "above", price: 4, url: "https://h.example.com", secret: "s", armed: 1, active: 1, fires: 0, fails: 0 }]);
+    const r = await checkAlerts(db, async () => { throw new Error("down"); }, idx);
+    eq(r, { sent: 0, failed: 1, rearmed: 0 });
+    ok(db.log[0].sql.includes("fails = fails + 1") && !db.log[0].sql.includes("armed = 0"), "stays armed");
+    eq(db.log[0].args, [0, MAX_FAILS, "al_f"]);
+  }],
+
+  ["API alerts need a key", async () => {
+    const env = { DB: stubDb() };
+    eq((await handle(new Request("https://x.test/v1/alerts"), env)).status, 401);
+    eq((await handle(new Request("https://x.test/v1/alerts", { method: "POST", body: "{}" }), env)).status, 401);
+    eq((await handle(new Request("https://x.test/v1/alerts/al_1", { method: "DELETE" }), env)).status, 401);
+    eq((await handle(new Request("https://x.test/v1/index", { method: "DELETE" }), env)).status, 405);
   }],
 );

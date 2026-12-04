@@ -658,6 +658,211 @@
           }
         }
       }
+    },
+    "/v1/alerts": {
+      "get": {
+        "summary": "List your price alerts",
+        "operationId": "listAlerts",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": true,
+            "description": "FLOPX API key from https://flopx.xyz/account",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alerts of the key's wallet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alerts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Alert"
+                      }
+                    },
+                    "limit": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing or unknown",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a price alert (webhook)",
+        "operationId": "createAlert",
+        "description": "FLOPX POSTs the webhook once each time the GPU index crosses the price, checked after every collection run (about every 5 minutes). Body: type \"flopx.price_alert\", alert, gpu, label, condition, index, min, max, providers, available, updatedAt, method, page. Header X-FLOPX-Signature: \"sha256=\" + hex HMAC-SHA256 of the raw body keyed with the alert's secret. 5 alerts per wallet, 50 for holders. After 20 failed deliveries in a row the alert is switched off.",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": true,
+            "description": "FLOPX API key from https://flopx.xyz/account",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "gpu",
+                  "webhook"
+                ],
+                "description": "Exactly one of below or above.",
+                "properties": {
+                  "gpu": {
+                    "$ref": "#/components/schemas/GpuId"
+                  },
+                  "below": {
+                    "type": "number",
+                    "description": "USD per GPU-hour"
+                  },
+                  "above": {
+                    "type": "number",
+                    "description": "USD per GPU-hour"
+                  },
+                  "webhook": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Public https URL, default port, no credentials"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created. The secret is shown only here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Alert"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "secret": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid alert or limit reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing or unknown",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/alerts/{id}": {
+      "delete": {
+        "summary": "Delete a price alert",
+        "operationId": "deleteAlert",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": true,
+            "description": "FLOPX API key from https://flopx.xyz/account",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing or unknown",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such alert for this wallet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -943,6 +1148,54 @@
           },
           "howToPay": {
             "type": "string"
+          }
+        }
+      },
+      "Alert": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "gpu": {
+            "type": "string"
+          },
+          "below": {
+            "type": "number"
+          },
+          "above": {
+            "type": "number"
+          },
+          "webhook": {
+            "type": "string"
+          },
+          "armed": {
+            "type": "boolean",
+            "description": "true: fires the next time the condition becomes true"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "false after 20 failed deliveries in a row"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastFired": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "fires": {
+            "type": "integer"
+          },
+          "lastStatus": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         }
       }

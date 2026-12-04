@@ -22,6 +22,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.14.0</span><span class="date">2026-12-04</span></div>
+    <ul>
+      <li>Price alerts: <code class="acc">POST /v1/alerts</code> with an API key and FLOPX calls your webhook when a GPU's index goes below or above a price. One call per crossing, signed with HMAC-SHA256 (<code class="acc">X-FLOPX-Signature</code>). 5 alerts per wallet, 50 for holders. <a class="acc" href="docs.html#alerts">Docs</a>.</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.13.0</span><span class="date">2026-12-04</span></div>
     <ul>
       <li>Index method v2. A provider's price is now the median of its run medians over the last hour, and a provider missing from one run keeps its last hour of prices. Why: with two or three sources, a few listings appearing and disappearing every five minutes moved the index by 10 to 40% between runs (H200 swung between $4.84 and $6.49 on 4 December, A100 SXM between $1.49 and $2.37) without any real change in the market. On 4 December data this cuts moves over 10% between runs from 9 to 2 on H200 and from 11 to 1 on A100 SXM. The index now lags the market by about half an hour. History before this point was computed with v1 and is not rewritten.</li>

@@ -32,7 +32,8 @@
       lead: "From a number to something that tells you when to act.",
       items: [
         ["building", "Daily index post", "Daily card and text from live data; auto-posting to X and Telegram next"],
-        ["next", "Price & availability alerts", "Webhook and Telegram: \"H100 under $2\", \"B200 free capacity back\""],
+        ["done", "Price alerts", "Webhook when a GPU crosses a price: \"H100 under $2.50\", signed with HMAC", "docs.html#alerts"],
+        ["next", "Availability alerts & Telegram", "\"B200 free capacity back\", and alerts in a Telegram chat"],
         ["next", "More providers", "New sources added through data partnerships, with permission"],
         ["next", "Sub-indices", "Per region and per provider views of every GPU"],
       ] },

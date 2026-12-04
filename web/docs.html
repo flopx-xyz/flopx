@@ -26,7 +26,7 @@
   <aside class="toc">
     <b>On this page</b>
     <a href="#quick">Quick start</a><a href="#api">API reference</a><a href="#objects">Objects</a><a href="#gpus">GPU ids</a>
-    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#x402">Pay per answer (x402)</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
+    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#alerts">Price alerts</a><a href="#x402">Pay per answer (x402)</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
   </aside>
   <div>
     <h2 id="quick">Quick start</h2>
@@ -134,6 +134,23 @@ require(block.timestamp - t &lt; 2 hours, "stale");   // p = 2_560000 means $2.5
 <pre class="code">curl -H "x-api-key: fx_..." https://flopx.xyz/v1/index
 curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limit</pre>
     <p>Over the limit the API answers <code>429</code> with <code>retry-after: 60</code>. Programmatic sign-in: <code>GET /v1/auth/nonce?address=0x…</code> returns a message; sign it (EIP-191 <code>personal_sign</code>) and <code>POST /v1/auth/verify</code> with <code>{"message", "signature"}</code>. Signing in again replaces the old key.</p>
+
+    <h2 id="alerts">Price alerts</h2>
+    <p>Get a webhook when a GPU's index crosses a price. Needs an API key (free, see above): 5 alerts per wallet, 50 for holders. Alerts are checked after every collection run, about every 5 minutes. An alert fires once when its condition becomes true and fires again only after the condition has been false in between, so you get one call per crossing, not one every five minutes.</p>
+<pre class="code"># create: exactly one of "below" or "above", USD per GPU-hour; webhook must be public https
+curl -X POST https://flopx.xyz/v1/alerts -H "x-api-key: fx_..." -H "content-type: application/json"   -d '{"gpu": "H100_SXM", "below": 2.5, "webhook": "https://example.com/flopx"}'
+# -> 201 {"id": "al_…", "secret": "whsec_…", "gpu": "H100_SXM", "below": 2.5, "armed": true, …}
+
+curl -H "x-api-key: fx_..." https://flopx.xyz/v1/alerts              # list
+curl -X DELETE -H "x-api-key: fx_..." https://flopx.xyz/v1/alerts/al_…  # delete</pre>
+    <p>The webhook gets a <code>POST</code> with this JSON body:</p>
+<pre class="code">{ "type": "flopx.price_alert", "alert": "al_…", "gpu": "H100_SXM", "label": "H100 SXM",
+  "condition": { "below": 2.5 }, "index": 2.41, "min": 2.1, "max": 4.3, "providers": 3, "available": 12,
+  "updatedAt": "2026-12-05T09:00:12.000Z", "method": 2, "page": "https://flopx.xyz/gpu?id=H100_SXM" }</pre>
+    <p>Check that it came from FLOPX: <code>X-FLOPX-Signature</code> is <code>sha256=</code> plus the hex HMAC-SHA256 of the raw body, keyed with the alert's <code>secret</code> (shown once, at creation). Answer with any 2xx within 5 seconds. A failed delivery is retried on the next run; after 20 failures in a row the alert is switched off (<code>active: false</code>). Redirects are not followed.</p>
+<pre class="code">// Node: verify a delivery
+const sig = "sha256=" + crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
+const ok = crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(req.headers["x-flopx-signature"]));</pre>
 
     <h2 id="x402">Pay per answer (x402)</h2>
     <p>FLOPX AI (<code>POST /v1/ask</code>) is free up to the daily limit. Past it, an agent can pay <b>$0.02 per answer</b> in USDG or ETH on Robinhood Chain (chain id 4663) instead of waiting for tomorrow. Payments go straight to the FLOPX wallet <code>0x363f561a75cde69e15306792c217a9c443c1cafe</code>; the API holds no key to it.</p>
