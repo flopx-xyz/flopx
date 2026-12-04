@@ -3,7 +3,7 @@
   "info": {
     "title": "FLOPX GPU spot index API",
     "version": "1.0.0",
-    "description": "Read-only API for the FLOPX GPU-hour price index. No authentication. CORS open. Data updates every 5 minutes."
+    "description": "API for the FLOPX GPU-hour price index. The index endpoints are read-only with no authentication. CORS open. Data updates every 5 minutes. POST /v1/ask answers plain-language GPU questions: a few free a day, then $0.02 per answer paid with x402 (HTTP 402) on Robinhood Chain. See https://flopx.xyz/docs#x402."
   },
   "servers": [
     {
@@ -369,6 +369,295 @@
           }
         }
       }
+    },
+    "/v1/ask": {
+      "get": {
+        "summary": "FLOPX AI status, free daily limits and x402 price",
+        "operationId": "getAskInfo",
+        "responses": {
+          "200": {
+            "description": "Status and payment terms",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "limitsPerDay": {
+                      "type": "object",
+                      "description": "Free questions per UTC day by tier",
+                      "properties": {
+                        "anon": {
+                          "type": "integer"
+                        },
+                        "free": {
+                          "type": "integer"
+                        },
+                        "holder": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "x402": {
+                      "type": "object",
+                      "properties": {
+                        "priceUsd": {
+                          "type": "number"
+                        },
+                        "network": {
+                          "type": "string",
+                          "example": "eip155:4663"
+                        },
+                        "payTo": {
+                          "type": "string"
+                        },
+                        "assets": {
+                          "type": "object"
+                        },
+                        "docs": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Ask a GPU question in plain language (x402 after the free daily limit)",
+        "description": "Answers only from FLOPX data (live index, model-fit setups, quantum list prices). Free per UTC day: 5 without a key, 20 with an API key, 100 for XFLOP holders. Past the limit the server answers HTTP 402 with a PAYMENT-REQUIRED header (base64 of the same JSON body). To pay: send at least the price in USDG or ETH on Robinhood Chain (chain id 4663) to payTo, then retry with a PAYMENT-SIGNATURE header. Any amount above the price stays as credit for later answers from the same wallet. Note: the scheme is \"flopx-transfer\" (on-chain transfer plus a signed tx hash), not the standard x402 \"exact\" scheme, so a generic x402 client needs this extra step.",
+        "operationId": "ask",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "description": "Optional FLOPX API key for a higher free limit",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "PAYMENT-SIGNATURE",
+            "in": "header",
+            "required": false,
+            "description": "Only past the free limit. Base64 of JSON {\"txHash\":\"0x...\",\"signature\":\"0x...\"} where signature is EIP-191 personal_sign of the text \"FLOPX payment <txHash in lowercase>\" by the wallet that sent the transfer. X-PAYMENT is accepted as an alias.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "question"
+                ],
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500,
+                    "example": "Cheapest GPU setup for a 70B model?"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "headers": {
+              "PAYMENT-RESPONSE": {
+                "description": "Only on paid answers. Base64 of JSON {success, payer, transaction, network, balanceUsd}.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string"
+                    },
+                    "answer": {
+                      "type": "string"
+                    },
+                    "tier": {
+                      "type": "string"
+                    },
+                    "remainingToday": {
+                      "type": "integer",
+                      "description": "Free questions left today"
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "paid": {
+                      "type": "object",
+                      "description": "Only on paid answers",
+                      "properties": {
+                        "priceUsd": {
+                          "type": "number"
+                        },
+                        "balanceUsd": {
+                          "type": "number"
+                        },
+                        "payer": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "pricesAt": {
+                      "type": "string",
+                      "description": "Time of the index the answer used"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Question missing or too short",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unknown API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Free daily limit reached, or the payment could not be used (the error field says why). Pay and retry with PAYMENT-SIGNATURE.",
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "description": "Base64 of the JSON body",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Payment could not be checked on-chain, or the language model did not answer. A paid answer that fails is refunded to the balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "FLOPX AI is off or no data yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/x402/balance": {
+      "get": {
+        "summary": "Prepaid x402 credit of a wallet",
+        "operationId": "getX402Balance",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{40}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Balance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "balanceUsd": {
+                      "type": "number"
+                    },
+                    "spentUsd": {
+                      "type": "number"
+                    },
+                    "priceUsd": {
+                      "type": "number"
+                    },
+                    "answersLeft": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -559,6 +848,92 @@
         "type": "object",
         "properties": {
           "error": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymentRequired": {
+        "type": "object",
+        "description": "x402 v2 body shape. amount is in base units of the asset (USDG has 6 decimals, ETH 18).",
+        "properties": {
+          "x402Version": {
+            "type": "integer",
+            "example": 2
+          },
+          "error": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "mimeType": {
+                "type": "string"
+              }
+            }
+          },
+          "accepts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "scheme": {
+                  "type": "string",
+                  "example": "flopx-transfer"
+                },
+                "network": {
+                  "type": "string",
+                  "example": "eip155:4663"
+                },
+                "amount": {
+                  "type": "string",
+                  "example": "20000"
+                },
+                "asset": {
+                  "type": "string",
+                  "description": "USDG token address, or the zero address for ETH",
+                  "example": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"
+                },
+                "payTo": {
+                  "type": "string"
+                },
+                "maxTimeoutSeconds": {
+                  "type": "integer"
+                },
+                "extra": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "USDG",
+                        "ETH"
+                      ]
+                    },
+                    "decimals": {
+                      "type": "integer"
+                    },
+                    "priceUsd": {
+                      "type": "number"
+                    },
+                    "ethUsd": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "balanceUsd": {
+            "type": "number",
+            "description": "Present when the payer's credit is too low"
+          },
+          "howToPay": {
             "type": "string"
           }
         }
