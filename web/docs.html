@@ -26,7 +26,7 @@
   <aside class="toc">
     <b>On this page</b>
     <a href="#quick">Quick start</a><a href="#api">API reference</a><a href="#objects">Objects</a><a href="#gpus">GPU ids</a>
-    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#verify">Verify the index</a><a href="#tokens">Price of 1M tokens</a><a href="#quality">Data quality</a><a href="#alerts">Price alerts</a><a href="#x402">Pay per answer (x402)</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
+    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#verify">Verify the index</a><a href="#tokens">Price of 1M tokens</a><a href="#quality">Data quality</a><a href="#alerts">Alerts</a><a href="#x402">Pay per answer (x402)</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
   </aside>
   <div>
     <h2 id="quick">Quick start</h2>
@@ -146,15 +146,17 @@ curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limi
     <h2 id="quality">Data quality</h2>
     <p><code>GET /v1/quality</code> reports how far each GPU price can be trusted: sources now, the range of kept offers (max/min), offers dropped as outliers in the latest run with sample prices, the share of runs with a single source and the number of index moves over 10% in the last 24 hours, plus each source's uptime. Flags: <code>single source</code>, <code>jumpy</code>, <code>wide range</code>, <code>none rentable</code>. Page: <a class="acc" href="quality.html">flopx.xyz/quality</a>.</p>
 
-    <h2 id="alerts">Price alerts</h2>
-    <p>Get a webhook when a GPU's index crosses a price. Needs an API key (free, see above): 5 alerts per wallet, 50 for holders. Alerts are checked after every collection run, about every 5 minutes. An alert fires once when its condition becomes true and fires again only after the condition has been false in between, so you get one call per crossing, not one every five minutes.</p>
-<pre class="code"># create: exactly one of "below" or "above", USD per GPU-hour; webhook must be public https
+    <h2 id="alerts">Price and availability alerts</h2>
+    <p>Get a message when a GPU's index crosses a price, or when the number of GPUs rentable right now crosses a count ("tell me when 8 B200 are free"). Set them up without code on <a class="acc" href="account.html#alerts">your account page</a>: paste a Telegram bot link, a Discord webhook or a Slack incoming webhook and alerts arrive as chat messages. Needs an API key (free, see above): 5 alerts per wallet; 15, 50 and 200 for 100k, 1M and 5M XFLOP. Alerts are checked after every collection run, about every 5 minutes. An alert fires once when its condition becomes true and fires again only after the condition has been false in between, so you get one call per crossing, not one every five minutes.</p>
+<pre class="code"># create: exactly one of "below" / "above" (USD per GPU-hour) or "availableAbove" / "availableBelow" (GPUs rentable now)
 curl -X POST https://flopx.xyz/v1/alerts -H "x-api-key: fx_..." -H "content-type: application/json"   -d '{"gpu": "H100_SXM", "below": 2.5, "webhook": "https://example.com/flopx"}'
 # -> 201 {"id": "al_…", "secret": "whsec_…", "gpu": "H100_SXM", "below": 2.5, "armed": true, …}
 
+curl -X POST https://flopx.xyz/v1/alerts -H "x-api-key: fx_..." -H "content-type: application/json"   -d '{"gpu": "B200", "availableAbove": 8, "webhook": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>"}'
 curl -H "x-api-key: fx_..." https://flopx.xyz/v1/alerts              # list
 curl -X DELETE -H "x-api-key: fx_..." https://flopx.xyz/v1/alerts/al_…  # delete</pre>
-    <p>The webhook gets a <code>POST</code> with this JSON body:</p>
+    <p><b>Chat targets.</b> <code>https://api.telegram.org/bot&lt;token&gt;/sendMessage?chat_id=&lt;id&gt;</code> (make a bot with @BotFather and add it to the chat), <code>https://discord.com/api/webhooks/…</code> and <code>https://hooks.slack.com/…</code> get one line of text in that service's own format, for example <code>FLOPX alert · H100 SXM: $2.41/GPU-hour, 12 rentable now (below $2.50). https://flopx.xyz/gpu?id=H100_SXM</code>. FLOPX stores the URL to deliver alerts, so use a bot made only for this.</p>
+    <p>Any other webhook gets a <code>POST</code> with this JSON body (availability alerts have <code>"type": "flopx.availability_alert"</code> and a condition like <code>{"availableAbove": 8}</code>; <code>text</code> is the one-line message):</p>
 <pre class="code">{ "type": "flopx.price_alert", "alert": "al_…", "gpu": "H100_SXM", "label": "H100 SXM",
   "condition": { "below": 2.5 }, "index": 2.41, "min": 2.1, "max": 4.3, "providers": 3, "available": 12,
   "updatedAt": "2026-12-05T09:00:12.000Z", "method": 2, "page": "https://flopx.xyz/gpu?id=H100_SXM" }</pre>

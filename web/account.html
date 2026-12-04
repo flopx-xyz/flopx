@@ -29,6 +29,18 @@
 .acc-st b{color:var(--text);font-weight:600}
 .acc-warn{margin-top:10px;font-size:13px;color:var(--muted)}
 @media (max-width:900px){.tiers{grid-template-columns:1fr}}
+.al-form{display:grid;grid-template-columns:1.1fr 1.2fr .7fr 2.4fr auto;gap:10px;align-items:end}
+.al-form label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.al-form select,.al-form input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:14px var(--mono)}
+.al-form select:focus,.al-form input:focus{outline:none;border-color:var(--text)}
+.al-help{margin-top:12px;font-size:13px;line-height:1.6;color:var(--muted)}
+.al-help b{color:var(--text);font-weight:600}
+.al-list{margin-top:18px;width:100%;border-collapse:collapse;font:13px var(--mono)}
+.al-list td,.al-list th{padding:10px 8px;border-top:1px solid var(--border);text-align:left;vertical-align:top}
+.al-list th{font-weight:500;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.al-list button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+.al-msg{margin-top:12px;font:13px var(--mono);color:var(--text);word-break:break-all}
+@media (max-width:980px){.al-form{grid-template-columns:1fr 1fr}.al-form .wide{grid-column:1/-1}}
 </style>
 </head>
 <body data-page="Account">
@@ -44,10 +56,10 @@
     <div class="num-eb">01 / Tiers</div>
     <div class="tiers">
       <div id="t-anon"><h3>No key</h3><b>60</b><p>requests/min per IP. Every endpoint, no sign-up.</p><ul><li>5 AI questions a day</li><li>no alerts</li></ul></div>
-      <div id="t-free"><h3>Key</h3><b>120</b><p>requests/min. Any wallet that signs in.</p><ul><li>20 AI questions a day</li><li>5 price alerts</li></ul></div>
-      <div id="t-supporter"><h3>Supporter · 100k</h3><b>300</b><p>requests/min. 100,000+ $XFLOP.</p><ul><li>50 AI questions a day</li><li>15 price alerts</li></ul></div>
-      <div id="t-holder"><h3>Holder · 1M</h3><b>600</b><p>requests/min. 1,000,000+ $XFLOP.</p><ul><li>100 AI questions a day</li><li>50 price alerts</li></ul></div>
-      <div id="t-pro"><h3>Pro · 5M</h3><b>1,200</b><p>requests/min. 5,000,000+ $XFLOP.</p><ul><li>300 AI questions a day</li><li>200 price alerts</li></ul></div>
+      <div id="t-free"><h3>Key</h3><b>120</b><p>requests/min. Any wallet that signs in.</p><ul><li>20 AI questions a day</li><li>5 alerts</li></ul></div>
+      <div id="t-supporter"><h3>Supporter · 100k</h3><b>300</b><p>requests/min. 100,000+ $XFLOP.</p><ul><li>50 AI questions a day</li><li>15 alerts</li></ul></div>
+      <div id="t-holder"><h3>Holder · 1M</h3><b>600</b><p>requests/min. 1,000,000+ $XFLOP.</p><ul><li>100 AI questions a day</li><li>50 alerts</li></ul></div>
+      <div id="t-pro"><h3>Pro · 5M</h3><b>1,200</b><p>requests/min. 5,000,000+ $XFLOP.</p><ul><li>300 AI questions a day</li><li>200 alerts</li></ul></div>
     </div>
   </section>
 
@@ -62,6 +74,31 @@
       <div id="a-out"></div>
     </div>
     <p class="mu small" style="margin-top:16px">Send the key in the <code>x-api-key</code> header (or <code>Authorization: Bearer</code>). The balance is read from the $XFLOP contract when you sign in and again every 6 hours, so the tier follows what the wallet holds. Your page requests on flopx.xyz are never limited. Details: <a class="acc" href="docs.html#access">docs</a>.</p>
+  </section>
+
+  <section class="sec" id="alerts">
+    <div class="num-eb">03 / Alerts</div>
+    <div class="panel acc-box">
+      <p class="mu" id="al-need" style="margin:0">Sign in above to set alerts. A key is free for any wallet.</p>
+      <div id="al-box" hidden>
+        <div class="al-form">
+          <div><label for="al-gpu">GPU</label><select id="al-gpu"></select></div>
+          <div><label for="al-op">When</label><select id="al-op">
+            <option value="below">price falls to</option><option value="above">price rises to</option>
+            <option value="availableAbove">rentable now, at least</option><option value="availableBelow">rentable now, fewer than</option></select></div>
+          <div><label for="al-v" id="al-vl">USD / hour</label><input id="al-v" inputmode="decimal" placeholder="2.50"></div>
+          <div class="wide"><label for="al-url">Send to</label><input id="al-url" placeholder="Telegram, Discord or Slack link, or your https webhook"></div>
+          <div><button class="btn solid" id="al-add">Add alert</button></div>
+        </div>
+        <div class="al-msg" id="al-msg"></div>
+        <div class="al-help">
+          <b>Telegram:</b> make a bot with @BotFather, add it to your chat or channel, then paste <code>https://api.telegram.org/bot&lt;token&gt;/sendMessage?chat_id=&lt;chat id&gt;</code>. Use a bot made only for this: FLOPX stores the link to deliver alerts.<br>
+          <b>Discord:</b> channel settings → Integrations → Webhooks → copy the URL. <b>Slack:</b> an incoming webhook URL.<br>
+          Anything else gets signed JSON (<a class="acc" href="docs.html#alerts">format</a>). Checked every 5 minutes; one message per crossing, not one every run.
+        </div>
+        <table class="al-list" id="al-list"></table>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -119,6 +156,48 @@
   };
   $("a-check").onclick = check;
   check();
+
+  // Alerts: create, list, delete with the key kept in this browser.
+  const LBL = { below: "price ≤ $", above: "price ≥ $", availableAbove: "rentable ≥ ", availableBelow: "rentable < " };
+  const api = (p, init = {}) => fetch(BASE + p, { ...init, headers: { "x-api-key": localStorage.getItem(KEY) || "", "content-type": "application/json", ...(init.headers || {}) } });
+  const msg = (t) => { $("al-msg").textContent = t; };
+  $("al-op").onchange = () => { const n = $("al-op").value.startsWith("available"); $("al-vl").textContent = n ? "GPUs" : "USD / hour"; $("al-v").placeholder = n ? "8" : "2.50"; };
+  fetch(BASE + "/v1/gpus").then((r) => r.json()).then((d) => {
+    $("al-gpu").innerHTML = d.gpus.map((g) => `<option value="${esc(g.id)}"${g.id === "H100_SXM" ? " selected" : ""}>${esc(g.label)}</option>`).join("");
+  }).catch(() => {});
+  async function loadAlerts() {
+    if (!localStorage.getItem(KEY)) return;
+    $("al-need").hidden = true; $("al-box").hidden = false;
+    const r = await api("/v1/alerts");
+    if (!r.ok) return;
+    const j = await r.json();
+    const host = (u) => { try { return new URL(u).hostname; } catch { return u; } };
+    $("al-list").innerHTML = j.alerts.length ? `<tr><th>GPU</th><th>When</th><th>To</th><th>Fired</th><th></th></tr>` + j.alerts.map((a) => {
+      const k = Object.keys(LBL).find((x) => a[x] != null);
+      return `<tr><td>${esc(a.gpu)}</td><td>${LBL[k]}${esc(k.startsWith("available") ? a[k] : Number(a[k]).toFixed(2))}</td><td>${esc(a.target === "json" ? host(a.webhook) : a.target)}${a.active ? "" : " · off"}</td><td>${a.fires}${a.lastFired ? " · " + esc(a.lastFired.slice(0, 16).replace("T", " ")) : ""}</td><td><button data-id="${esc(a.id)}">delete</button></td></tr>`;
+    }).join("") + `<tr><td colspan="5" class="mu">${j.alerts.length} of ${j.limit} alerts used</td></tr>` : `<tr><td class="mu">No alerts yet. ${j.limit} available on your tier.</td></tr>`;
+  }
+  $("al-list").onclick = async (e) => {
+    const id = e.target.dataset && e.target.dataset.id;
+    if (!id) return;
+    await api("/v1/alerts/" + encodeURIComponent(id), { method: "DELETE" });
+    loadAlerts();
+  };
+  $("al-add").onclick = async () => {
+    const op = $("al-op").value, v = Number(String($("al-v").value).replace(",", "."));
+    if (!(v > 0)) return msg("Enter a number.");
+    $("al-add").disabled = true;
+    try {
+      const r = await api("/v1/alerts", { method: "POST", body: JSON.stringify({ gpu: $("al-gpu").value, [op]: v, webhook: $("al-url").value.trim() }) });
+      const j = await r.json();
+      if (!r.ok) return msg(j.error || "Could not add the alert.");
+      msg(j.target === "json" ? `Added. Signing secret (shown once, keep it): ${j.secret}` : `Added. You will get a ${j.target} message when it crosses.`);
+      $("al-v").value = "";
+      loadAlerts();
+    } finally { $("al-add").disabled = false; }
+  };
+  const _show = show;
+  show = (acc, key) => { _show(acc, key); loadAlerts(); };
 })();
 </script>
 </body>

@@ -711,7 +711,7 @@
       "post": {
         "summary": "Create a price alert (webhook)",
         "operationId": "createAlert",
-        "description": "FLOPX POSTs the webhook once each time the GPU index crosses the price, checked after every collection run (about every 5 minutes). Body: type \"flopx.price_alert\", alert, gpu, label, condition, index, min, max, providers, available, updatedAt, method, page. Header X-FLOPX-Signature: \"sha256=\" + hex HMAC-SHA256 of the raw body keyed with the alert's secret. 5 alerts per wallet, 50 for holders. After 20 failed deliveries in a row the alert is switched off.",
+        "description": "FLOPX POSTs the webhook once each time the condition becomes true (index crosses the price, or GPUs rentable now cross the count), checked after every collection run (about every 5 minutes). Body: type \"flopx.price_alert\", alert, gpu, label, condition, index, min, max, providers, available, updatedAt, method, page. Header X-FLOPX-Signature: \"sha256=\" + hex HMAC-SHA256 of the raw body keyed with the alert's secret. 5 alerts per wallet, 50 for holders. After 20 failed deliveries in a row the alert is switched off. Telegram bot sendMessage URLs (with ?chat_id=), Discord webhooks and Slack incoming webhooks get a plain text message in that service's format instead.",
         "parameters": [
           {
             "name": "x-api-key",
@@ -733,7 +733,7 @@
                   "gpu",
                   "webhook"
                 ],
-                "description": "Exactly one of below or above.",
+                "description": "Exactly one of below, above, availableAbove or availableBelow.",
                 "properties": {
                   "gpu": {
                     "$ref": "#/components/schemas/GpuId"
@@ -749,7 +749,17 @@
                   "webhook": {
                     "type": "string",
                     "format": "uri",
-                    "description": "Public https URL, default port, no credentials"
+                    "description": "Public https URL, default port, no credentials. Telegram (https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>), Discord and Slack webhooks get text messages."
+                  },
+                  "availableAbove": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Fires when at least this many GPUs are rentable now"
+                  },
+                  "availableBelow": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Fires when fewer than this many GPUs are rentable now"
                   }
                 }
               }

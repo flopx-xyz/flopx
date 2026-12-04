@@ -18,7 +18,7 @@ import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTie
 import { privateKeyToAccount } from "viem/accounts";
 import { parseBraket, quantumTable, AWS_DEVICES } from "../src/quantum.js";
 import { ask, examples, EXAMPLES, buildContext, takeQuota, cleanQuestion, DEEPSEEK_URL } from "../src/ask.js";
-import { checkWebhook, sign, holds, createAlert, checkAlerts, AlertError, MAX_FAILS } from "../src/alerts.js";
+import { checkWebhook, sign, holds, createAlert, checkAlerts, AlertError, MAX_FAILS, targetOf, payload, alertText } from "../src/alerts.js";
 import { paymentRequired, parsePayment, charge, paymentMessage, PaymentError, USDG, PAY_TO, XFLOP_TOKEN, DEAD, BURN_SINCE } from "../src/x402.js";
 import { burnPriceEth } from "../src/swaps.js";
 import vastFx from "./fixtures/vast.js";
@@ -642,7 +642,43 @@ tests.push(
     eq(calls[0].init.headers["x-flopx-signature"], await sign("s", calls[0].init.body));
     eq(db.log.map((st) => st.args.at(-1)), ["al_clear", "al_due"]);
     ok(db.log[1].sql.includes("armed = 0"), "fired alert is disarmed");
-    eq(holds({ op: "above", price: 3 }, 3), true);
+    eq(holds({ op: "above", price: 3 }, { index: 3 }), true);
+  }],
+
+  ["availability alerts: count conditions, unknown availability is skipped", async () => {
+    const g = { gpu: "B200", label: "B200", index: 9.5, available: 8 };
+    eq([holds({ op: "available_above", price: 8 }, g), holds({ op: "available_above", price: 9 }, g), holds({ op: "available_below", price: 8 }, g), holds({ op: "available_below", price: 9 }, g)], [true, false, false, true]);
+    eq(holds({ op: "available_above", price: 1 }, { ...g, available: null }), null);
+    eq(holds({ op: "below", price: 1 }, { ...g, index: 0 }), null);
+    const acc = { address: "0xabc", tier: "free" };
+    const a = await createAlert(alertsDb(), acc, { gpu: "B200", availableAbove: 8, webhook: "https://hooks.example.com/f" }, 1000);
+    eq([a.availableAbove, a.target], [8, "json"]);
+    const bad = async (body) => { try { await createAlert(alertsDb(), acc, body); return false; } catch (e) { return e instanceof AlertError; } };
+    ok(await bad({ gpu: "B200", availableAbove: 2.5, webhook: "https://a.example.com" }), "whole GPUs only");
+    ok(await bad({ gpu: "B200", availableAbove: 0, webhook: "https://a.example.com" }), "at least 1");
+    ok(await bad({ gpu: "B200", availableAbove: 2, below: 3, webhook: "https://a.example.com" }), "one condition");
+    const idx = { updatedAt: "t", method: 2, gpus: [g, { gpu: "H200", label: "H200", index: 5, available: null }] };
+    const base = { owner: "0x", url: "https://hooks.example.com/f", secret: "s", active: 1, fires: 0, fails: 0, armed: 1 };
+    const calls = [];
+    const r = await checkAlerts(alertsDb([{ ...base, id: "al_b", gpu: "B200", op: "available_above", price: 4 }, { ...base, id: "al_h", gpu: "H200", op: "available_above", price: 1 }]),
+      async (url, init) => { calls.push(JSON.parse(init.body)); return new Response(null, { status: 200 }); }, idx);
+    eq(r.sent, 1);
+    eq([calls[0].type, calls[0].condition, calls[0].available], ["flopx.availability_alert", { availableAbove: 4 }, 8]);
+  }],
+
+  ["alerts go to Telegram, Discord and Slack in their own format", async () => {
+    const tg = "https://api.telegram.org/bot123:ABC/sendMessage?chat_id=-100200";
+    eq([targetOf(tg), targetOf("https://discord.com/api/webhooks/1/x"), targetOf("https://hooks.slack.com/services/T/B/x"), targetOf("https://example.com/x")], ["telegram", "discord", "slack", "json"]);
+    const g = { gpu: "H100_SXM", label: "H100 SXM", index: 2.41, available: 12 };
+    const a = { id: "al_1", op: "below", price: 2.5 };
+    eq(alertText(a, g), "FLOPX alert · H100 SXM: $2.41/GPU-hour, 12 rentable now (below $2.50). https://flopx.xyz/gpu?id=H100_SXM");
+    eq(payload({ ...a, url: tg }, g, {}), { chat_id: "-100200", text: alertText(a, g), disable_web_page_preview: true });
+    eq(payload({ ...a, url: "https://discord.com/api/webhooks/1/x" }, g, {}).content, alertText(a, g));
+    eq(payload({ ...a, url: "https://hooks.slack.com/services/T/B/x" }, g, {}), { text: alertText(a, g) });
+    const acc = { address: "0xabc", tier: "free" };
+    let threw = false; try { await createAlert(alertsDb(), acc, { gpu: "H100_SXM", below: 2, webhook: "https://api.telegram.org/bot1:A/sendMessage" }); } catch (e) { threw = e instanceof AlertError; }
+    ok(threw, "telegram needs chat_id");
+    eq((await createAlert(alertsDb(), acc, { gpu: "H100_SXM", below: 2, webhook: tg })).target, "telegram");
   }],
 
   ["checkAlerts keeps a failed alert armed and counts the failure", async () => {

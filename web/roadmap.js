@@ -37,7 +37,7 @@
         ["done", "Data quality page", "Sources, dropped outliers, range and jumps per GPU, in public", "quality.html"],
         ["done", "Pay in $XFLOP, it burns", "AI answers paid by sending XFLOP to 0x…dEaD: usage burns supply, FLOPX never holds it", "docs.html#burn"],
         ["done", "Price alerts", "Webhook when a GPU crosses a price: \"H100 under $2.50\", signed with HMAC", "docs.html#alerts"],
-        ["next", "Availability alerts & Telegram", "\"B200 free capacity back\", and alerts in a Telegram chat"],
+        ["done", "Availability alerts & Telegram", "\"8 B200 free again\": alerts in Telegram, Discord or Slack, set up without code", "account.html#alerts"],
         ["next", "More providers", "New sources added through data partnerships, with permission"],
         ["next", "Sub-indices", "Per region and per provider views of every GPU"],
       ] },

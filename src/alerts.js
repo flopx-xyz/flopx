@@ -1,9 +1,12 @@
-// Price alerts: "POST my webhook when the H100 SXM index goes below $2.50".
+// Price and availability alerts: "POST my webhook when the H100 SXM index goes below $2.50",
+// "tell me when 8 or more B200 are rentable".
 //
 // An alert belongs to an API key's wallet. After each collection run the oracle trigger reads the latest
 // index and checks every alert. An alert fires once when its condition becomes true, then waits until the
 // condition is false again before it can fire again (no repeat every five minutes).
 // Each webhook body is signed: X-FLOPX-Signature: sha256=<hex HMAC-SHA256 of the raw body with the alert's secret>.
+// Chat targets need no code: a Telegram bot sendMessage URL (with ?chat_id=), a Discord webhook or a Slack incoming
+// webhook gets a one-line text message in that service's own format instead of the JSON body.
 import { GPU_BY_ID } from "./gpus.js";
 
 /** Alerts per wallet by tier. */
@@ -33,6 +36,28 @@ export function checkWebhook(u) {
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const randomHex = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
 
+/** Alert conditions: API field -> stored op. Price ops compare the index (USD per GPU-hour), the others GPUs rentable now. */
+export const CONDITIONS = { below: "below", above: "above", availableAbove: "available_above", availableBelow: "available_below" };
+const FIELD = Object.fromEntries(Object.entries(CONDITIONS).map(([k, v]) => [v, k]));
+const isAvail = (op) => op.startsWith("available_");
+
+/** Where a webhook goes: "telegram" | "discord" | "slack" | "json". @param {string} url */
+export function targetOf(url) {
+  const u = new URL(url), h = u.hostname.toLowerCase();
+  if (h === "api.telegram.org" && /^\/bot[^/]+\/sendMessage$/.test(u.pathname)) return "telegram";
+  if (/(^|\.)discord(app)?\.com$/.test(h) && u.pathname.startsWith("/api/webhooks/")) return "discord";
+  if (h === "hooks.slack.com") return "slack";
+  return "json";
+}
+
+/** One-line human message for chat targets. */
+export function alertText(a, g) {
+  const usd = (x) => "$" + (x >= 1 ? Number(x).toFixed(2) : Number(x).toFixed(3));
+  const cond = { below: `below ${usd(a.price)}`, above: `above ${usd(a.price)}`, available_above: `${a.price}+ rentable`, available_below: `under ${a.price} rentable` }[a.op];
+  const free = g.available != null ? `${g.available} rentable now` : "availability unknown";
+  return `FLOPX alert · ${g.label}: ${usd(g.index)}/GPU-hour, ${free} (${cond}). https://flopx.xyz/gpu?id=${g.gpu}`;
+}
+
 /** HMAC-SHA256 of body with secret, as "sha256=<hex>". @param {string} secret @param {string} body */
 export async function sign(secret, body) {
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -40,23 +65,26 @@ export async function sign(secret, body) {
 }
 
 const pub = (r) => ({
-  id: r.id, gpu: r.gpu, [r.op]: r.price, webhook: r.url, armed: !!r.armed, active: !!r.active,
+  id: r.id, gpu: r.gpu, [FIELD[r.op] ?? r.op]: r.price, webhook: r.url, target: targetOf(r.url), armed: !!r.armed, active: !!r.active,
   created: new Date(r.created).toISOString(), lastFired: r.last_fired ? new Date(r.last_fired).toISOString() : null,
   fires: r.fires, lastStatus: r.last_status ?? null,
 });
 
 /**
  * @param {D1Database} db @param {{address:string, tier:string}} acc
- * @param {{gpu?:string, below?:number, above?:number, webhook?:string}} body
+ * @param {{gpu?:string, below?:number, above?:number, availableAbove?:number, availableBelow?:number, webhook?:string}} body
  */
 export async function createAlert(db, acc, body, now = Date.now()) {
   const gpu = String(body?.gpu ?? "").toUpperCase();
   if (!GPU_BY_ID[gpu]) throw new AlertError("unknown gpu, see /v1/gpus");
-  const hasB = body.below != null, hasA = body.above != null;
-  if (hasB === hasA) throw new AlertError("send exactly one of below or above (USD per GPU-hour)");
-  const op = hasB ? "below" : "above", price = Number(hasB ? body.below : body.above);
-  if (!(price > 0 && price < 1000)) throw new AlertError("price must be between 0 and 1000 USD per GPU-hour");
+  const given = Object.keys(CONDITIONS).filter((k) => body?.[k] != null);
+  if (given.length !== 1) throw new AlertError("send exactly one of below, above (USD per GPU-hour), availableAbove or availableBelow (GPUs rentable now)");
+  const op = CONDITIONS[given[0]], price = Number(body[given[0]]);
+  if (isAvail(op)) { if (!(Number.isInteger(price) && price >= 1 && price <= 100000)) throw new AlertError("GPU count must be a whole number from 1 to 100000"); }
+  else if (!(price > 0 && price < 1000)) throw new AlertError("price must be between 0 and 1000 USD per GPU-hour");
   const url = checkWebhook(body.webhook);
+  if (targetOf(url) === "telegram" && !/^-?\d+$|^@\w{4,}$/.test(new URL(url).searchParams.get("chat_id") ?? ""))
+    throw new AlertError("Telegram URL needs ?chat_id= (a numeric chat id or @channel)");
   const limit = ALERT_LIMITS[acc.tier] ?? ALERT_LIMITS.free;
   const n = await db.prepare("SELECT COUNT(*) AS n FROM alerts WHERE owner = ?").bind(acc.address).first();
   if (Number(n?.n ?? 0) >= limit) throw new AlertError(`alert limit reached: ${limit} for tier ${acc.tier}`);
@@ -78,8 +106,25 @@ export async function deleteAlert(db, owner, id) {
   return Number(r?.meta?.changes ?? 0) > 0;
 }
 
-/** True when the alert's condition holds for this price. */
-export const holds = (a, price) => (a.op === "below" ? price <= a.price : price >= a.price);
+/** True when the alert's condition holds for this GPU row; null when it cannot be judged (no price, or availability unknown). */
+export function holds(a, g) {
+  const v = isAvail(a.op) ? g.available : g.index;
+  if (v == null || (!isAvail(a.op) && !(v > 0))) return null;
+  return a.op === "below" || a.op === "available_below" ? (a.op === "below" ? v <= a.price : v < a.price) : v >= a.price;
+}
+
+/** Request body for a delivery: the JSON event, or the chat service's own message format. */
+export function payload(a, g, idx) {
+  const t = targetOf(a.url), text = alertText(a, g);
+  if (t === "telegram") return { chat_id: new URL(a.url).searchParams.get("chat_id"), text, disable_web_page_preview: true };
+  if (t === "discord") return { content: text, allowed_mentions: { parse: [] } };
+  if (t === "slack") return { text };
+  return {
+    type: isAvail(a.op) ? "flopx.availability_alert" : "flopx.price_alert", alert: a.id, gpu: g.gpu, label: g.label, condition: { [FIELD[a.op] ?? a.op]: a.price },
+    index: g.index, min: g.min, max: g.max, providers: g.providers, available: g.available ?? null,
+    updatedAt: idx.updatedAt, method: idx.method, page: `https://flopx.xyz/gpu?id=${g.gpu}`, text,
+  };
+}
 
 /**
  * Check every active alert against the latest index and POST the ones that just became true.
@@ -93,18 +138,16 @@ export async function checkAlerts(db, fetchFn, idx, now = Date.now()) {
   const due = [], rearm = [];
   for (const a of results ?? []) {
     const g = byGpu[a.gpu];
-    if (!g || !(g.index > 0)) continue;
-    if (holds(a, g.index)) { if (a.armed) due.push([a, g]); }
+    if (!g) continue;
+    const h = holds(a, g);
+    if (h === null) continue;
+    if (h) { if (a.armed) due.push([a, g]); }
     else if (!a.armed) rearm.push(a.id);
   }
   const stmts = rearm.map((id) => db.prepare("UPDATE alerts SET armed = 1 WHERE id = ?").bind(id));
   let sent = 0, failed = 0;
   const outcomes = await Promise.all(due.slice(0, MAX_SENDS).map(async ([a, g]) => {
-    const body = JSON.stringify({
-      type: "flopx.price_alert", alert: a.id, gpu: g.gpu, label: g.label, condition: { [a.op]: a.price },
-      index: g.index, min: g.min, max: g.max, providers: g.providers, available: g.available ?? null,
-      updatedAt: idx.updatedAt, method: idx.method, page: `https://flopx.xyz/gpu?id=${g.gpu}`,
-    });
+    const body = JSON.stringify(payload(a, g, idx));
     let status = 0;
     try {
       const r = await fetchFn(a.url, {
