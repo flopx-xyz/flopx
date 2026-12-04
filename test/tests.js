@@ -4,6 +4,7 @@ import { median, quantile } from "../src/stats.js";
 import { computeIndex, smooth, SMOOTH_MS } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
+import * as verda from "../src/adapters/pending/verda.js";
 import * as akash from "../src/adapters/akash.js";
 import * as lium from "../src/adapters/lium.js";
 import * as nosana from "../src/adapters/nosana.js";
@@ -871,5 +872,17 @@ tests.push(
     const r = await handle(new Request("https://flopx.xyz/v1/tiers"), { DB: x402Db() }, fetch);
     const j = await r.json();
     eq(j.tiers.map((t) => [t.tier, t.minXflop, t.requestsPerMinute]), [["anon", null, 60], ["free", 0, 120], ["supporter", 100_000, 300], ["holder", 1_000_000, 600], ["pro", 5_000_000, 1200]]);
+  }],
+);
+
+tests.push(
+  ["verda adapter (pending): cheapest location, per GPU, CC skipped", () => {
+    const fx = [
+      { gpu: { description: "8x H100 SXM5 80GB", number_of_gpus: 8 }, gpu_memory: { size_in_gigabytes: 640 }, price_per_hour: "44.5", location_prices: [{ price_per_hour: "44.5" }, { price_per_hour: "40" }] },
+      { gpu: { description: "1x B200 CC SXM6 180GB", number_of_gpus: 1 }, gpu_memory: { size_in_gigabytes: 180 }, price_per_hour: "11", location_prices: [] },
+      { gpu: { description: "", number_of_gpus: 0 }, price_per_hour: "1" },
+    ];
+    eq(verda.parse(fx), [{ provider: "verda", gpu: "H100_SXM", price: 5, count: 8 }]);
+    eq(verda.parse(null), []);
   }],
 );
