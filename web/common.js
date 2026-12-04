@@ -7,7 +7,7 @@
       const l = document.createElement("link"); l.rel = rel; l.href = href; l.dataset.fonts = "1"; if (extra) l.crossOrigin = extra; document.head.appendChild(l);
     }
   }
-  const PROVIDER_NAMES = { akash: "Akash", lium: "Lium", nosana: "Nosana" };
+  const PROVIDER_NAMES = { akash: "Akash", lium: "Lium", nosana: "Nosana", spheron: "Spheron" };
   const X_URL = "https://x.com/flopx_xyz";
   const GH_URL = "https://github.com/flopx-xyz/flopx";
   const NAV = [

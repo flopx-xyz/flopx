@@ -7,7 +7,7 @@
     { n: "01", name: "Index", when: "Shipped · Dec 2026", status: "done",
       lead: "A live, open price for every GPU-hour.",
       items: [
-        ["done", "Open-market collectors", "Akash, Lium and Nosana, every 5 minutes, only sources whose terms allow it"],
+        ["done", "Open-market collectors", "Akash, Lium, Nosana and Spheron, every 5 minutes, only sources whose terms allow it"],
         ["done", "Index method v1", "Median of provider medians, outliers, spot and MIG out", "docs.html#method"],
         ["done", "19-GPU catalog", "RTX 3090 to B300, one id per chip across providers"],
         ["done", "Public API", "Index, history and OHLC candles. No key, CORS open", "docs.html#api"],
@@ -84,7 +84,7 @@
   const daysLive = Math.max(1, Math.ceil((Date.now() - Date.UTC(2026, 11, 1)) / 86400000));
   FX.load().then(({ data: D }) => {
     const gpus = D ? D.gpus.length : "—", offers = D ? D.gpus.reduce((a, g) => a + g.offers, 0) : "—";
-    const stats = [["Items shipped", `${doneN} / ${all.length}`], ["GPUs indexed", gpus], ["GPUs tracked", offers.toLocaleString ? offers.toLocaleString("en-US") : offers], ["Releases", "9"], ["Days live", daysLive]];
+    const stats = [["Items shipped", `${doneN} / ${all.length}`], ["GPUs indexed", gpus], ["GPUs tracked", offers.toLocaleString ? offers.toLocaleString("en-US") : offers], ["Releases", "10"], ["Days live", daysLive]];
     $("rm-stats").innerHTML = stats.map(([k, v]) => `<div><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join("");
     document.querySelectorAll("#rm-stats .v").forEach((el) => FXA.countUp(el));
   });

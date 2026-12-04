@@ -2,11 +2,12 @@
 import * as akash from "./adapters/akash.js";
 import * as lium from "./adapters/lium.js";
 import * as nosana from "./adapters/nosana.js";
+import * as spheron from "./adapters/spheron.js";
 import { computeIndex } from "./indexer.js";
 
 // Only sources whose terms allow use in an index. Vast.ai and RunPod live in
 // adapters/pending/ until they grant written permission (see its README).
-export const ADAPTERS = [akash, lium, nosana];
+export const ADAPTERS = [akash, lium, nosana, spheron];
 
 /**
  * @param {typeof fetch} fetchFn

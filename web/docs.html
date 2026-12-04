@@ -80,13 +80,14 @@ const h100 = gpus.find((g) => g.gpu === "H100_SXM").index; // USD per GPU-hour</
     </ul>
 
     <h2 id="sources">Data sources</h2>
-    <p>Only feeds whose terms allow use in an index. Currently: <span data-fx="providers">Akash Network, Lium, Nosana</span>. Collected every 5 minutes.</p>
+    <p>Only public feeds whose terms do not forbid use in an index. Currently: <span data-fx="providers">Akash Network, Lium, Nosana, Spheron</span>. Collected every 5 minutes.</p>
     <table><thead><tr><th>Source</th><th>Feed</th><th>Notes</th></tr></thead><tbody>
       <tr><td>Akash Network</td><td>Console API, GPU prices from on-chain provider bids</td><td>median per model, weighted by GPU count</td></tr>
       <tr><td>Lium</td><td>Public nodes feed, built for aggregators and agents</td><td>secure tier only, spot skipped</td></tr>
       <tr><td>Nosana</td><td>Public market list (open explorer data; prices are on-chain parameters on Solana)</td><td>host reward + network fee; TEE/confidential and reserved markets skipped; bare "H100" / "A100 80GB" skipped (form factor not stated); no availability</td></tr>
+      <tr><td>Spheron</td><td>Public GPU offers endpoint (listed as unauthenticated in Spheron's OpenAPI spec)</td><td>dedicated (on-demand) offers only, spot skipped; bundle price divided by GPU count; availability per offer</td></tr>
     </tbody></table>
-    <p>More providers are added only with their permission.</p>
+    <p>A provider is added only when its terms allow it or it gives written permission.</p>
 
     <h2 id="agents">For AI agents</h2>
     <p>Point your agent at <a class="acc" href="llms.txt">/llms.txt</a>: a plain-text description of the API made for LLMs.</p>

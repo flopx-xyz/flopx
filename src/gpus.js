@@ -59,8 +59,8 @@ export function normalizeGpu(raw, vramGb) {
   if (has(/\bmi300x\b/)) return "MI300X";
   if (has(/\bl40s\b/)) return "L40S";
   if (has(/\bl40\b/)) return "L40";
-  if (has(/(^|\s)a40$/)) return "A40";
-  if (has(/\bpro ?6000/)) return "RTX_PRO_6000";
+  if (has(/(^|\s)a40(\s|$)/)) return "A40";
+  if (has(/\b(rtx ?)?pro ?6000/)) return "RTX_PRO_6000";
   if (has(/\b6000 ?ada\b/) || has(/\brtx6000ada\b/)) return "RTX6000_ADA";
   if (has(/\b5090\b/)) return "RTX5090"; // "5090d" (China variant) does not match \b5090\b
   if (has(/\b4090\b/)) return "RTX4090";

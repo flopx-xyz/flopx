@@ -29,7 +29,7 @@ USD per single GPU per hour, on-demand only (spot and MIG slices excluded). Per 
 
 ## Sources
 
-Akash Network (console API, on-chain provider bids), Lium (public nodes feed) and Nosana (public market list, on-chain prices on Solana). Only sources whose terms allow index use.
+Akash Network (console API, on-chain provider bids), Lium (public nodes feed), Nosana (public market list, on-chain prices on Solana) and Spheron (public GPU offers endpoint, dedicated offers only). Only sources whose terms allow index use.
 
 ## Official accounts
 

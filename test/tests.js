@@ -7,6 +7,7 @@ import * as runpod from "../src/adapters/pending/runpod.js";
 import * as akash from "../src/adapters/akash.js";
 import * as lium from "../src/adapters/lium.js";
 import * as nosana from "../src/adapters/nosana.js";
+import * as spheron from "../src/adapters/spheron.js";
 import { collect, ADAPTERS } from "../src/collect.js";
 import { handle, store, toCandles, sourceKey } from "../src/worker.js";
 import { decodeSwap, parseGtTrades, GT_LOG_BASE, fetchSwaps } from "../src/swaps.js";
@@ -52,6 +53,7 @@ export const tests = [
       ["B200", 180, "B200"], ["B300 PC", 288, "B300"], ["gtx1050", 2, null], ["", 0, null],
       ["H100 80GB HBM3", 80, "H100_SXM"], ["RTX 6000 Ada Generation", 48, "RTX6000_ADA"], ["B300 SXM6 AC", 288, "B300"],
       ["RTX PRO 6000 Blackwell Server Edition", 96, "RTX_PRO_6000"], ["GB300", 288, null], ["RTX A6000", 48, null],
+      ["RTXPRO6000 PCIe", 96, "RTX_PRO_6000"], ["A40 PCIe", 48, "A40"], ["A4000 PCIe", 16, null], ["GH200 PCIe", 96, null], ["A100 80G PCIe", 80, "A100_PCIE"], ["A100 40G SXM4", 40, "A100_40G"],
     ];
     for (const [raw, vram, want] of cases) eq(normalizeGpu(raw, vram), want, `normalizeGpu(${raw})`);
   }],
@@ -136,7 +138,7 @@ export const tests = [
   }],
 
   ["only permitted providers are enabled", () => {
-    eq(ADAPTERS.map((a) => a.id).sort(), ["akash", "lium", "nosana"]);
+    eq(ADAPTERS.map((a) => a.id).sort(), ["akash", "lium", "nosana", "spheron"]);
   }],
 
   ["collect isolates a failing provider", async () => {
@@ -273,6 +275,19 @@ export const tests = [
     eq(toPush([{ ...a, price: { ...a.price, updatedAt: 1 } }], on).length, 0, "older than on-chain");
   }],
 
+  ["spheron adapter: per-GPU price, dedicated only, availability", () => {
+    const fx = { data: [
+      { displayName: "H100 SXM5", gpuModel: "H100_SXM5", offers: [
+        { instanceType: "DEDICATED", gpuCount: 8, price: 47.32, available: true, gpu_memory: 80, clusters: ["Finland 3"] },
+        { instanceType: "SPOT", gpuCount: 1, price: 2.79, available: true, gpu_memory: 80 },
+        { instanceType: "DEDICATED", gpuCount: 1, price: 6.7, available: false, gpu_memory: 80 },
+        { instanceType: "DEDICATED", gpuCount: 0, price: 3, available: true }] },
+      { displayName: "GH200 PCIe", gpuModel: "GH200_PCIE", offers: [{ instanceType: "DEDICATED", gpuCount: 1, price: 2.7, available: true, gpu_memory: 96 }] },
+    ] };
+    eq(spheron.parse(fx).map((o) => [o.gpu, o.price, o.count, o.available, o.region ?? null]),
+      [["H100_SXM", 5.915, 8, 8, "Finland 3"], ["H100_SXM", 6.7, 1, 0, null], [null, 2.7, 1, 1, null]]);
+    eq(spheron.parse({}), []);
+  }],
   ["nosana adapter: fee, bundles, skips", () => {
     const o = nosana.parse(nosanaFx);
     ok(o.every((x) => x.provider === "nosana" && x.gpu && x.price > 0), "shape");
