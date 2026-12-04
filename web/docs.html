@@ -174,6 +174,14 @@ const ok = crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(req.headers["x-f
     <h3>Standard scheme: exact</h3>
     <p>When the 402 lists <code>"scheme": "exact"</code> (first in <code>accepts</code>), any standard x402 client can pay without custom code and without gas: it signs an EIP-3009 <code>TransferWithAuthorization</code> of USDG (EIP-712 domain <code>name "Global Dollar"</code>, <code>version "1"</code>, chain id 4663, verifying contract the USDG address) to <code>payTo</code> for at least the amount, and retries with the standard <code>PAYMENT-SIGNATURE</code> header (<code>{"x402Version":2,"accepted":{…},"payload":{"signature","authorization"}}</code>; <code>X-PAYMENT</code> also works). FLOPX submits the transfer from a relayer wallet that pays the gas, waits for it, credits the value once and answers. The USDG goes from your wallet straight to <code>payTo</code>; the relayer only pays gas. A value above $0.02 stays as credit, like the other scheme.</p>
 
+    <h3 id="burn">Pay in $XFLOP: it burns</h3>
+    <p>The 402 also lists XFLOP (<code>0x82B9519671C05e39f12b67197a6A4F14eAD3116D</code>, 18 decimals) with <code>payTo</code> the dead address <code>0x000000000000000000000000000000000000dEaD</code> and <code>"burn": true</code>. Send that XFLOP to the dead address, sign <code>FLOPX payment &lt;txHash&gt;</code> and retry, exactly as above. The tokens are burned the moment the transfer is mined: FLOPX never holds them, and total supply goes down.</p>
+    <ul>
+      <li>The burn is valued in USD at the <b>lower</b> of the last $XFLOP swap price and the median swap price of the past hour (our own log of Uniswap v4 swaps on Robinhood Chain), times the ETH price. A short pump of the pool does not buy more answers.</li>
+      <li>The quote asks for 5% more XFLOP than $0.02 so a small price move still covers one answer; anything above stays as credit.</li>
+      <li>Only burns mined after 4 Dec 2026 17:00 UTC count. Every burn paid this way is public: <a class="acc mono" href="/v1/token/burns">GET /v1/token/burns</a>.</li>
+    </ul>
+
     <h2 id="limits">Limits &amp; caching</h2>
     <p>Responses are edge-cached (see the table above). Data changes every 5 minutes, so polling more often than once a minute gains nothing. Rate limits per tier are listed under <a class="acc" href="#access">API keys</a>.</p>
 

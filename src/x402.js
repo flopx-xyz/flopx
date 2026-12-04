@@ -14,6 +14,11 @@
 // supports EIP-3009 transferWithAuthorization (EIP-712 domain "Global Dollar", version "1"), so an agent signs once,
 // gas-free, and the relayer submits the transfer. The "flopx-transfer" scheme above needs no relayer at all.
 // Money goes straight to payTo either way; the Worker holds no key for it.
+//
+// Pay in $XFLOP, and it burns: the same flopx-transfer scheme accepts XFLOP sent to the dead address 0x…dEaD.
+// The tokens are gone the moment the transfer is mined; FLOPX never holds them. The burn is valued in USD at the
+// lower of the last swap price and the median swap price of the past hour (our own Uniswap v4 swap log), so a
+// short pump of the pool does not buy more answers. Only burns made after BURN_SINCE count.
 import { recoverMessageAddress, getAddress } from "viem";
 import { rpc } from "./swaps.js";
 
@@ -22,6 +27,12 @@ export const NETWORK = "eip155:4663";
 export const USDG = "0x5fc5360d0400a0fd4f2af552add042d716f1d168"; // Global Dollar, 6 decimals
 export const ETH = "0x0000000000000000000000000000000000000000";
 export const PAY_TO = "0x363f561a75cde69e15306792c217a9c443c1cafe";
+export const XFLOP_TOKEN = "0x82b9519671c05e39f12b67197a6a4f14ead3116d"; // 18 decimals
+export const DEAD = "0x000000000000000000000000000000000000dead";
+/** Burns before this time (unix ms) are not payments: the launch burn and anything older than the feature. */
+export const BURN_SINCE = Date.parse("2026-12-04T17:00:00Z");
+/** Extra XFLOP asked in the quote so a small price move still covers one answer. */
+const XFLOP_BUFFER = 1.05;
 export const PRICE_MICRO = 20_000; // $0.02 per answer, in micro-USD
 export const MAX_TX_AGE = 7 * 86_400_000; // transfers older than this are not accepted
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -36,7 +47,7 @@ export const paymentMessage = (txHash) => `FLOPX payment ${String(txHash).toLowe
 
 /**
  * 402 body (x402 v2 shape). ETH is offered only when the ETH price is known.
- * @param {string} resourceUrl @param {number|null} ethUsd @param {{payTo?:string, error?:string, balanceMicro?:number, exact?:boolean}} [o]
+ * @param {string} resourceUrl @param {number|null} ethUsd @param {{payTo?:string, error?:string, balanceMicro?:number, exact?:boolean, xflopUsd?:number|null}} [o]
  */
 export function paymentRequired(resourceUrl, ethUsd, o = {}) {
   const payTo = getAddress(o.payTo || PAY_TO);
@@ -55,6 +66,11 @@ export function paymentRequired(resourceUrl, ethUsd, o = {}) {
     accepts.push({ scheme: SCHEME, network: NETWORK, amount: wei.toString(), asset: ETH, payTo, maxTimeoutSeconds: 600,
       extra: { name: "ETH", decimals: 18, priceUsd: usd(PRICE_MICRO), ethUsd: Math.round(ethUsd * 100) / 100 } });
   }
+  if (o.xflopUsd > 0) {
+    const units = BigInt(Math.ceil((PRICE_MICRO / 1e6 / o.xflopUsd) * XFLOP_BUFFER)) * 10n ** 18n;
+    accepts.push({ scheme: SCHEME, network: NETWORK, amount: units.toString(), asset: getAddress(XFLOP_TOKEN), payTo: getAddress(DEAD), maxTimeoutSeconds: 600,
+      extra: { name: "XFLOP", decimals: 18, burn: true, priceUsd: usd(PRICE_MICRO), xflopUsd: o.xflopUsd } });
+  }
   return {
     x402Version: 2,
     error: o.error || "payment required",
@@ -62,6 +78,7 @@ export function paymentRequired(resourceUrl, ethUsd, o = {}) {
     accepts,
     ...(o.balanceMicro != null ? { balanceUsd: usd(o.balanceMicro) } : {}),
     howToPay: (o.exact ? `Standard x402: scheme "exact" (EIP-3009 transferWithAuthorization of USDG, EIP-712 domain "Global Dollar" version "1", chain ${CHAIN_ID}), no gas for you. Or: ` : "") + `Send USDG or ETH on Robinhood Chain (chain id ${CHAIN_ID}) to ${payTo}. Any amount above the price stays as credit. `
+      + (o.xflopUsd > 0 ? `Or send XFLOP to the dead address ${getAddress(DEAD)}: it burns, and its USD value becomes your credit. ` : "")
       + `Then retry with header PAYMENT-SIGNATURE: base64 of {"txHash":"0x...","signature":"<personal_sign of 'FLOPX payment <txHash>' by the paying wallet>"}. `
       + `Docs: https://flopx.xyz/docs#x402`,
   };
@@ -96,7 +113,8 @@ export function parsePayment(value) {
 
 /**
  * Read a transfer to payTo from the chain.
- * @returns {Promise<{payer:string, asset:"USDG"|"ETH", amount:bigint, block:number, ts:number}>}
+ * USDG or ETH to payTo, or XFLOP to the dead address (a burn).
+ * @returns {Promise<{payer:string, asset:"USDG"|"ETH"|"XFLOP", amount:bigint, block:number, ts:number}>}
  */
 export async function readTransfer(fetchFn, txHash, payTo = PAY_TO) {
   const call = async (method, params) => {
@@ -117,12 +135,22 @@ export async function readTransfer(fetchFn, txHash, payTo = PAY_TO) {
     }
   }
   if (!asset) {
+    const dead = pad(DEAD);
+    for (const l of receipt.logs ?? []) {
+      if (l.address?.toLowerCase() === XFLOP_TOKEN && l.topics?.[0] === TRANSFER && l.topics[2]?.toLowerCase() === dead) {
+        const from = "0x" + l.topics[1].slice(26).toLowerCase();
+        if (payer && payer !== from) continue; // one payer per payment
+        amount += BigInt(l.data); payer = from; asset = "XFLOP";
+      }
+    }
+  }
+  if (!asset) {
     const tx = await call("eth_getTransactionByHash", [txHash]);
     if (tx?.to?.toLowerCase() === payTo.toLowerCase() && BigInt(tx.value ?? "0x0") > 0n) {
       asset = "ETH"; amount = BigInt(tx.value); payer = tx.from.toLowerCase();
     }
   }
-  if (!asset || amount <= 0n) throw new PaymentError(`no USDG or ETH transfer to ${payTo} in this transaction`);
+  if (!asset || amount <= 0n) throw new PaymentError(`no USDG or ETH transfer to ${payTo} and no XFLOP burn to ${DEAD} in this transaction`);
   const block = parseInt(receipt.blockNumber, 16);
   const b = await call("eth_getBlockByNumber", [receipt.blockNumber, false]);
   return { payer, asset, amount, block, ts: parseInt(b.timestamp, 16) * 1000 };
@@ -134,9 +162,10 @@ export class PaymentError extends Error {}
  * Charge one answer. Credits a new transfer once, then takes PRICE_MICRO from the payer's balance.
  * @param {D1Database} db @param {typeof fetch} fetchFn @param {{txHash:string, signature:string}} pay
  * @param {() => Promise<number|null>} ethUsdFn  current ETH price, read only for a new ETH transfer
+ * @param {{now?:number, payTo?:string, xflopUsdFn?:() => Promise<number|null>}} [o]  xflopUsdFn: conservative XFLOP price, read only for a new burn
  * @returns {Promise<{payer:string, balanceMicro:number, credited:number}>}  throws PaymentError (with .balanceMicro) when it cannot charge
  */
-export async function charge(db, fetchFn, pay, ethUsdFn, { now = Date.now(), payTo = PAY_TO } = {}) {
+export async function charge(db, fetchFn, pay, ethUsdFn, { now = Date.now(), payTo = PAY_TO, xflopUsdFn = async () => null } = {}) {
   let signer;
   try { signer = (await recoverMessageAddress({ message: paymentMessage(pay.txHash), signature: pay.signature })).toLowerCase(); }
   catch { throw new PaymentError("bad signature"); }
@@ -150,7 +179,12 @@ export async function charge(db, fetchFn, pay, ethUsdFn, { now = Date.now(), pay
     if (now - t.ts > MAX_TX_AGE) throw new PaymentError("transfer is older than 7 days");
     let micro;
     if (t.asset === "USDG") micro = Number(t.amount); // 6 decimals = micro-USD
-    else {
+    else if (t.asset === "XFLOP") {
+      if (t.ts < BURN_SINCE) throw new PaymentError("this burn was made before XFLOP payments started; burn again");
+      const px = await xflopUsdFn();
+      if (!(px > 0)) throw new PaymentError("XFLOP price unavailable, retry in a minute");
+      micro = Math.floor(Number(t.amount / 10n ** 12n) / 1e6 * px * 1e6);
+    } else {
       const eth = await ethUsdFn();
       if (!(eth > 0)) throw new PaymentError("ETH price unavailable, retry in a minute");
       micro = Math.floor((Number(t.amount) / 1e18) * eth * 1e6);

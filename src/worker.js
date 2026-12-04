@@ -7,7 +7,7 @@ import { tokenPrices } from "./tokens.js";
 import { rawRecord, sha256, anchorRoot, encodeAnchor, RAW_RETENTION } from "./proof.js";
 import { createAlert, listAlerts, deleteAlert, checkAlerts, AlertError, ALERT_LIMITS } from "./alerts.js";
 import { XFLOP, tokenStats } from "./token.js";
-import { syncSwaps, swapCandles } from "./swaps.js";
+import { syncSwaps, swapCandles, burnPriceEth } from "./swaps.js";
 import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
@@ -15,7 +15,7 @@ import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN } 
 import { fetchBraket, quantumTable, REFRESH_MS } from "./quantum.js";
 import { ask, brief, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
-import { paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, usd } from "./x402.js";
+import { paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, usd } from "./x402.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
 const CHAIN_CRON = "4-59/5 * * * *"; // $XFLOP swaps + supply, own invocation (subrequest limit)
@@ -222,7 +222,7 @@ export async function handle(request, env, fetchFn = fetch) {
       if (p === "/v1/ask") {
         const enabled = !!env.DEEPSEEK_API_KEY;
         if (request.method === "GET") return json({ enabled, model: env.DEEPSEEK_MODEL || DEFAULT_MODEL, limitsPerDay: ASK_LIMITS, usage: "POST {\"question\": \"...\"}",
-          x402: { priceUsd: usd(PRICE_MICRO), network: NETWORK, payTo: env.X402_PAY_TO || PAY_TO, assets: { USDG, ETH: "native" }, schemes: env.X402_RELAYER_KEY ? ["exact", "flopx-transfer"] : ["flopx-transfer"], docs: "https://flopx.xyz/docs#x402" } }, 200, 60);
+          x402: { priceUsd: usd(PRICE_MICRO), network: NETWORK, payTo: env.X402_PAY_TO || PAY_TO, assets: { USDG, ETH: "native", XFLOP: XFLOP_TOKEN }, burnTo: DEAD, schemes: env.X402_RELAYER_KEY ? ["exact", "flopx-transfer"] : ["flopx-transfer"], docs: "https://flopx.xyz/docs#x402" } }, 200, 60);
         if (!enabled) return json({ error: "Ask FLOPX is not switched on yet" }, 503, 0);
         const body = await request.json().catch(() => ({}));
         const question = cleanQuestion(body.question);
@@ -234,19 +234,20 @@ export async function handle(request, env, fetchFn = fetch) {
         if (remaining < 0) {
           const payTo = env.X402_PAY_TO || PAY_TO;
           const ethUsd = async () => { const st = await tokenStats(fetchFn).catch(() => null); return st?.priceUsd && st?.priceNative ? st.priceUsd / st.priceNative : null; };
+          const xflopUsd = () => xflopBurnUsd(env.DB, ethUsd);
           const limitMsg = `daily free limit reached: ${ASK_LIMITS[tier]} questions a day for tier ${tier}. Pay $${usd(PRICE_MICRO)} per answer with x402, or hold ${HOLDER_MIN.toLocaleString("en-US")} XFLOP for ${ASK_LIMITS.holder} a day.`;
           const pay = parsePayment(request.headers.get("payment-signature") || request.headers.get("x-payment"));
           const exact = !!env.X402_RELAYER_KEY;
-          if (!pay) return paymentRequiredResponse(paymentRequired(url.origin + "/v1/ask", await ethUsd(), { payTo, error: limitMsg, exact }), CORS);
+          if (!pay) return paymentRequiredResponse(paymentRequired(url.origin + "/v1/ask", await ethUsd(), { payTo, error: limitMsg, exact, xflopUsd: await xflopUsd() }), CORS);
           try {
             if (pay.kind === "exact") {
               if (!exact) throw new PaymentError("the exact scheme is not enabled here; use flopx-transfer (see howToPay)");
               paid = await chargeExact(env.DB, fetchFn, pay, { relayerKey: env.X402_RELAYER_KEY, payTo });
-            } else paid = { ...(await charge(env.DB, fetchFn, pay, ethUsd, { payTo })), tx: pay.txHash };
+            } else paid = { ...(await charge(env.DB, fetchFn, pay, ethUsd, { payTo, xflopUsdFn: xflopUsd })), tx: pay.txHash };
           }
           catch (e) {
             if (!(e instanceof PaymentError)) { console.warn(`x402 charge failed: ${e.message}`); return json({ error: "could not check the payment on-chain, retry in a minute" }, 502, 0); }
-            return paymentRequiredResponse(paymentRequired(url.origin + "/v1/ask", await ethUsd(), { payTo, error: e.message, balanceMicro: e.balanceMicro, exact }), CORS);
+            return paymentRequiredResponse(paymentRequired(url.origin + "/v1/ask", await ethUsd(), { payTo, error: e.message, balanceMicro: e.balanceMicro, exact, xflopUsd: await xflopUsd() }), CORS);
           }
         }
         const idx = await latestIndex(env.DB);
@@ -264,6 +265,15 @@ export async function handle(request, env, fetchFn = fetch) {
           console.warn(`ask failed: ${e.message}`);
           return json({ error: "the language model did not answer, try again in a minute" }, 502, 0);
         }
+      }
+      if (p === "/v1/token/burns") {
+        // XFLOP burned as payment (sent to 0x…dEaD for FLOPX AI answers), from our own payment log.
+        const t = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(CAST(amount AS REAL)), 0) AS units, COALESCE(SUM(usd_micro), 0) AS micro, MAX(at) AS last FROM x402_payments WHERE asset = 'XFLOP'").first().catch(() => null);
+        const { results } = await env.DB.prepare("SELECT tx, payer, amount, usd_micro, block, at FROM x402_payments WHERE asset = 'XFLOP' ORDER BY at DESC LIMIT 20").all().catch(() => ({ results: [] }));
+        return json({ token: XFLOP_TOKEN, burnTo: DEAD, burns: Number(t?.n ?? 0), burnedXflop: Number(t?.units ?? 0) / 1e18, valueUsd: usd(Number(t?.micro ?? 0)),
+          last: t?.last ? new Date(Number(t.last)).toISOString() : null,
+          recent: (results ?? []).map((r) => ({ tx: r.tx, payer: r.payer, xflop: Number(BigInt(r.amount) / 10n ** 12n) / 1e6, usd: usd(r.usd_micro), block: r.block, at: new Date(r.at).toISOString() })),
+          how: "Pay for FLOPX AI answers by sending XFLOP to the dead address. See https://flopx.xyz/docs#x402" }, 200, 60);
       }
       if (p === "/v1/x402/balance") {
         const a = String(url.searchParams.get("address") || "").toLowerCase();
@@ -480,4 +490,19 @@ function chainJobs(env, ctx) {
   ctx.waitUntil(syncSwaps(env.DB, fetch)
     .then((n) => env.DB.prepare(kv).bind("swaps", JSON.stringify({ ok: true, synced: n }), Date.now()).run())
     .catch((e) => env.DB.prepare(kv).bind("swaps", JSON.stringify({ ok: false, error: String(e.message).slice(0, 200) }), Date.now()).run().catch(() => {})));
+}
+
+/** Conservative XFLOP price in USD for valuing a burn (see burnPriceEth), or null. */
+async function xflopBurnUsd(db, ethUsdFn) {
+  try {
+    const since = Date.now() - 3_600_000;
+    const [{ results }, last] = await Promise.all([
+      db.prepare("SELECT ts, price_eth FROM token_swaps WHERE ts > ?").bind(since).all(),
+      db.prepare("SELECT price_eth FROM token_swaps ORDER BY ts DESC LIMIT 1").first(),
+    ]);
+    const pe = burnPriceEth(results ?? [], last);
+    if (!pe) return null;
+    const eth = await ethUsdFn();
+    return eth > 0 ? pe * eth : null;
+  } catch { return null; }
 }

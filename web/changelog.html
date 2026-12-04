@@ -22,6 +22,13 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.18.0</span><span class="date">2026-12-04</span></div>
+    <ul>
+      <li>Pay in $XFLOP, and it burns. Past the free daily limit, the x402 quote for FLOPX AI now also lists XFLOP sent to the dead address <code class="acc">0x…dEaD</code>. The tokens burn the moment the transfer is mined; FLOPX never holds them. A burn is valued at the lower of the last swap price and the hour's median, so a short pump does not buy more answers. <a class="acc" href="docs.html#burn">Docs</a>.</li>
+      <li>New <code class="acc">GET /v1/token/burns</code>: every XFLOP burn paid this way, with its transaction. The token page shows the total burned by use.</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.17.0</span><span class="date">2026-12-04</span></div>
     <ul>
       <li>x402: support for the standard <code class="acc">exact</code> scheme. USDG on Robinhood Chain does support EIP-3009 (EIP-712 domain "Global Dollar", version "1"); our earlier docs said it did not, which was wrong. When the relayer is switched on, the 402 lists <code class="acc">exact</code> first: a standard x402 client signs one gas-free <code class="acc">TransferWithAuthorization</code> and FLOPX settles it. The <code class="acc">flopx-transfer</code> scheme stays.</li>

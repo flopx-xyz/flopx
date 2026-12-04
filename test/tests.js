@@ -18,7 +18,8 @@ import { privateKeyToAccount } from "viem/accounts";
 import { parseBraket, quantumTable, AWS_DEVICES } from "../src/quantum.js";
 import { ask, buildContext, takeQuota, cleanQuestion, DEEPSEEK_URL } from "../src/ask.js";
 import { checkWebhook, sign, holds, createAlert, checkAlerts, AlertError, MAX_FAILS } from "../src/alerts.js";
-import { paymentRequired, parsePayment, charge, paymentMessage, PaymentError, USDG, PAY_TO } from "../src/x402.js";
+import { paymentRequired, parsePayment, charge, paymentMessage, PaymentError, USDG, PAY_TO, XFLOP_TOKEN, DEAD, BURN_SINCE } from "../src/x402.js";
+import { burnPriceEth } from "../src/swaps.js";
 import vastFx from "./fixtures/vast.js";
 import runpodFx from "./fixtures/runpod.js";
 import akashFx from "./fixtures/akash.js";
@@ -807,5 +808,52 @@ tests.push(
     eq(paymentRequired("https://x/v1/ask", null, { exact: true }).accepts.map((a) => a.scheme), ["exact", "flopx-transfer"]);
     eq(paymentRequired("https://x/v1/ask", null, { exact: true }).accepts[0].extra.name, "Global Dollar");
     eq(paymentRequired("https://x/v1/ask", null).accepts.map((a) => a.scheme), ["flopx-transfer"]);
+  }],
+);
+
+/** Fake chain with XFLOP burns: txs = { hash: {from, to, value(bigint, wei), ts} } */
+const burnRpc = (txs) => { let last = null; return async (_u, o) => {
+  const b = JSON.parse(o.body); if (txs[b.params[0]]) last = txs[b.params[0]]; const t = txs[b.params[0]] ?? (b.method === "eth_getBlockByNumber" ? last : null);
+  const p64 = (a) => "0x" + a.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+  if (b.method === "eth_getTransactionReceipt") return Response.json({ result: t && { status: "0x1", blockNumber: "0x20", logs: [{ address: XFLOP_TOKEN,
+    topics: ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", p64(t.from), p64(t.to)], data: "0x" + t.value.toString(16).padStart(64, "0") }] } });
+  if (b.method === "eth_getTransactionByHash") return Response.json({ result: { from: t.from, to: XFLOP_TOKEN, value: "0x0" } });
+  if (b.method === "eth_getBlockByNumber") return Response.json({ result: { timestamp: "0x" + Math.floor(t.ts / 1000).toString(16) } });
+  return Response.json({ error: { message: "?" } });
+}; };
+
+tests.push(
+  ["x402: pay in XFLOP by burning it to 0x…dEaD", async () => {
+    const payer = privateKeyToAccount("0x" + "44".repeat(32)), from = payer.address.toLowerCase();
+    const now = BURN_SINCE + 3_600_000, W = 10n ** 18n;
+    const chain = burnRpc({
+      [H(4)]: { from, to: DEAD, value: 1000n * W, ts: now - 60_000 },          // 1000 XFLOP burned
+      [H(5)]: { from, to: DEAD, value: 1000n * W, ts: BURN_SINCE - 60_000 },   // burned before the feature
+      [H(6)]: { from, to: PAY_TO, value: 1000n * W, ts: now - 60_000 },        // XFLOP sent to the wallet, not burned
+    });
+    const db = x402Db(), sig = (h) => payer.signMessage({ message: paymentMessage(h) }), eth = async () => 1500;
+    const px = async () => 0.00002; // $ per XFLOP
+    const a = await charge(db, chain, { txHash: H(4), signature: await sig(H(4)) }, eth, { now, xflopUsdFn: px });
+    eq([a.payer, a.credited, a.balanceMicro], [from, 20_000, 0], "1000 XFLOP at $0.00002 = $0.02 = one answer");
+    eq(db.pays.get(H(4)).payer, from);
+    const early = await charge(db, chain, { txHash: H(5), signature: await sig(H(5)) }, eth, { now, xflopUsdFn: px }).catch((e) => e);
+    ok(early instanceof PaymentError && /before XFLOP payments started/.test(early.message), "old burns do not count");
+    const kept = await charge(db, chain, { txHash: H(6), signature: await sig(H(6)) }, eth, { now, xflopUsdFn: px }).catch((e) => e);
+    ok(kept instanceof PaymentError && /no XFLOP burn/.test(kept.message), "only a burn pays");
+    const noPrice = await charge(x402Db(), chain, { txHash: H(4), signature: await sig(H(4)) }, eth, { now }).catch((e) => e);
+    ok(noPrice instanceof PaymentError && /XFLOP price unavailable/.test(noPrice.message), "no price, no credit");
+  }],
+  ["x402: the quote offers an XFLOP burn when the price is known", () => {
+    const q = paymentRequired("https://x/v1/ask", 1500, { xflopUsd: 0.00002 });
+    const x = q.accepts.find((a) => a.extra.name === "XFLOP");
+    eq([x.asset.toLowerCase(), x.payTo.toLowerCase(), x.extra.burn, x.amount], [XFLOP_TOKEN, DEAD, true, (1050n * 10n ** 18n).toString()], "$0.02 / $0.00002 = 1000, +5%");
+    ok(/dead address/.test(q.howToPay), "explained");
+    ok(!paymentRequired("https://x/v1/ask", 1500).accepts.some((a) => a.extra.name === "XFLOP"), "no price, no XFLOP option");
+  }],
+  ["burn price: lower of the last swap and the hour's median", () => {
+    eq(burnPriceEth([{ price_eth: 1 }, { price_eth: 2 }, { price_eth: 9 }], { price_eth: 9 }), 2, "a pump at the end does not count");
+    eq(burnPriceEth([{ price_eth: 4 }, { price_eth: 6 }], { price_eth: 3 }), 3, "a dip counts");
+    eq(burnPriceEth([], { price_eth: 5 }), 5, "quiet hour: last swap");
+    eq(burnPriceEth([], null), null);
   }],
 );

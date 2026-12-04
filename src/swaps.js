@@ -159,3 +159,17 @@ export function swapCandles(rows, step, ethUsd) {
   }
   return out;
 }
+
+/**
+ * Conservative XFLOP price in ETH for valuing burns: the lower of the last swap price and the median swap price
+ * of the past hour. @param {{ts:number, price_eth:number}[]} hour  swaps of the past hour, any order
+ * @param {{price_eth:number}|null} last  the latest swap (may be older than an hour) @returns {number|null}
+ */
+export function burnPriceEth(hour, last) {
+  const ps = hour.map((r) => Number(r.price_eth)).filter((x) => x > 0).sort((a, b) => a - b);
+  const lastP = Number(last?.price_eth ?? 0);
+  if (!(lastP > 0)) return null;
+  if (!ps.length) return lastP;
+  const m = ps.length >> 1, med = ps.length % 2 ? ps[m] : (ps[m - 1] + ps[m]) / 2;
+  return Math.min(lastP, med);
+}

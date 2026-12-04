@@ -35,6 +35,7 @@
         ["done", "Verifiable index", "Raw offers hashed every run, root anchored in each oracle transaction, verify script", "verify.html"],
         ["done", "Price of 1M tokens", "GPU price ÷ MLPerf throughput, Llama 2 70B and Llama 3.1 8B, every number sourced", "tokens.html"],
         ["done", "Data quality page", "Sources, dropped outliers, range and jumps per GPU, in public", "quality.html"],
+        ["done", "Pay in $XFLOP, it burns", "AI answers paid by sending XFLOP to 0x…dEaD: usage burns supply, FLOPX never holds it", "docs.html#burn"],
         ["done", "Price alerts", "Webhook when a GPU crosses a price: \"H100 under $2.50\", signed with HMAC", "docs.html#alerts"],
         ["next", "Availability alerts & Telegram", "\"B200 free capacity back\", and alerts in a Telegram chat"],
         ["next", "More providers", "New sources added through data partnerships, with permission"],
