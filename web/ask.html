@@ -15,17 +15,24 @@
 <style>
 .ask-box{padding:22px}
 .ask-row{display:flex;gap:10px}
-.ask-row textarea{flex:1;min-height:58px;resize:vertical;background:#0a0a0b;border:1px solid var(--border);border-radius:10px;color:var(--text);font:15px/1.5 var(--sans,inherit);padding:14px 16px}
-.ask-row textarea:focus{outline:none;border-color:#fff}
-.ask-go{align-self:stretch;padding:0 22px;border-radius:10px;border:0;background:#fff;color:#000;font:600 14px var(--mono);cursor:pointer}
+.ask-row textarea{flex:1;min-height:58px;resize:vertical;background:var(--bg2,transparent);border:1px solid var(--border);border-radius:10px;color:var(--text);font:15px/1.5 var(--sans,inherit);padding:14px 16px}
+.ask-row textarea:focus{outline:none;border-color:var(--text)}
+.ask-go{align-self:stretch;padding:0 22px;border-radius:10px;border:0;background:var(--accent,#fff);color:var(--on-accent,#000);font:600 14px var(--mono);cursor:pointer}
 .ask-go:disabled{opacity:.5;cursor:wait}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chips button{background:transparent;border:1px solid var(--border);border-radius:999px;color:var(--muted);font:13px var(--sans,inherit);padding:7px 13px;cursor:pointer}
-.chips button:hover{color:#fff;border-color:#fff}
-.ans{margin-top:18px;padding:20px 22px;border:1px solid var(--border);border-radius:12px;background:#0a0a0b;white-space:pre-wrap;line-height:1.65;color:var(--text);display:none}
+.chips button:hover{color:var(--text);border-color:var(--text)}
+.ans{margin-top:18px;padding:20px 22px;border:1px solid var(--border);border-radius:12px;background:var(--bg2,transparent);white-space:pre-wrap;line-height:1.65;color:var(--text);display:none}
 .ans .q{display:block;font:500 12px var(--mono);letter-spacing:.04em;color:var(--muted);margin-bottom:10px;white-space:normal}
 .meta{margin-top:10px;font:12px var(--mono);color:var(--muted)}
 .brief{line-height:1.7;color:var(--text);max-width:820px}
+.ex{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--border)}
+.ex>div{padding:20px 24px 22px 0;border-bottom:1px solid var(--border)}
+.ex>div:nth-child(2n){padding-left:24px;padding-right:0;border-left:1px solid var(--border)}
+.ex .q{font:600 22px/1.2 var(--head);color:var(--text)}
+.ex .a{margin-top:10px;white-space:pre-wrap;line-height:1.6;color:var(--lede,var(--text));font-size:15px}
+.ex .go{margin-top:12px;font:12px var(--mono);color:var(--muted);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+@media (max-width:820px){.ex{grid-template-columns:1fr}.ex>div:nth-child(2n){padding-left:0;border-left:none}}
 </style>
 </head>
 <body data-page="Ask">
@@ -57,13 +64,20 @@
     <p class="mu small" style="margin-top:14px">Free: 5 questions a day. With an <a class="acc" href="account.html">API key</a>: 20. Holding $XFLOP: 50 (100k), 100 (1M), 300 (5M). Past the limit, agents can <a class="acc" href="docs.html#x402">pay $0.02 per answer</a> (x402). The model can be wrong; check the numbers on the <a class="acc" href="index.html#board">index</a>. Not financial advice.</p>
   </section>
 
+  <section class="sec" id="examples">
+    <div class="num-eb">02 / Example answers</div>
+    <p class="mu small" style="margin:0 0 14px">Real answers from FLOPX AI to four common questions, rewritten every day from the live index. They do not count toward your limit.</p>
+    <div class="ex" id="ex"><div><div class="a mu">Loading…</div></div></div>
+    <div class="meta" id="ex-meta"></div>
+  </section>
+
   <section class="sec">
-    <div class="num-eb">02 / Today's brief</div>
+    <div class="num-eb">03 / Today's brief</div>
     <div class="panel" style="padding:22px"><p class="brief" id="b-text">Loading…</p><div class="meta" id="b-meta"></div></div>
   </section>
 
   <section class="sec">
-    <div class="num-eb">03 / For agents</div>
+    <div class="num-eb">04 / For agents</div>
     <div class="panel"><pre class="code" style="margin:0;padding:18px;overflow-x:auto">curl -X POST https://flopx.xyz/v1/ask \
   -H "content-type: application/json" \
   -H "x-api-key: fx_..." \
@@ -100,6 +114,12 @@
   const pre = new URLSearchParams(location.search).get("q");
   if (pre) { $("a-q").value = pre.slice(0, 500); go(); }
   $("a-chips").onclick = (e) => { if (e.target.tagName === "BUTTON") { $("a-q").value = e.target.textContent; go(); } };
+  fetch(BASE + "/v1/ask/examples").then((r) => r.ok ? r.json() : null).then((x) => {
+    if (!x || !x.items.length) { $("examples").style.display = "none"; return; }
+    $("ex").innerHTML = x.items.map((e) => `<div><div class="q">${esc(e.question)}</div><div class="a">${esc(e.answer)}</div><button class="go" data-q="${esc(e.question)}">Ask it again with today's prices →</button></div>`).join("");
+    $("ex-meta").textContent = `${x.date} · prices as of ${x.pricesAt.slice(11, 16)} UTC · written by FLOPX AI from the index. The model can be wrong; check the numbers.`;
+  }).catch(() => { $("examples").style.display = "none"; });
+  $("ex").onclick = (e) => { const q = e.target.dataset && e.target.dataset.q; if (q) { $("a-q").value = q; scrollTo({ top: 0, behavior: "smooth" }); go(); } };
   fetch(BASE + "/v1/brief").then((r) => r.ok ? r.json() : null).then((b) => {
     if (!b) { $("b-text").textContent = "The first daily brief is written at the next index run after Ask FLOPX is switched on."; return; }
     $("b-text").textContent = b.text;

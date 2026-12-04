@@ -103,3 +103,21 @@ export async function brief(fetchFn, cfg, idx) {
   const r = await chat(fetchFn, cfg, `${BRIEF_SYSTEM}\n\n${ctx}`, "Write today's brief.", { maxTokens: 300 });
   return { text: r.text, pricesAt: idx.updatedAt, at: Date.now() };
 }
+
+/** Fixed example questions; their answers are written once a UTC day from the live index and shown on /ask. */
+export const EXAMPLES = [
+  "Cheapest way to run Llama 3.1 70B right now?",
+  "8x H100 for 24 hours: what does it cost?",
+  "Cheapest setup for FLUX.1 dev image generation?",
+  "Cheapest GPU with 80 GB or more right now?",
+];
+
+/** Answer every example question; failed ones are left out. */
+export async function examples(fetchFn, cfg, idx, quantum, list = EXAMPLES) {
+  const out = [];
+  for (const q of list) {
+    try { out.push({ question: q, answer: (await ask(fetchFn, cfg, q, idx, quantum)).answer }); }
+    catch (e) { console.warn(`example failed: ${e.message}`); }
+  }
+  return { items: out, pricesAt: idx.updatedAt, at: Date.now() };
+}

@@ -1485,6 +1485,20 @@
           }
         }
       }
+    },
+    "/v1/ask/examples": {
+      "get": {
+        "summary": "Example questions with FLOPX AI answers, written once a UTC day from the live index",
+        "operationId": "askExamples",
+        "responses": {
+          "200": {
+            "description": "{ items: [{question, answer}], date, pricesAt, at, model }"
+          },
+          "404": {
+            "description": "No examples yet"
+          }
+        }
+      }
     }
   },
   "components": {

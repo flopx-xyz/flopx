@@ -13,7 +13,7 @@ import { pushOracle, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier } from "./access.js";
 import { fetchBraket, quantumTable, REFRESH_MS } from "./quantum.js";
-import { ask, brief, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
+import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
 import { paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, usd } from "./x402.js";
 
@@ -283,6 +283,10 @@ export async function handle(request, env, fetchFn = fetch) {
         const b = await env.DB.prepare("SELECT usd_micro, spent_micro FROM x402_balance WHERE payer = ?").bind(a).first().catch(() => null);
         return json({ address: a, balanceUsd: usd(Number(b?.usd_micro ?? 0)), spentUsd: usd(Number(b?.spent_micro ?? 0)), priceUsd: usd(PRICE_MICRO), answersLeft: Math.floor(Number(b?.usd_micro ?? 0) / PRICE_MICRO) }, 200, 0);
       }
+      if (p === "/v1/ask/examples") {
+        const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'ask_examples'").first().catch(() => null);
+        return row ? json(JSON.parse(String(row.v)), 200, 300) : json({ error: "no examples yet" }, 404, 60);
+      }
       if (p === "/v1/brief") {
         const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'brief'").first().catch(() => null);
         return row ? json(JSON.parse(String(row.v)), 200, 300) : json({ error: "no brief yet" }, 404, 60);
@@ -454,6 +458,19 @@ export default {
         const b = { ...(await brief(fetch, { key: env.DEEPSEEK_API_KEY, model: env.DEEPSEEK_MODEL }, idx)), date: today, model: env.DEEPSEEK_MODEL || DEFAULT_MODEL };
         await env.DB.prepare("INSERT INTO kv (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts").bind("brief", JSON.stringify(b), b.at).run();
       })().catch((e) => console.warn(`brief failed: ${e.message}`)));
+      // Example answers for /ask (once per UTC day, same model and data as /v1/ask).
+      if (env.DEEPSEEK_API_KEY) ctx.waitUntil((async () => {
+        const today = new Date().toISOString().slice(0, 10);
+        const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'ask_examples'").first().catch(() => null);
+        if (row && JSON.parse(String(row.v)).date === today) return;
+        const idx = await latestIndex(env.DB);
+        if (!idx) return;
+        const qrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum'").first().catch(() => null);
+        const quantum = quantumTable(qrow ? JSON.parse(String(qrow.v)) : null, idx.gpus.find((g) => g.gpu === "H100_SXM") ?? null);
+        const ex = { ...(await examples(fetch, { key: env.DEEPSEEK_API_KEY, model: env.DEEPSEEK_MODEL }, idx, quantum)), date: today, model: env.DEEPSEEK_MODEL || DEFAULT_MODEL };
+        if (!ex.items.length) return;
+        await env.DB.prepare("INSERT INTO kv (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts").bind("ask_examples", JSON.stringify(ex), ex.at).run();
+      })().catch((e) => console.warn(`examples failed: ${e.message}`)));
       // Quantum list prices: refresh from the AWS Price List API twice a day.
       ctx.waitUntil((async () => {
         const row = await env.DB.prepare("SELECT ts FROM kv WHERE k = 'quantum'").first().catch(() => null);
