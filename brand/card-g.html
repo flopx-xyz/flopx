@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8">
 <!-- FLOPX post card, style G (product UI). 1600x900. White and grey only.
-     card-g.html?k=<kind>  kinds: x402, markets, terminal, board, token, roadmap, agents, gpu, fit, changelog
+     card-g.html?k=<kind>  kinds: v2, x402, markets, terminal, board, token, roadmap, agents, gpu, fit, changelog
      Screenshots live in shots/ (2880px wide, taken from flopx.xyz with headless Edge). -->
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -49,6 +49,8 @@ const K = {
     stats: [["Llama 70B", "158 GB"], ["4× L40", "$1.32/h"], ["Per month", "$964"]] },
   hey: { shot: "hey", y: 60, x: 70, w: 1500, url: "heyresearch.xyz/project/flopx", h: "Verified<br>builder.", p: "HEY Research reads our GitHub, site and changelog, and checks what we ship. FLOPX: shipped this week.",
     stats: [["HEY status", "Verified"], ["Ships, 30d", "2"], ["Momentum", "38"]] },
+  v2: { shot: "changelog-v2", y: 380, x: 140, w: 1750, url: "flopx.xyz/changelog", h: "Calmer<br>index.", p: "Prices jumped 10 to 40% between runs when a few listings blinked in and out. Method v2 smooths each source over one hour.",
+    stats: [["H200 jumps", "9 → 2"], ["A100 SXM", "11 → 1"], ["Lag", "~30 min"]] },
   x402: { shot: "x402", y: 40, x: 330, w: 1750, url: "flopx.xyz/docs#x402", h: "Pay per<br>answer.", p: "Past the free limit an agent pays $0.02 on Robinhood Chain, signs once and gets the answer. Tested end to end.",
     stats: [["Per answer", "$0.02"], ["Pay in", "USDG/ETH"], ["API key", "none"]] },
   changelog: { shot: "changelog", y: 0, url: "flopx.xyz/changelog", h: "Shipped,<br>in public.", p: "Six releases in two days. Each one logged with what changed and why.",

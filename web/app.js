@@ -70,7 +70,8 @@
       print(`<b>${pad("GPU", 16)}${pad("LISTED", 9)}${pad("FREE NOW", 10)}%</b>\n` + rows.map((g) => `${pad(g.label, 16)}${pad(g.offers, 9)}<span class="acc">${pad(g.available, 10)}</span>${FX.availPct(g)}%`).join("\n") + `\n<span class="mu">listed is not available: scarcest first</span>`);
     },
     providers: () => print(D.providers.map((p) => `  ${p.ok ? '<span class="acc">●</span>' : '<span class="dn">●</span>'} ${pad(p.name, 16)}${p.ok ? p.observations + " offers" : esc(p.error || "error")}`).join("\n") + `\n  <span class="mu">${LIVE ? "live" : "snapshot " + D.updatedAt.slice(0, 10)}</span>`),
-    method: () => print(`method v${D.method}: per GPU, each provider's offers → their median;\nindex = median of provider medians (one vote per provider);\noffers outside 0.25×–4× of a provider's median are dropped; spot and MIG slices excluded.`),
+    method: () => print(`method v${D.method}: per GPU, each provider's offers → their median;\neach provider's price = median of its medians over the last hour;
+index = median of provider prices (one vote per provider);\noffers outside 0.25×–4× of a provider's median are dropped; spot and MIG slices excluded.`),
     open: (a) => { const g = FX.findGpu(D.gpus, a.join(" ")); if (!g) return notFound(a.join(" ")); location.href = `gpu.html?id=${g.gpu}`; },
     clear: () => { out().innerHTML = ""; },
   };

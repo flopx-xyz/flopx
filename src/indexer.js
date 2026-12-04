@@ -1,21 +1,28 @@
-// FLOPX index method (v1):
+// FLOPX index method (v2):
 //  1. Every observation is a price per single GPU per hour, in USD.
 //  2. Per GPU and provider, drop offers outside [0.25x, 4x] of that provider's median
 //     (broken listings, placeholder prices), then take the provider median.
-//  3. The GPU's index is the median of provider medians: each provider gets one vote,
+//  3. v2: each provider's price is the median of its run medians over the last hour (smooth()).
+//     A provider missing from one run keeps its last hour of prices, so a listing that blinks out
+//     for five minutes does not move the index. After an hour without data it drops out.
+//  4. The GPU's index is the median of those provider prices: each provider gets one vote,
 //     so a marketplace with thousands of listings cannot outvote a cloud with a list price.
 // See docs/methodology.md.
 
 import { GPU_BY_ID } from "./gpus.js";
 import { median, round4 } from "./stats.js";
 
-export const METHOD_VERSION = 1;
+export const METHOD_VERSION = 2;
+/** How far back smooth() looks. */
+export const SMOOTH_MS = 3_600_000;
 
 /**
  * @typedef {{provider:string,gpu:string|null,price:number,count?:number,available?:number,region?:string}} Observation
  *   count = GPUs listed, available = GPUs rentable right now (when the source reports it)
  * @typedef {{gpu:string,label:string,vram:number,tier:string,index:number,min:number,max:number,
- *   providers:number,offers:number,available:number|null,byProvider:Record<string,number>}} IndexRow
+ *   providers:number,offers:number,available:number|null,byProvider:Record<string,number>,
+ *   rawByProvider?:Record<string,number>}} IndexRow
+ *   byProvider = the prices the index is the median of; rawByProvider = this run's provider medians (v2)
  */
 
 /**
@@ -64,4 +71,41 @@ export function computeIndex(observations) {
   }
   const order = Object.keys(GPU_BY_ID);
   return rows.sort((a, b) => order.indexOf(a.gpu) - order.indexOf(b.gpu));
+}
+
+/**
+ * Method v2: smooth each provider's price over the last hour of runs.
+ * @param {IndexRow[]} rows  this run, from computeIndex()
+ * @param {Array<{gpu:string, ts:number, raw:Record<string,number>}>} history  earlier runs' raw provider medians
+ * @param {number} at  this run's time (unix ms)
+ * @returns {IndexRow[]}  byProvider holds the smoothed prices, rawByProvider this run's medians
+ */
+export function smooth(rows, history, at) {
+  /** @type {Map<string, Map<string, number[]>>} */
+  const past = new Map();
+  for (const h of history) {
+    if (!(h.ts < at && at - h.ts < SMOOTH_MS) || !h.raw) continue;
+    if (!past.has(h.gpu)) past.set(h.gpu, new Map());
+    const byP = past.get(h.gpu);
+    for (const [p, v] of Object.entries(h.raw)) {
+      if (!(v > 0)) continue;
+      if (!byP.has(p)) byP.set(p, []);
+      byP.get(p).push(v);
+    }
+  }
+  return rows.map((r) => {
+    const byP = past.get(r.gpu) ?? new Map();
+    const names = new Set([...Object.keys(r.byProvider), ...byP.keys()]);
+    /** @type {Record<string, number>} */
+    const sm = {};
+    for (const p of [...names].sort()) {
+      const xs = [...(byP.get(p) ?? []), ...(r.byProvider[p] != null ? [r.byProvider[p]] : [])];
+      if (xs.length) sm[p] = round4(median(xs));
+    }
+    const meds = Object.values(sm);
+    return {
+      ...r, index: round4(median(meds)), providers: meds.length, byProvider: sm, rawByProvider: r.byProvider,
+      min: round4(Math.min(r.min, ...meds)), max: round4(Math.max(r.max, ...meds)),
+    };
+  });
 }

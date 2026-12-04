@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog · FLOPX</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="premium.css">
 <link rel="stylesheet" href="extras.css">
-<link rel="stylesheet" href="lux.css?v=3">
+<link rel="stylesheet" href="lux.css?v=4">
 <script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 </head>
 <body data-page="Changelog">
@@ -21,6 +21,13 @@
 </div></section>
 
 <main class="wrap" style="padding-top:48px">
+  <div class="log">
+    <div><span class="ver">v0.13.0</span><span class="date">2026-12-04</span></div>
+    <ul>
+      <li>Index method v2. A provider's price is now the median of its run medians over the last hour, and a provider missing from one run keeps its last hour of prices. Why: with two or three sources, a few listings appearing and disappearing every five minutes moved the index by 10 to 40% between runs (H200 swung between $4.84 and $6.49 on 4 December, A100 SXM between $1.49 and $2.37) without any real change in the market. On 4 December data this cuts moves over 10% between runs from 9 to 2 on H200 and from 11 to 1 on A100 SXM. The index now lags the market by about half an hour. History before this point was computed with v1 and is not rewritten.</li>
+      <li><code class="acc">/v1/index</code> adds <code class="acc">rawByProvider</code>, each provider's median in this run; <code class="acc">byProvider</code> holds the smoothed prices the index is the median of. <code class="acc">method</code> is 2.</li>
+    </ul>
+  </div>
   <div class="log">
     <div><span class="ver">v0.12.0</span><span class="date">2026-12-04</span></div>
     <ul>
@@ -123,7 +130,7 @@
   </div>
 </main>
 <footer id="site-footer"></footer>
-<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=3"></script>
-<script src="lux.js?v=3"></script><script src="page.js"></script>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=4"></script><script src="page.js"></script>
 </body>
 </html>

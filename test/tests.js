@@ -1,7 +1,7 @@
 // Runtime-agnostic tests: run in Node (test/node.test.js) or a browser (test/run.html).
 import { normalizeGpu, GPUS } from "../src/gpus.js";
 import { median, quantile } from "../src/stats.js";
-import { computeIndex } from "../src/indexer.js";
+import { computeIndex, smooth, SMOOTH_MS } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
 import * as akash from "../src/adapters/akash.js";
@@ -9,7 +9,7 @@ import * as lium from "../src/adapters/lium.js";
 import * as nosana from "../src/adapters/nosana.js";
 import * as spheron from "../src/adapters/spheron.js";
 import { collect, ADAPTERS } from "../src/collect.js";
-import { handle, store, toCandles, sourceKey } from "../src/worker.js";
+import { handle, store, smoothRun, toCandles, sourceKey } from "../src/worker.js";
 import { decodeSwap, parseGtTrades, GT_LOG_BASE, fetchSwaps } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
@@ -86,6 +86,46 @@ export const tests = [
   ["computeIndex orders rows like the catalog", () => {
     const rows = computeIndex([{ provider: "p", gpu: "RTX3090", price: 0.2 }, { provider: "p", gpu: "B200", price: 5 }]);
     eq(rows.map((r) => r.gpu), ["B200", "RTX3090"]);
+  }],
+
+  ["smooth takes each provider's median over the last hour", () => {
+    const at = 10 * 3_600_000, m = 60_000;
+    const rows = computeIndex([{ provider: "a", gpu: "H200", price: 4 }, { provider: "b", gpu: "H200", price: 9 }]);
+    const history = [
+      { gpu: "H200", ts: at - 5 * m, raw: { a: 4, b: 6 } },
+      { gpu: "H200", ts: at - 10 * m, raw: { a: 4, b: 6 } },
+      { gpu: "H200", ts: at - 2 * SMOOTH_MS, raw: { a: 100, b: 100 } }, // too old
+    ];
+    const [r] = smooth(rows, history, at);
+    eq(r.byProvider, { a: 4, b: 6 }, "b's one-off 9 is outvoted by its last hour");
+    eq(r.rawByProvider, { a: 4, b: 9 });
+    eq(r.index, 5); eq(r.providers, 2);
+  }],
+
+  ["smooth keeps a provider that blinks out for one run, drops it after an hour", () => {
+    const at = 10 * 3_600_000, m = 60_000;
+    const rows = computeIndex([{ provider: "a", gpu: "A100_SXM", price: 1.5 }, { provider: "b", gpu: "A100_SXM", price: 3.2 }]);
+    const [r] = smooth(rows, [{ gpu: "A100_SXM", ts: at - 5 * m, raw: { a: 1.5, b: 3.2, c: 0.9 } }], at);
+    eq(r.byProvider, { a: 1.5, b: 3.2, c: 0.9 }); eq(r.index, 1.5);
+    ok(r.min <= 0.9 && r.max >= 3.2, "min/max cover the held price");
+    const [gone] = smooth(rows, [{ gpu: "A100_SXM", ts: at - SMOOTH_MS - m, raw: { c: 0.9 } }], at);
+    eq(Object.keys(gone.byProvider), ["a", "b"]);
+  }],
+
+  ["smooth with no history equals the raw run", () => {
+    const rows = computeIndex([{ provider: "a", gpu: "L40S", price: 1 }, { provider: "b", gpu: "L40S", price: 2 }]);
+    const [r] = smooth(rows, [], 1);
+    eq([r.index, r.byProvider], [rows[0].index, rows[0].byProvider]);
+  }],
+
+  ["smoothRun reads raw_provider, or by_provider for points stored before v2", async () => {
+    const at = 10 * 3_600_000;
+    const db = stubDb({ all: [
+      { gpu: "L40S", ts: at - 300_000, by_provider: '{"a":9}', raw_provider: '{"a":2}' },
+      { gpu: "L40S", ts: at - 600_000, by_provider: '{"a":2}', raw_provider: null },
+    ] });
+    const run = await smoothRun(db, { at, providers: [], rows: computeIndex([{ provider: "a", gpu: "L40S", price: 9 }]) });
+    eq(run.rows[0].index, 2);
   }],
 
   ["vast.parse reads the live fixture", () => {

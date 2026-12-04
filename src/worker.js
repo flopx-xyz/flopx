@@ -1,7 +1,7 @@
 // Cloudflare Worker: cron collector + read-only public API + static site.
 import { collect } from "./collect.js";
 import { GPUS, GPU_BY_ID, HEADLINE } from "./gpus.js";
-import { METHOD_VERSION } from "./indexer.js";
+import { METHOD_VERSION, SMOOTH_MS, smooth } from "./indexer.js";
 import { XFLOP, tokenStats } from "./token.js";
 import { syncSwaps, swapCandles } from "./swaps.js";
 import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
@@ -30,13 +30,24 @@ function json(body, status = 200, maxAge = 30) {
   });
 }
 
+/**
+ * Method v2: smooth a fresh run with the last hour of stored raw provider medians.
+ * Points stored before v2 have no raw_provider; their by_provider was the raw median then.
+ * @param {D1Database} db @param {Awaited<ReturnType<typeof collect>>} run
+ */
+export async function smoothRun(db, run) {
+  const { results } = await db.prepare("SELECT gpu, ts, by_provider, raw_provider FROM points WHERE ts > ?").bind(run.at - SMOOTH_MS).all();
+  const history = (results ?? []).map((r) => ({ gpu: r.gpu, ts: r.ts, raw: JSON.parse(r.raw_provider || r.by_provider) }));
+  return { ...run, rows: smooth(run.rows, history, run.at) };
+}
+
 /** Store one collection run. @param {D1Database} db @param {Awaited<ReturnType<typeof collect>>} run */
 export async function store(db, run) {
   const stmts = [
     db.prepare("INSERT OR REPLACE INTO runs (ts, method, providers) VALUES (?, ?, ?)").bind(run.at, METHOD_VERSION, JSON.stringify(run.providers)),
     ...run.rows.map((r) =>
-      db.prepare("INSERT OR REPLACE INTO points (gpu, ts, idx, min, max, providers, offers, available, by_provider) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(r.gpu, run.at, r.index, r.min, r.max, r.providers, r.offers, r.available ?? null, JSON.stringify(r.byProvider)),
+      db.prepare("INSERT OR REPLACE INTO points (gpu, ts, idx, min, max, providers, offers, available, by_provider, raw_provider) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(r.gpu, run.at, r.index, r.min, r.max, r.providers, r.offers, r.available ?? null, JSON.stringify(r.byProvider), JSON.stringify(r.rawByProvider ?? r.byProvider)),
     ),
     db.prepare("DELETE FROM points WHERE ts < ?").bind(run.at - RETENTION),
     db.prepare("DELETE FROM runs WHERE ts < ?").bind(run.at - RETENTION),
@@ -73,6 +84,7 @@ async function latestIndex(db) {
         index: r.idx, min: r.min, max: r.max, providers: r.providers, offers: r.offers,
         available: r.available ?? null,
         byProvider: JSON.parse(r.by_provider),
+        rawByProvider: JSON.parse(r.raw_provider || r.by_provider),
         // Only compare like with like: if a source joined or dropped out, the move is the method, not the market.
         change24h: ago[r.gpu] && ago[r.gpu].src === sourceKey(r.by_provider) ? Math.round(((r.idx - ago[r.gpu].idx) / ago[r.gpu].idx) * 1e4) / 100 : null,
         sourcesChanged24h: !!ago[r.gpu] && ago[r.gpu].src !== sourceKey(r.by_provider),
@@ -363,8 +375,10 @@ export default {
     }
     ctx.waitUntil(
       (async () => {
-        const run = await collect(fetch);
+        let run = await collect(fetch);
         for (const pr of run.providers) if (!pr.ok) console.warn(`provider ${pr.id} failed: ${pr.error}`);
+        try { run = await smoothRun(env.DB, run); }
+        catch (e) { console.warn(`smoothing failed, storing raw run: ${e.message}`); }
         await store(env.DB, run);
         console.log(`stored ${run.rows.length} GPUs at ${new Date(run.at).toISOString()}`);
       })(),

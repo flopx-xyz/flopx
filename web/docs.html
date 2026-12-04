@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Docs · FLOPX</title>
 <meta name="description" content="FLOPX API reference, index method, data sources and agent integration.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="premium.css">
 <link rel="stylesheet" href="extras.css">
-<link rel="stylesheet" href="lux.css?v=3">
+<link rel="stylesheet" href="lux.css?v=4">
 <script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 </head>
 <body data-page="Docs">
@@ -52,7 +52,7 @@ const h100 = gpus.find((g) => g.gpu === "H100_SXM").index; // USD per GPU-hour</
     <h3>/v1/index</h3>
 <pre class="code">{
   "updatedAt": "2026-12-01T17:00:09.000Z",
-  "method": 1,
+  "method": 2,
   "headline": "H100_SXM",
   "providers": [{ "id": "akash", "name": "Akash Network", "ok": true, "observations": 8 }],
   "gpus": [{
@@ -61,7 +61,8 @@ const h100 = gpus.find((g) => g.gpu === "H100_SXM").index; // USD per GPU-hour</
     "min": 2.56, "max": 2.56,   // range of offers that passed filtering
     "providers": 1, "offers": 64,   // GPUs listed
     "available": 6,                 // GPUs rentable right now (null if no source reports it)
-    "byProvider": { "akash": 2.56 },
+    "byProvider": { "akash": 2.56 },     // provider prices, 1-hour median; index = median of these
+    "rawByProvider": { "akash": 2.56 },  // provider medians of this run only
     "change24h": -1.2           // percent, null until 24h of history exists
   }]
 }</pre>
@@ -71,14 +72,15 @@ const h100 = gpus.find((g) => g.gpu === "H100_SXM").index; // USD per GPU-hour</
     <h2 id="gpus">GPU ids</h2>
     <p><code>B300</code> <code>B200</code> <code>H200</code> <code>H200_NVL</code> <code>H100_SXM</code> <code>H100_PCIE</code> <code>H100_NVL</code> <code>A100_SXM</code> <code>A100_PCIE</code> <code>A100_40G</code> <code>MI300X</code> <code>L40S</code> <code>L40</code> <code>A40</code> <code>RTX_PRO_6000</code> <code>RTX6000_ADA</code> <code>RTX5090</code> <code>RTX4090</code> <code>RTX3090</code>. A GPU appears in <code>/v1/index</code> only when at least one source currently lists it.</p>
 
-    <h2 id="method">Index method (v1)</h2>
+    <h2 id="method">Index method (v2)</h2>
     <ul>
       <li><b>One unit.</b> USD per single GPU per hour, on-demand. Spot (interruptible) offers and GPU slices (MIG) are excluded.</li>
       <li><b>Normalize.</b> Provider names (“H100 80GB HBM3”, “h100 SXM5”) map to one catalog id.</li>
       <li><b>Clean.</b> Per GPU and provider, offers below 0.25× or above 4× of that provider's median are dropped.</li>
       <li><b>One vote per provider.</b> Each provider's remaining offers collapse to their median. The index is the median of provider medians, so a marketplace with hundreds of listings cannot outvote a cloud with one price.</li>
+      <li><b>Smoothed over one hour (v2).</b> A provider's price is the median of its run medians over the last hour. A listing that blinks out for five minutes, or a provider missing from one run, does not move the index; a provider with no data for an hour drops out. The index lags the market by about half an hour in exchange. Since 4 December 2026; before that each run stood alone (v1).</li>
       <li><b>Listed is not available.</b> Next to the price, every GPU reports how many units are rentable right now (<code>available</code>) out of how many are listed (<code>offers</code>). Availability does not change the index price.</li>
-      <li><b>Verifiable.</b> Every value ships with <code>byProvider</code>, so anyone can recompute it. The code is open: <a class="acc" href="https://github.com/flopx-xyz/flopx" target="_blank" rel="noopener">github.com/flopx-xyz/flopx</a> (MIT).</li>
+      <li><b>Verifiable.</b> Every value ships with <code>byProvider</code> (the smoothed prices the index is the median of) and <code>rawByProvider</code> (this run's medians), so anyone can recompute it. The code is open: <a class="acc" href="https://github.com/flopx-xyz/flopx" target="_blank" rel="noopener">github.com/flopx-xyz/flopx</a> (MIT).</li>
     </ul>
 
     <h2 id="sources">Data sources</h2>
@@ -171,7 +173,7 @@ curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limi
   </div>
 </main>
 <footer id="site-footer"></footer>
-<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=3"></script>
-<script src="lux.js?v=3"></script><script src="page.js"></script>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=4"></script><script src="page.js"></script>
 </body>
 </html>

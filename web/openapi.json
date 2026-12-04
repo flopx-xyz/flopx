@@ -779,7 +779,15 @@
             "type": "object",
             "additionalProperties": {
               "type": "number"
-            }
+            },
+            "description": "Provider prices the index is the median of. Method v2: each is the median of that provider's run medians over the last hour."
+          },
+          "rawByProvider": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Each provider's median in this run only (method v2)."
           },
           "change24h": {
             "type": [

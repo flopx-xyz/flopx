@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS points (
   providers   INTEGER NOT NULL,
   offers      INTEGER NOT NULL,    -- GPUs listed
   available   INTEGER,             -- GPUs rentable right now (null if no source reports it)
-  by_provider TEXT    NOT NULL,    -- JSON: {provider: median}
+  by_provider TEXT    NOT NULL,    -- JSON: {provider: price the index is the median of} (v2: smoothed over 1 hour)
+  raw_provider TEXT,               -- JSON: {provider: median of this run} (v2)
   PRIMARY KEY (gpu, ts)
 );
 

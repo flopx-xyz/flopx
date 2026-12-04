@@ -30,13 +30,14 @@ cron, every 5 min
 Cloudflare Worker ──▶ /v1/* JSON API + static site (web/)
 ```
 
-### Index method (v1)
+### Index method (v2)
 
 1. **One unit.** Every offer becomes USD per single GPU per hour, on-demand. Spot and MIG slices are excluded.
 2. **Normalize.** "H100 80GB HBM3", "h100 SXM5" and "H100 SXM" map to one catalog id (`src/gpus.js`).
 3. **Clean.** Per GPU and provider, offers below 0.25× or above 4× of that provider's median are dropped.
-4. **One vote per provider.** The index is the median of provider medians, so a marketplace with many listings cannot outvote a cloud with one price.
-5. **Verifiable.** Every value ships with the per-provider medians behind it (`byProvider`). This repository is the code that runs at flopx.xyz.
+4. **Smoothed over one hour (v2).** A provider's price is the median of its run medians over the last hour, so a listing that blinks out for one run does not move the index. A provider with no data for an hour drops out.
+5. **One vote per provider.** The index is the median of provider prices, so a marketplace with many listings cannot outvote a cloud with one price.
+6. **Verifiable.** Every value ships with the provider prices behind it (`byProvider`, smoothed) and this run's medians (`rawByProvider`). This repository is the code that runs at flopx.xyz.
 
 Alongside the price, each GPU reports **availability**: how many units are rentable right now (`available`) out of how many are listed (`offers`).
 
