@@ -30,6 +30,10 @@ cron, every 5 min
 Cloudflare Worker ──▶ /v1/* JSON API + static site (web/)
 ```
 
+### Verify it yourself
+
+Every run's raw offers are published and hashed, and every oracle transaction on Robinhood Chain carries a root over those hashes. `node scripts/verify.mjs [tx]` reads the root from the chain, checks every hash and recomputes the on-chain prices from the raw offers. Details: https://flopx.xyz/verify
+
 ### Index method (v2)
 
 1. **One unit.** Every offer becomes USD per single GPU per hour, on-demand. Spot and MIG slices are excluded.

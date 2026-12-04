@@ -4,6 +4,7 @@ import { GPUS, GPU_BY_ID, HEADLINE } from "./gpus.js";
 import { METHOD_VERSION, SMOOTH_MS, smooth } from "./indexer.js";
 import { buildQuality, qualitySnapshot } from "./quality.js";
 import { tokenPrices } from "./tokens.js";
+import { rawRecord, sha256, anchorRoot, encodeAnchor, RAW_RETENTION } from "./proof.js";
 import { createAlert, listAlerts, deleteAlert, checkAlerts, AlertError, ALERT_LIMITS } from "./alerts.js";
 import { XFLOP, tokenStats } from "./token.js";
 import { syncSwaps, swapCandles } from "./swaps.js";
@@ -273,6 +274,30 @@ export async function handle(request, env, fetchFn = fetch) {
         return data ? json(data) : json({ error: "no data yet" }, 503, 0);
       }
       if (p === "/v1/status") return json(await status(env), 200, 30);
+      if (p.startsWith("/v1/raw")) {
+        const ts = Number(p.slice("/v1/raw/".length));
+        if (p === "/v1/raw") {
+          const from = Number(url.searchParams.get("from") || 0), to = Number(url.searchParams.get("to") || Date.now());
+          const { results } = await env.DB.prepare("SELECT ts, hash FROM raw_runs WHERE ts >= ? AND ts <= ? ORDER BY ts LIMIT 300").bind(from, to).all();
+          return json({ runs: (results ?? []).map((r) => [Number(r.ts), r.hash]) }, 200, 60);
+        }
+        if (!Number.isInteger(ts) || ts <= 0) return json({ error: "use /v1/raw/{ts} with a run time in unix ms" }, 400, 0);
+        const r = await env.DB.prepare("SELECT hash, data FROM raw_runs WHERE ts = ?").bind(ts).first();
+        if (!r) return json({ error: "no raw run at this time (kept 90 days)" }, 404, 0);
+        return new Response(String(r.data), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400, immutable", "x-flopx-sha256": String(r.hash), ...CORS } });
+      }
+      if (p === "/v1/anchors" || p.startsWith("/v1/anchors/")) {
+        const root = p.slice("/v1/anchors/".length).toLowerCase().replace(/^0x/, "");
+        const pub = (a) => ({ root: a.root, from: Number(a.from_ts), to: Number(a.to_ts), runs: Number(a.runs), tx: a.tx, at: new Date(Number(a.at)).toISOString(), explorer: "https://robinhoodchain.blockscout.com/tx/" + a.tx });
+        if (p === "/v1/anchors") {
+          const { results } = await env.DB.prepare("SELECT * FROM anchors ORDER BY to_ts DESC LIMIT ?").bind(Math.min(100, Number(url.searchParams.get("limit")) || 24)).all();
+          return json({ oracle: env.ORACLE_ADDRESS || null, anchors: (results ?? []).map(pub) }, 200, 60);
+        }
+        const a = await env.DB.prepare("SELECT * FROM anchors WHERE root = ?").bind(root).first();
+        if (!a) return json({ error: "no such anchor" }, 404, 0);
+        const { results } = await env.DB.prepare("SELECT ts, hash FROM raw_runs WHERE ts >= ? AND ts <= ? ORDER BY ts").bind(a.from_ts, a.to_ts).all();
+        return json({ ...pub(a), list: (results ?? []).map((r) => [Number(r.ts), r.hash]) }, 200, 300);
+      }
       if (p === "/v1/tokens") {
         const idx = await latestIndex(env.DB);
         if (!idx) return json({ error: "no data yet" }, 503, 0);
@@ -383,7 +408,18 @@ export default {
           .catch((e) => console.warn(`alerts check failed: ${e.message}`)));
         // On-chain oracle (no-op until ORACLE_ADDRESS and ORACLE_KEY are set).
         let st;
-        try { const tx = await pushOracle(env, run); st = { at: Date.now(), ok: true, tx }; if (tx) console.log(`oracle push ${tx}`); }
+        // Anchor: a root over the raw runs since the last anchored one rides along in the push calldata.
+        let anchor = null;
+        try {
+          const { results: pend } = await env.DB.prepare("SELECT ts, hash FROM raw_runs WHERE ts > (SELECT COALESCE(MAX(to_ts), 0) FROM anchors) AND ts <= ? ORDER BY ts").bind(run.at).all();
+          if (pend?.length) anchor = { root: await anchorRoot(pend), from: Number(pend[0].ts), to: Number(pend[pend.length - 1].ts), runs: pend.length };
+        } catch (e) { console.warn(`anchor skipped: ${e.message}`); }
+        try {
+          const tx = await pushOracle(env, run, anchor ? encodeAnchor(anchor.root, anchor.from, anchor.to) : "");
+          st = { at: Date.now(), ok: true, tx }; if (tx) console.log(`oracle push ${tx}`);
+          if (tx && anchor) await env.DB.prepare("INSERT OR REPLACE INTO anchors (root, from_ts, to_ts, runs, tx, at) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(anchor.root, anchor.from, anchor.to, anchor.runs, tx, Date.now()).run().catch((e) => console.warn(`anchor not saved: ${e.message}`));
+        }
         catch (e) { st = { at: Date.now(), ok: false, error: String([e.shortMessage, e.details, e.cause?.message].filter(Boolean).join(" / ") || e.message).slice(0, 400) }; console.warn(`oracle push failed: ${st.error}`); }
         const kv = "INSERT INTO kv (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts";
         if (env.ORACLE_ADDRESS) await env.DB.prepare(kv).bind("oracle", JSON.stringify(st), st.at).run().catch(() => {});
@@ -415,6 +451,13 @@ export default {
         try { run = await smoothRun(env.DB, run); }
         catch (e) { console.warn(`smoothing failed, storing raw run: ${e.message}`); }
         await store(env.DB, run);
+        try {
+          const raw = rawRecord(run.at, METHOD_VERSION, run.observations);
+          await env.DB.batch([
+            env.DB.prepare("INSERT OR REPLACE INTO raw_runs (ts, hash, data) VALUES (?, ?, ?)").bind(run.at, await sha256(raw), raw),
+            env.DB.prepare("DELETE FROM raw_runs WHERE ts < ?").bind(run.at - RAW_RETENTION),
+          ]);
+        } catch (e) { console.warn(`raw run not stored: ${e.message}`); }
         await env.DB.prepare("INSERT INTO kv (k, v, ts) VALUES ('quality', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts")
           .bind(JSON.stringify(qualitySnapshot(run.at, run.rows)), run.at).run().catch((e) => console.warn(`quality snapshot failed: ${e.message}`));
         console.log(`stored ${run.rows.length} GPUs at ${new Date(run.at).toISOString()}`);

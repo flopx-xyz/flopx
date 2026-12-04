@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify the index · FLOPX</title>
+<meta name="description" content="Check the FLOPX GPU index yourself: raw offers of every run are hashed and anchored on Robinhood Chain in each oracle transaction.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=4">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.v-tab .mono{font-family:var(--mono)}
+.v-tab td,.v-tab th{white-space:nowrap}
+.v-mu{color:var(--muted);font-size:12px;font-family:var(--mono)}
+ol.v-steps{line-height:1.75;padding-left:22px}
+</style>
+</head>
+<body data-page="Verify">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx verify</div>
+  <h1>Don't trust. Verify.</h1>
+  <p class="lede">Every run's raw offers are published and hashed. Every oracle transaction on Robinhood Chain carries a root over those hashes. Anyone can rebuild the on-chain prices from the raw data with the open code.</p>
+</div></section>
+<main class="wrap">
+  <section class="sec">
+    <div class="num-eb">01 / How it works</div>
+    <ol class="v-steps mu">
+      <li>Every 5 minutes the collector stores the raw offers it used, as one JSON record: <a class="acc" href="/v1/raw">/v1/raw</a>, <code>/v1/raw/{ts}</code>. Its SHA-256 is fixed at that moment.</li>
+      <li>Each oracle push (on a 1% move, at least hourly) appends a root to its transaction input: SHA-256 over the lines <code>ts:hash</code> of every run since the previous push. The contract ignores those bytes; the chain keeps them forever.</li>
+      <li>To check: read the root from the transaction, hash the list of runs, hash each raw run, recompute the index of the pushed run (median per provider, one-hour smoothing, median of providers) and compare with the prices the same transaction wrote.</li>
+    </ol>
+<pre class="code">git clone https://github.com/flopx-xyz/flopx && cd flopx && npm install
+node scripts/verify.mjs            # latest anchored push
+node scripts/verify.mjs 0x&lt;tx&gt;     # any oracle transaction</pre>
+    <p class="mu small">Tail of the transaction input: <code>"FLPX"</code> <code>0x01</code>, root (32 bytes), first run (uint64, unix ms), last run (uint64, unix ms). Raw runs are kept 90 days; anyone can mirror them. Anchoring started with method v2; a run in the first hour after that has no raw history for smoothing and will not recompute exactly.</p>
+  </section>
+  <section class="sec">
+    <div class="num-eb">02 / Latest anchors on Robinhood Chain</div>
+    <div class="panel tablewrap" style="overflow-x:auto"><table class="v-tab"><thead><tr><th>Runs</th><th>From</th><th>To</th><th>Root</th><th>Transaction</th></tr></thead><tbody id="v-list"><tr><td colspan="5" class="v-mu">Loading…</td></tr></tbody></table></div>
+    <p class="mu small" style="margin-top:16px">Data: <a class="acc" href="/v1/anchors">/v1/anchors</a>. Oracle contract: <a class="acc" id="v-oracle" href="docs.html#oracle">docs</a>.</p>
+  </section>
+</main>
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=4"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const t = (ms) => new Date(ms).toISOString().slice(5, 16).replace("T", " ");
+  const short = (h) => h.slice(0, 10) + "…" + h.slice(-6);
+  fetch(BASE + "/v1/anchors?limit=24").then((r) => r.json()).then((d) => {
+    if (d.oracle) { $("v-oracle").href = "https://robinhoodchain.blockscout.com/address/" + d.oracle; $("v-oracle").textContent = short(d.oracle); $("v-oracle").target = "_blank"; }
+    $("v-list").innerHTML = d.anchors.length ? d.anchors.map((a) => `<tr>
+      <td class="mono">${a.runs}</td><td class="mono">${t(a.from)}</td><td class="mono">${t(a.to)}</td>
+      <td class="mono"><a class="acc" href="/v1/anchors/${esc(a.root)}">${short(a.root)}</a></td>
+      <td class="mono"><a class="acc" href="${esc(a.explorer)}" target="_blank" rel="noopener">${short(a.tx)}</a></td></tr>`).join("")
+      : `<tr><td colspan="5" class="v-mu">No anchor yet: the first one rides on the next oracle push (within the hour).</td></tr>`;
+  }).catch(() => { $("v-list").innerHTML = `<tr><td colspan="5" class="v-mu">Anchors API unreachable</td></tr>`; });
+})();
+</script>
+</body>
+</html>

@@ -26,7 +26,7 @@
   <aside class="toc">
     <b>On this page</b>
     <a href="#quick">Quick start</a><a href="#api">API reference</a><a href="#objects">Objects</a><a href="#gpus">GPU ids</a>
-    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#tokens">Price of 1M tokens</a><a href="#quality">Data quality</a><a href="#alerts">Price alerts</a><a href="#x402">Pay per answer (x402)</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
+    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#verify">Verify the index</a><a href="#tokens">Price of 1M tokens</a><a href="#quality">Data quality</a><a href="#alerts">Price alerts</a><a href="#x402">Pay per answer (x402)</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
   </aside>
   <div>
     <h2 id="quick">Quick start</h2>
@@ -134,6 +134,9 @@ require(block.timestamp - t &lt; 2 hours, "stale");   // p = 2_560000 means $2.5
 <pre class="code">curl -H "x-api-key: fx_..." https://flopx.xyz/v1/index
 curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limit</pre>
     <p>Over the limit the API answers <code>429</code> with <code>retry-after: 60</code>. Programmatic sign-in: <code>GET /v1/auth/nonce?address=0x…</code> returns a message; sign it (EIP-191 <code>personal_sign</code>) and <code>POST /v1/auth/verify</code> with <code>{"message", "signature"}</code>. Signing in again replaces the old key.</p>
+
+    <h2 id="verify">Verify the index</h2>
+    <p>The raw offers of every run are published (<code>GET /v1/raw?from=&amp;to=</code> lists runs with their SHA-256, <code>GET /v1/raw/{ts}</code> serves one run byte for byte; kept 90 days). Each oracle push appends to its transaction input <code>"FLPX" 0x01</code>, a root (32 bytes) and the first and last run time (uint64 ms each). The root is SHA-256 over the lines <code>ts:hash</code> of the runs since the previous push; <code>GET /v1/anchors</code> and <code>/v1/anchors/{root}</code> list them. <code>node scripts/verify.mjs [tx]</code> checks the root, every hash, and recomputes the pushed prices from the raw offers. Page: <a class="acc" href="verify.html">flopx.xyz/verify</a>.</p>
 
     <h2 id="tokens">Price of 1M tokens</h2>
     <p><code>GET /v1/tokens</code> turns GPU prices into the cost of generating 1M output tokens, for Llama 2 70B and Llama 3.1 8B: <code>gpuPerHour / (tokensPerSecPerGpu × 3600) × 1e6</code>. Throughput is the best MLPerf Inference result per GPU (MLCommons, closed division, datacenter, Offline, available systems, rounds v5.0 and v5.1), divided by the GPUs in that system. Each row links to the MLPerf result it uses. This is a <b>best case</b>: Offline throughput at full load with tuned software. Weights differ by result (fp4 on Blackwell, fp8 on Hopper and MI300X), so <code>cheapestByWeights</code> gives the cheapest per precision. Page: <a class="acc" href="tokens.html">flopx.xyz/tokens</a>.</p>

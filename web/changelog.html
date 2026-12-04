@@ -22,6 +22,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.16.0</span><span class="date">2026-12-04</span></div>
+    <ul>
+      <li>Verifiable index. Every run's raw offers are now published (<code class="acc">/v1/raw</code>) with their SHA-256, and each oracle transaction on Robinhood Chain carries a root over the runs since the previous push, appended after the <code class="acc">push()</code> arguments (the contract is unchanged and ignores them). <code class="acc">node scripts/verify.mjs</code> reads the root from the chain, checks every hash and recomputes the pushed prices from the raw offers. <a class="acc" href="verify.html">How it works</a>.</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.15.0</span><span class="date">2026-12-04</span></div>
     <ul>
       <li>Price of 1M tokens: <a class="acc" href="tokens.html">tokens</a> and <code class="acc">GET /v1/tokens</code> divide the live GPU price by MLPerf Inference throughput (MLCommons v5.0 and v5.1, Offline, best published result per GPU) for Llama 2 70B and Llama 3.1 8B. A best case at full load; every row links to the MLPerf result it uses and shows the weight precision.</li>

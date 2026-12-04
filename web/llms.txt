@@ -65,3 +65,6 @@ GET https://flopx.xyz/v1/tokens : USD per 1M output tokens for Llama 2 70B and L
 
 ## Data quality
 GET https://flopx.xyz/v1/quality : per GPU, sources now, range max/min, offers dropped as outliers in the latest run, share of single-source runs and index moves over 10% in 24h, flags (single source, jumpy, wide range, none rentable); per source, 24h uptime. Use it before relying on a single-source GPU price.
+
+## Verify the index
+Raw offers of every run: GET https://flopx.xyz/v1/raw?from=<ms>&to=<ms> (list of [ts, sha256]) and GET /v1/raw/{ts} (the exact JSON that was hashed). Every oracle push transaction on Robinhood Chain ends with "FLPX" 0x01 + root (32 bytes) + first run ms (uint64) + last run ms (uint64); root = sha256 of "ts:hash" lines of the runs since the previous push. GET /v1/anchors lists roots with their transactions. Script: node scripts/verify.mjs [tx] in github.com/flopx-xyz/flopx.

@@ -70,8 +70,9 @@ export function toPush(next, onchain) {
  * Push a run if anything changed enough. Returns the tx hash, or null when there was nothing to do or the oracle is off.
  * @param {{ORACLE_ADDRESS?: string, ORACLE_KEY?: string}} env
  * @param {{at:number, rows:any[]}} run
+ * @param {string} [anchor]  hex (no 0x) appended after the push() arguments, see proof.js
  */
-export async function pushOracle(env, run) {
+export async function pushOracle(env, run, anchor = "") {
   if (!env.ORACLE_ADDRESS || !env.ORACLE_KEY) return null;
   const address = /** @type {`0x${string}`} */ (env.ORACLE_ADDRESS);
   const pub = createPublicClient({ chain: robinhood, transport });
@@ -85,7 +86,7 @@ export async function pushOracle(env, run) {
   // Few RPC calls on purpose (Worker subrequest limit): nonce + gas price, sign locally, send. No estimateGas.
   const account = privateKeyToAccount(/** @type {`0x${string}`} */ (key));
   const [nonce, gasPrice] = await Promise.all([pub.getTransactionCount({ address: account.address, blockTag: "pending" }), pub.getGasPrice()]);
-  const data = encodeFunctionData({ abi: ORACLE_ABI, functionName: "push", args: [all.map((x) => x.id), all.map((x) => x.price)] });
+  const data = /** @type {`0x${string}`} */ (encodeFunctionData({ abi: ORACLE_ABI, functionName: "push", args: [all.map((x) => x.id), all.map((x) => x.price)] }) + anchor);
   const tx = await account.signTransaction({ type: "eip1559", chainId: robinhood.id, to: address, data, nonce, gas: GAS_LIMIT, maxFeePerGas: gasPrice * 2n, maxPriorityFeePerGas: 0n });
   return pub.request({ method: "eth_sendRawTransaction", params: [tx] });
 }

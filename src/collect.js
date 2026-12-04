@@ -29,5 +29,5 @@ export async function collect(fetchFn, adapters = ADAPTERS) {
       providers.push({ id: a.id, name: a.name, ok: false, observations: 0, error: String(r.reason?.message ?? r.reason) });
     }
   });
-  return { at, providers, rows: computeIndex(observations) };
+  return { at, providers, rows: computeIndex(observations), observations };
 }

@@ -703,3 +703,40 @@ tests.push(
     eq((await handle(new Request("https://x.test/v1/tokens"), env)).status, 503);
   }],
 );
+
+import { rawRecord, parseRaw, encodeAnchor, decodeAnchor, anchorRoot, sha256 as sha256hex, recompute } from "../src/proof.js";
+import { encodeFunctionData } from "viem";
+import { ORACLE_ABI } from "../src/oracle.js";
+
+tests.push(
+  ["proof: raw record round-trips and keeps only indexable offers", () => {
+    const obs = [{ provider: "a", gpu: "H200", price: 4, count: 8, available: 2, region: "eu" }, { provider: "a", gpu: null, price: 1 }, { provider: "b", gpu: "H200", price: 7 }];
+    const s = rawRecord(1000, 2, obs);
+    eq(JSON.parse(s), { v: 1, ts: 1000, method: 2, observations: [["a", "H200", 4, 8, 2], ["b", "H200", 7, null, null]] });
+    eq(parseRaw(s).observations, [{ provider: "a", gpu: "H200", price: 4, count: 8, available: 2 }, { provider: "b", gpu: "H200", price: 7 }]);
+  }],
+
+  ["proof: anchor rides after push() calldata and decodes back", async () => {
+    const root = await anchorRoot([{ ts: 1, hash: "aa" }, { ts: 2, hash: "bb" }]);
+    eq(root, await sha256hex("1:aa\n2:bb"));
+    const call = encodeFunctionData({ abi: ORACLE_ABI, functionName: "push", args: [[], []] });
+    const a = decodeAnchor(call + encodeAnchor(root, 1796380000000, 1796383300000));
+    eq([a.root, a.from, a.to, a.calldata], [root, 1796380000000, 1796383300000, call]);
+    eq(decodeAnchor(call), null, "plain push has no anchor");
+  }],
+
+  ["proof: recompute matches the collector pipeline (computeIndex + smooth)", async () => {
+    const h = 60_000, t0 = 10 * 3_600_000;
+    const runs = [
+      [t0 - 10 * h, [{ provider: "a", gpu: "H200", price: 4 }, { provider: "b", gpu: "H200", price: 6 }]],
+      [t0 - 5 * h, [{ provider: "a", gpu: "H200", price: 4 }, { provider: "b", gpu: "H200", price: 6 }]],
+      [t0, [{ provider: "a", gpu: "H200", price: 4 }, { provider: "b", gpu: "H200", price: 9 }]],
+    ];
+    const raws = runs.map(([ts, o]) => rawRecord(ts, 2, o));
+    const db = stubDb({ all: runs.slice(0, 2).map(([ts, o]) => ({ gpu: "H200", ts, by_provider: JSON.stringify(computeIndex(o)[0].byProvider), raw_provider: JSON.stringify(computeIndex(o)[0].byProvider) })) });
+    const live = await smoothRun(db, { at: t0, providers: [], rows: computeIndex(runs[2][1]) });
+    const again = recompute(raws[2], raws.slice(0, 2));
+    eq([again[0].index, again[0].byProvider, again[0].min, again[0].max], [live.rows[0].index, live.rows[0].byProvider, live.rows[0].min, live.rows[0].max]);
+    eq(again[0].index, 5, "b's one-off 9 smoothed to 6");
+  }],
+);
