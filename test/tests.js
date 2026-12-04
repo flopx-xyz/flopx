@@ -9,7 +9,7 @@ import * as lium from "../src/adapters/lium.js";
 import * as nosana from "../src/adapters/nosana.js";
 import { collect, ADAPTERS } from "../src/collect.js";
 import { handle, store, toCandles, sourceKey } from "../src/worker.js";
-import { decodeSwap, parseGtTrades, GT_LOG_BASE } from "../src/swaps.js";
+import { decodeSwap, parseGtTrades, GT_LOG_BASE, fetchSwaps } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, HOLDER_MIN } from "../src/access.js";
@@ -381,6 +381,23 @@ tests.push(
     const t = (block, kind, from, to, ts) => ({ attributes: { block_number: block, kind, from_token_amount: from, to_token_amount: to, block_timestamp: ts, is_anomalous: false } });
     const rows = parseGtTrades({ data: [t(12, "sell", "1000", "0.002", "2026-12-03T13:00:02Z"), t(11, "buy", "0.001", "1000", "2026-12-03T13:00:01Z"), t(11, "buy", "0.003", "1000", "2026-12-03T13:00:01Z"), t(9, "buy", "1", "1", "2026-12-03T12:00:00Z")] }, 10);
     eq(rows.map((r) => [r.block, r.logIndex - GT_LOG_BASE, r.side, r.eth, r.priceEth]), [[11, 0, "buy", 0.003, 0.000003], [11, 1, "buy", 0.001, 0.000001], [12, 0, "sell", 0.002, 0.000002]]);
+  }],
+  ["swap sync: no JSON-RPC batches, stays in budget, reports how far it got", async () => {
+    const word = (v) => (v < 0n ? (1n << 256n) + v : v).toString(16).padStart(64, "0");
+    const log = (block) => ({ blockNumber: "0x" + block.toString(16), logIndex: "0x0", data: "0x" + word(-(10n ** 15n)) + word(10n ** 21n) + word(1n << 96n) + word(1n) + word(0n) + word(0n) });
+    const calls = [];
+    const fake = async (_u, o) => {
+      const b = JSON.parse(o.body); calls.push(b);
+      if (Array.isArray(b)) return new Response("no batches", { status: 429 });
+      if (b.method === "eth_getLogs") return Response.json({ result: [log(101), log(102), log(103)] });
+      return Response.json({ result: { number: b.params[0], timestamp: "0x" + (1000 + parseInt(b.params[0], 16)).toString(16) } });
+    };
+    const all = await fetchSwaps(fake, 100, 200);
+    eq([all.swaps.length, all.done, all.scannedTo, all.swaps[0].ts], [3, true, 200, 1101000]);
+    ok(calls.every((c) => !Array.isArray(c)), "one block per call");
+    calls.length = 0;
+    const part = await fetchSwaps(fake, 100, 200, 4); // room for getLogs + 1 block (each call keeps 3 subrequests for retries)
+    eq([part.swaps.length, part.done, part.scannedTo, calls.length], [1, false, 101, 2]);
   }],
   ["wallet sign-in issues a key with the right tier", async () => {
     const wallet = privateKeyToAccount("0x" + "11".repeat(32));
