@@ -433,7 +433,7 @@
       },
       "post": {
         "summary": "Ask a GPU question in plain language (x402 after the free daily limit)",
-        "description": "Answers only from FLOPX data (live index, model-fit setups, quantum list prices). Free per UTC day: 5 without a key, 20 with an API key, 100 for XFLOP holders. Past the limit the server answers HTTP 402 with a PAYMENT-REQUIRED header (base64 of the same JSON body). To pay: send at least the price in USDG or ETH on Robinhood Chain (chain id 4663) to payTo, then retry with a PAYMENT-SIGNATURE header. Any amount above the price stays as credit for later answers from the same wallet. Note: the scheme is \"flopx-transfer\" (on-chain transfer plus a signed tx hash), not the standard x402 \"exact\" scheme, so a generic x402 client needs this extra step.",
+        "description": "Answers only from FLOPX data (live index, model-fit setups, quantum list prices). Free per UTC day: 5 without a key, 20 with an API key, 100 for XFLOP holders. Past the limit the server answers HTTP 402 with a PAYMENT-REQUIRED header (base64 of the same JSON body). To pay: send at least the price in USDG or ETH on Robinhood Chain (chain id 4663) to payTo, then retry with a PAYMENT-SIGNATURE header. Any amount above the price stays as credit for later answers from the same wallet. Two schemes: \"exact\" (standard x402, EIP-3009 TransferWithAuthorization of USDG, EIP-712 domain \"Global Dollar\" version \"1\"; FLOPX settles and pays gas; listed first when enabled) and \"flopx-transfer\" (on-chain transfer plus a signed tx hash).",
         "operationId": "ask",
         "parameters": [
           {
@@ -449,7 +449,7 @@
             "name": "PAYMENT-SIGNATURE",
             "in": "header",
             "required": false,
-            "description": "Only past the free limit. Base64 of JSON {\"txHash\":\"0x...\",\"signature\":\"0x...\"} where signature is EIP-191 personal_sign of the text \"FLOPX payment <txHash in lowercase>\" by the wallet that sent the transfer. X-PAYMENT is accepted as an alias.",
+            "description": "Only past the free limit. Base64 JSON. Scheme exact: {\"x402Version\":2,\"accepted\":{...},\"payload\":{\"signature\":\"0x...\",\"authorization\":{\"from\",\"to\",\"value\",\"validAfter\",\"validBefore\",\"nonce\"}}}. Scheme flopx-transfer: {\"txHash\":\"0x...\",\"signature\":\"0x...\"} where signature is personal_sign of \"FLOPX payment <txHash in lowercase>\" by the paying wallet. X-PAYMENT is accepted as an alias.",
             "schema": {
               "type": "string"
             }

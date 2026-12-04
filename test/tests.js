@@ -555,8 +555,8 @@ tests.push(
     ok(BigInt(q.accepts[1].amount) > 6_666_666_666_666n, "ETH amount covers $0.02 with margin");
     eq(paymentRequired("u", null).accepts.length, 1, "no ETH price, USDG only");
     const p = { txHash: H(1), signature: "0x" + "ab".repeat(65) };
-    eq(parsePayment(btoa(JSON.stringify(p))), p);
-    eq(parsePayment(JSON.stringify({ x402Version: 2, payload: p })), p);
+    eq(parsePayment(btoa(JSON.stringify(p))), { kind: "transfer", ...p });
+    eq(parsePayment(JSON.stringify({ x402Version: 2, payload: p })), { kind: "transfer", ...p });
     eq([parsePayment("junk"), parsePayment(btoa('{"txHash":"0x12"}')), parsePayment(null)], [null, null, null]);
   }],
   ["x402: a transfer is credited once, only to the wallet that paid, and charged per answer", async () => {
@@ -738,5 +738,74 @@ tests.push(
     const again = recompute(raws[2], raws.slice(0, 2));
     eq([again[0].index, again[0].byProvider, again[0].min, again[0].max], [live.rows[0].index, live.rows[0].byProvider, live.rows[0].min, live.rows[0].max]);
     eq(again[0].index, 5, "b's one-off 9 smoothed to 6");
+  }],
+);
+
+import { verifyExact, chargeExact, authId, USDG_DOMAIN, AUTH_TYPES } from "../src/x402exact.js";
+
+/** Sign an EIP-3009 authorization like an x402 client would. */
+async function signAuth(account, over = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  const authorization = { from: account.address, to: PAY_TO, value: "20000", validAfter: String(now - 60), validBefore: String(now + 600), nonce: "0x" + "ab".repeat(32), ...over };
+  const signature = await account.signTypedData({ domain: USDG_DOMAIN, types: AUTH_TYPES, primaryType: "TransferWithAuthorization",
+    message: { ...authorization, value: BigInt(authorization.value), validAfter: BigInt(authorization.validAfter), validBefore: BigInt(authorization.validBefore) } });
+  return { authorization, signature };
+}
+
+/** Fake Robinhood Chain RPC for settlement. */
+function chainStub({ used = false, status = "0x1" } = {}) {
+  const sent = [];
+  const fetchFn = async (_url, init) => {
+    const { method, params } = JSON.parse(init.body);
+    if (method === "eth_sendRawTransaction") sent.push(params[0]);
+    const result = {
+      eth_call: "0x" + (used ? "1" : "0").padStart(64, "0"),
+      eth_getTransactionCount: "0x5", eth_gasPrice: "0x1312d00",
+      eth_sendRawTransaction: "0x" + "cd".repeat(32),
+      eth_getTransactionReceipt: { status, blockNumber: "0x10", logs: [] },
+      eth_blockNumber: "0x100", eth_getLogs: [],
+    }[method];
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }), { headers: { "content-type": "application/json" } });
+  };
+  return { fetchFn, sent };
+}
+
+tests.push(
+  ["x402 exact: parses a standard payment payload and checks the EIP-712 signature", async () => {
+    const acct = privateKeyToAccount("0x" + "11".repeat(32));
+    const p = await signAuth(acct);
+    const parsed = parsePayment(btoa(JSON.stringify({ x402Version: 2, accepted: { scheme: "exact" }, payload: p })));
+    eq(parsed.kind, "exact");
+    eq(await verifyExact(parsed), acct.address.toLowerCase());
+    const bad = async (over, msg) => { const q = parsePayment(JSON.stringify({ payload: await signAuth(acct, over) })); try { await verifyExact(q); return false; } catch (e) { return e instanceof PaymentError && msg.test(e.message); } };
+    ok(await bad({ to: "0x000000000000000000000000000000000000dEaD" }, /must pay/), "wrong payTo");
+    ok(await bad({ value: "19999" }, /below the price/), "too little");
+    ok(await bad({ validBefore: String(Math.floor(Date.now() / 1000) + 5) }, /expire/), "about to expire");
+    const forged = { ...parsed, authorization: { ...parsed.authorization, value: "999999" } };
+    let threw = false; try { await verifyExact(forged); } catch (e) { threw = e instanceof PaymentError; } ok(threw, "changed value breaks the signature");
+  }],
+
+  ["x402 exact: settles once, credits the value, charges the price", async () => {
+    const acct = privateKeyToAccount("0x" + "22".repeat(32));
+    const pay = parsePayment(JSON.stringify({ payload: await signAuth(acct, { value: "100000" }) }));
+    const db = x402Db(), chain = chainStub();
+    const r = await chargeExact(db, chain.fetchFn, pay, { relayerKey: "33".repeat(32) });
+    eq([r.payer, r.credited, r.balanceMicro, r.tx, chain.sent.length], [acct.address.toLowerCase(), 100000, 80000, "0x" + "cd".repeat(32), 1]);
+    ok(db.pays.has(authId(pay.authorization)), "stored under from + nonce");
+    const again = await chargeExact(db, chain.fetchFn, pay, { relayerKey: "33".repeat(32) });
+    eq([again.credited, again.balanceMicro, chain.sent.length], [0, 60000, 1], "same authorization: no second settlement, spends the credit");
+  }],
+
+  ["x402 exact: an authorization used elsewhere is refused", async () => {
+    const acct = privateKeyToAccount("0x" + "44".repeat(32));
+    const pay = parsePayment(JSON.stringify({ payload: await signAuth(acct) }));
+    let msg = ""; try { await chargeExact(x402Db(), chainStub({ used: true }).fetchFn, pay, { relayerKey: "33".repeat(32) }); } catch (e) { msg = e.message; }
+    ok(/already used on-chain/.test(msg), msg);
+  }],
+
+  ["x402 402 offers exact first only when the relayer is on", () => {
+    eq(paymentRequired("https://x/v1/ask", null, { exact: true }).accepts.map((a) => a.scheme), ["exact", "flopx-transfer"]);
+    eq(paymentRequired("https://x/v1/ask", null, { exact: true }).accepts[0].extra.name, "Global Dollar");
+    eq(paymentRequired("https://x/v1/ask", null).accepts.map((a) => a.scheme), ["flopx-transfer"]);
   }],
 );

@@ -22,6 +22,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.17.0</span><span class="date">2026-12-04</span></div>
+    <ul>
+      <li>x402: support for the standard <code class="acc">exact</code> scheme. USDG on Robinhood Chain does support EIP-3009 (EIP-712 domain "Global Dollar", version "1"); our earlier docs said it did not, which was wrong. When the relayer is switched on, the 402 lists <code class="acc">exact</code> first: a standard x402 client signs one gas-free <code class="acc">TransferWithAuthorization</code> and FLOPX settles it. The <code class="acc">flopx-transfer</code> scheme stays.</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.16.0</span><span class="date">2026-12-04</span></div>
     <ul>
       <li>Verifiable index. Every run's raw offers are now published (<code class="acc">/v1/raw</code>) with their SHA-256, and each oracle transaction on Robinhood Chain carries a root over the runs since the previous push, appended after the <code class="acc">push()</code> arguments (the contract is unchanged and ignores them). <code class="acc">node scripts/verify.mjs</code> reads the root from the chain, checks every hash and recomputes the pushed prices from the raw offers. <a class="acc" href="verify.html">How it works</a>.</li>

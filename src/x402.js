@@ -10,9 +10,10 @@
 //   4. The Worker reads the transfer on-chain, credits its USD value to the payer once, and charges the price
 //      per answer from that balance. The same header keeps working until the balance runs out.
 //
-// USDG on Robinhood Chain has no EIP-3009, so the signature-based "exact" scheme would need Permit2 plus a
-// settlement transaction paid by the server (gas ~ the price of a question). A transfer receipt costs us nothing.
-// Money goes straight to payTo; the Worker holds no key for it.
+// The standard x402 "exact" scheme is offered too when a relayer key is set (x402exact.js): USDG on Robinhood Chain
+// supports EIP-3009 transferWithAuthorization (EIP-712 domain "Global Dollar", version "1"), so an agent signs once,
+// gas-free, and the relayer submits the transfer. The "flopx-transfer" scheme above needs no relayer at all.
+// Money goes straight to payTo either way; the Worker holds no key for it.
 import { recoverMessageAddress, getAddress } from "viem";
 import { rpc } from "./swaps.js";
 
@@ -35,14 +36,20 @@ export const paymentMessage = (txHash) => `FLOPX payment ${String(txHash).toLowe
 
 /**
  * 402 body (x402 v2 shape). ETH is offered only when the ETH price is known.
- * @param {string} resourceUrl @param {number|null} ethUsd @param {{payTo?:string, error?:string, balanceMicro?:number}} [o]
+ * @param {string} resourceUrl @param {number|null} ethUsd @param {{payTo?:string, error?:string, balanceMicro?:number, exact?:boolean}} [o]
  */
 export function paymentRequired(resourceUrl, ethUsd, o = {}) {
   const payTo = getAddress(o.payTo || PAY_TO);
-  const accepts = [{
+  const accepts = [];
+  // Standard clients take the first entry they support, so "exact" goes first when it is on.
+  if (o.exact) accepts.push({
+    scheme: "exact", network: NETWORK, amount: String(PRICE_MICRO), asset: getAddress(USDG), payTo, maxTimeoutSeconds: 600,
+    extra: { name: "Global Dollar", version: "1", decimals: 6, priceUsd: usd(PRICE_MICRO) },
+  });
+  accepts.push({
     scheme: SCHEME, network: NETWORK, amount: String(PRICE_MICRO), asset: getAddress(USDG), payTo, maxTimeoutSeconds: 600,
     extra: { name: "USDG", decimals: 6, priceUsd: usd(PRICE_MICRO) },
-  }];
+  });
   if (ethUsd > 0) {
     const wei = BigInt(Math.ceil((PRICE_MICRO / 1e6 / ethUsd) * 1e18 * 1.02)); // +2% so a small ETH move still covers one answer
     accepts.push({ scheme: SCHEME, network: NETWORK, amount: wei.toString(), asset: ETH, payTo, maxTimeoutSeconds: 600,
@@ -54,7 +61,7 @@ export function paymentRequired(resourceUrl, ethUsd, o = {}) {
     resource: { url: resourceUrl, description: "One FLOPX AI answer beyond the free daily limit", mimeType: "application/json" },
     accepts,
     ...(o.balanceMicro != null ? { balanceUsd: usd(o.balanceMicro) } : {}),
-    howToPay: `Send USDG or ETH on Robinhood Chain (chain id ${CHAIN_ID}) to ${payTo}. Any amount above the price stays as credit. `
+    howToPay: (o.exact ? `Standard x402: scheme "exact" (EIP-3009 transferWithAuthorization of USDG, EIP-712 domain "Global Dollar" version "1", chain ${CHAIN_ID}), no gas for you. Or: ` : "") + `Send USDG or ETH on Robinhood Chain (chain id ${CHAIN_ID}) to ${payTo}. Any amount above the price stays as credit. `
       + `Then retry with header PAYMENT-SIGNATURE: base64 of {"txHash":"0x...","signature":"<personal_sign of 'FLOPX payment <txHash>' by the paying wallet>"}. `
       + `Docs: https://flopx.xyz/docs#x402`,
   };
@@ -75,9 +82,16 @@ export function parsePayment(value) {
   const s = String(value).trim();
   try { o = JSON.parse(s.startsWith("{") ? s : atob(s)); } catch { return null; }
   const p = o?.payload && typeof o.payload === "object" ? o.payload : o;
+  if (p?.authorization && typeof p.authorization === "object") {
+    const a = p.authorization, signature = String(p.signature ?? "");
+    const addr = /^0x[0-9a-fA-F]{40}$/, int = /^[0-9]{1,78}$/;
+    if (!addr.test(a.from) || !addr.test(a.to) || ![a.value, a.validAfter, a.validBefore].every((x) => int.test(String(x)))
+      || !/^0x[0-9a-fA-F]{64}$/.test(a.nonce) || !/^0x[0-9a-fA-F]{130}$/.test(signature)) return null;
+    return { kind: "exact", signature, authorization: { from: a.from.toLowerCase(), to: a.to.toLowerCase(), value: String(a.value), validAfter: String(a.validAfter), validBefore: String(a.validBefore), nonce: a.nonce.toLowerCase() } };
+  }
   const txHash = String(p?.txHash ?? p?.transaction ?? "").toLowerCase(), signature = String(p?.signature ?? "");
   if (!/^0x[0-9a-f]{64}$/.test(txHash) || !/^0x[0-9a-fA-F]{130}$/.test(signature)) return null;
-  return { txHash, signature };
+  return { kind: "transfer", txHash, signature };
 }
 
 /**
@@ -150,15 +164,30 @@ export async function charge(db, fetchFn, pay, ethUsdFn, { now = Date.now(), pay
       credited = micro;
     }
   }
+  return { ...(await spend(db, signer, now)), credited };
+}
+
+/** Credit a settled payment once (keyed by id), into the payer's balance. @returns {Promise<number>} micro-USD credited now */
+export async function credit(db, { id, payer, asset, amount, micro, block, now }) {
+  const ins = await db.prepare("INSERT OR IGNORE INTO x402_payments (tx, payer, asset, amount, usd_micro, block, at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, payer, asset, String(amount), micro, block, now).run();
+  if (!ins.meta?.changes) return 0;
+  await db.prepare("INSERT INTO x402_balance (payer, usd_micro, spent_micro, updated) VALUES (?, ?, 0, ?) ON CONFLICT(payer) DO UPDATE SET usd_micro = usd_micro + excluded.usd_micro, updated = excluded.updated")
+    .bind(payer, micro, now).run();
+  return micro;
+}
+
+/** Take one answer's price from a payer's balance. Throws PaymentError (with .balanceMicro) when too low. */
+export async function spend(db, payer, now = Date.now()) {
   const row = await db.prepare("UPDATE x402_balance SET usd_micro = usd_micro - ?, spent_micro = spent_micro + ?, updated = ? WHERE payer = ? AND usd_micro >= ? RETURNING usd_micro")
-    .bind(PRICE_MICRO, PRICE_MICRO, now, signer, PRICE_MICRO).first();
+    .bind(PRICE_MICRO, PRICE_MICRO, now, payer, PRICE_MICRO).first();
   if (!row) {
-    const b = await db.prepare("SELECT usd_micro FROM x402_balance WHERE payer = ?").bind(signer).first();
-    const e = new PaymentError(`balance too low: $${usd(Number(b?.usd_micro ?? 0))}, one answer costs $${usd(PRICE_MICRO)}. Send another transfer.`);
+    const b = await db.prepare("SELECT usd_micro FROM x402_balance WHERE payer = ?").bind(payer).first();
+    const e = new PaymentError(`balance too low: ${usd(Number(b?.usd_micro ?? 0))}, one answer costs ${usd(PRICE_MICRO)}. Pay again.`);
     e.balanceMicro = Number(b?.usd_micro ?? 0);
     throw e;
   }
-  return { payer: signer, balanceMicro: Number(row.usd_micro), credited };
+  return { payer, balanceMicro: Number(row.usd_micro) };
 }
 
 /** Give one answer back (the model failed after we charged). */
