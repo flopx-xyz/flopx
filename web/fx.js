@@ -106,24 +106,40 @@
     const box = document.createElement("div"); box.className = "waves";
     const cv = document.createElement("canvas"); box.appendChild(cv); host.prepend(box);
     const ctx = cv.getContext("2d");
-    let W = 0, H = 0, t = 0;
-    const size = () => { const d = devicePixelRatio || 1; W = box.clientWidth; H = box.clientHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
-    size(); addEventListener("resize", size);
-    const frame = () => {
+    const phone = matchMedia("(max-width: 640px)").matches;
+    const n = phone ? Math.round(lines / 2) : lines, step = phone ? 12 : 8;
+    let W = 0, H = 0, t = 0, seen = true, last = 0, raf = 0;
+    const draw = () => {
       ctx.clearRect(0, 0, W, H);
-      for (let i = 0; i < lines; i++) {
-        const k = i / lines, amp = H * (0.12 + 0.22 * Math.sin(k * Math.PI)), ph = k * 6 + t;
+      for (let i = 0; i < n; i++) {
+        const k = i / n, amp = H * (0.12 + 0.22 * Math.sin(k * Math.PI)), ph = k * 6 + t;
         ctx.beginPath();
-        for (let x = 0; x <= W; x += 8) {
+        for (let x = 0; x <= W; x += step) {
           const y = H * 0.55 + Math.sin(x * 0.004 + ph) * amp * Math.sin(x * 0.0013 + t * 0.4 + k * 2) + Math.sin(x * 0.011 - t + k * 9) * 6;
           x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         }
         ctx.strokeStyle = `rgba(${typeof color === "function" ? color() : color},${0.05 + 0.22 * Math.pow(Math.sin(k * Math.PI), 2)})`; ctx.lineWidth = 1; ctx.stroke();
       }
-      t += 0.006;
-      if (!reduce) requestAnimationFrame(frame);
     };
-    frame();
+    // phones slide the address bar in and out while scrolling, which fires resize: skip small height changes
+    const size = () => {
+      const w = box.clientWidth, h = box.clientHeight;
+      if (cv.width && w === W && Math.abs(h - H) < 80) { draw(); return; }
+      const d = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
+      W = w; H = h; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); draw();
+    };
+    // about 30 frames a second, only while the hero is on screen and the tab is visible
+    const frame = (now) => {
+      raf = 0;
+      if (!seen || document.hidden) return;
+      if (now - last > 33) { last = now; t += 0.012; draw(); }
+      raf = requestAnimationFrame(frame);
+    };
+    const go = () => { if (!reduce && !raf && seen && !document.hidden) raf = requestAnimationFrame(frame); };
+    size(); addEventListener("resize", size);
+    if ("IntersectionObserver" in window) new IntersectionObserver((es) => { seen = es[0].isIntersecting; go(); }).observe(box);
+    document.addEventListener("visibilitychange", go);
+    go();
   }
 
   window.FXA = { matrix, decode, countUp, reveal, stagger, blip, reduce, waves };

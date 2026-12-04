@@ -198,3 +198,35 @@ input,select{color:var(--text)}
 }
 .lc-spark,.chart,.arch{color:var(--ink)}
 .themebtn{cursor:pointer;min-width:74px}
+
+/* phone: nothing wider than the screen, smaller type, nav as a scroll row, wide tables scroll */
+@media (max-width:640px){
+  html,body{overflow-x:clip}
+  .wrap{padding-left:18px;padding-right:18px}
+  .navin{height:auto;flex-wrap:wrap;gap:0 10px;padding-top:12px;padding-bottom:0}
+  .navin .logo{font-size:20px}.navin .logo img{width:24px;height:24px}
+  .navin .cta{margin-left:auto;gap:6px}
+  .navin .cta .xbtn,.navin .cta .solid{display:none}
+  .navin .cta .btn{padding:8px 10px;font-size:9.5px;letter-spacing:.12em}
+  nav{display:flex!important;order:3;flex:0 0 100%;justify-content:flex-start;overflow-x:auto;gap:20px;padding:14px 0 12px;font-size:10px;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav a::after{display:none}
+  h1{font-size:40px}.phero h1{font-size:36px}h2{font-size:30px}
+  .heroin{padding:44px 18px 40px}.sec{padding:56px 0 0}
+  .lede{font-size:16px}
+  .herocta{flex-wrap:wrap}
+  .tablewrap,.heatwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .ihead{flex-wrap:wrap;gap:12px}.tabs{flex-wrap:wrap}
+  .fcta-in{padding:56px 18px}.fcta-in>*{min-width:0}.fcta-h{font-size:34px}
+  .fcta-form{min-width:0}.fcta-form input{min-width:0;width:100%}
+  .fgrid{gap:28px}
+  .fca{flex-wrap:wrap;min-width:0}.fca code{word-break:break-all}
+  .doc{grid-template-columns:1fr!important}.doc>*{min-width:0}.doc .toc{display:none}
+  .doc pre{overflow-x:auto;max-width:100%}
+  #calc-out,#f-out{overflow-x:auto}
+  .gstats{grid-template-columns:1fr 1fr!important}
+  code.acc,li code{word-break:break-all}
+  .tkc-ohlc{flex-wrap:wrap}
+  .doc table{display:block;overflow-x:auto;max-width:100%}
+  .doc a.acc,.doc code{word-break:break-all}
+}

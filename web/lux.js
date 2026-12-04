@@ -3,7 +3,7 @@
 (function () {
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Headings rise instead of the old glyph decode.
-  if (window.FXA) FXA.decode = () => {};
+  if (window.FXA) { FXA.decode = () => {}; FXA.matrix = () => {}; } // old effects are hidden in this look, so never run them
   // ?dark previews the dark theme without saving it
   if (/[?&]dark/.test(location.search)) document.documentElement.dataset.theme = "dark";
   // ?bg=1c1c1c previews another background shade
