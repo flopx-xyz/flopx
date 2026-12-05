@@ -19,12 +19,22 @@
 .pv .n{font:500 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .pv b{display:block;margin-top:6px;font:700 52px/1 var(--head);color:var(--text)}
 .pv .c{margin-top:8px;font:13px/1.6 var(--mono);color:var(--muted)}
-.mx td:nth-child(n+2),.mx th:nth-child(n+2){text-align:right}
-.mx td:nth-child(n+2){font-family:var(--mono)}
-.mx td.lo{font-weight:700;color:var(--text)}
-.mx td.lo::after{content:" ●";font-size:9px;vertical-align:middle}
-.mx td.na{color:var(--muted)}
-.mx tr{cursor:pointer}
+.mx{width:100%;table-layout:fixed;border-collapse:collapse}
+.mx col.g{width:22%}
+.mx col.gap{width:11%}
+.mx th,.mx td{padding:15px 26px 15px 0 !important;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mx th:first-child,.mx td:first-child{text-align:left;padding-left:22px !important}
+.mx th{font:500 11px var(--mono) !important;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.mx td{font:15px var(--mono);color:var(--muted);border-top:1px solid var(--border)}
+.mx td:first-child{font:500 16px var(--body,inherit);color:var(--text)}
+.mx td.ix{color:var(--text)}
+.mx td.lo{position:relative;font-weight:700;color:var(--text)}
+.mx td.lo::after{content:"";position:absolute;right:10px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--text)}
+.mx td.na{color:var(--hair,#bdbdb9)}
+.mx td.gp{color:var(--text)}
+.mx tbody tr{cursor:pointer}
+.mx tbody tr:hover td{background:var(--bg2,rgba(0,0,0,.04))}
+.mx tr.on td{background:var(--bg2,rgba(0,0,0,.04))}
 .mx tr.on td:first-child{font-weight:700}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .tabs button{background:transparent;border:1px solid var(--border);border-radius:999px;color:var(--muted);font:13px var(--mono);padding:6px 12px;cursor:pointer}
@@ -53,7 +63,7 @@
 
   <section class="sec">
     <div class="num-eb">02 / Price per GPU-hour, by provider</div>
-    <div class="panel tablewrap" style="overflow-x:auto"><table class="mx"><thead id="mx-h"></thead><tbody id="mx"></tbody></table></div>
+    <div class="panel tablewrap" style="overflow-x:auto"><table class="mx"><colgroup id="mx-c"></colgroup><thead id="mx-h"></thead><tbody id="mx"></tbody></table></div>
     <p class="mu small" id="mx-meta" style="margin-top:12px"></p>
   </section>
 
@@ -81,8 +91,9 @@
 
   function table() {
     const ps = view.providers.filter((p) => p.gpus > 0);
+    $("mx-c").innerHTML = `<col class="g"><col>${ps.map(() => "<col>").join("")}<col class="gap">`;
     $("mx-h").innerHTML = `<tr><th>GPU</th><th>Index</th>${ps.map((p) => `<th>${esc(p.name.replace(" Network", ""))}</th>`).join("")}<th>Gap</th></tr>`;
-    $("mx").innerHTML = view.gpus.map((g) => `<tr data-g="${g.gpu}" class="${g.gpu === gpu ? "on" : ""}"><td>${esc(g.label)}</td><td>${usd(g.index)}</td>${ps.map((p) => { const v = g.byProvider[p.id]; return v == null ? `<td class="na">–</td>` : `<td class="${g.cheapest === p.id ? "lo" : ""}">${usd(v)}</td>`; }).join("")}<td>${g.spread != null ? g.spread.toFixed(0) + "%" : "–"}</td></tr>`).join("");
+    $("mx").innerHTML = view.gpus.map((g) => `<tr data-g="${g.gpu}" class="${g.gpu === gpu ? "on" : ""}"><td>${esc(g.label)}</td><td class="ix">${usd(g.index)}</td>${ps.map((p) => { const v = g.byProvider[p.id]; return v == null ? `<td class="na">–</td>` : `<td class="${g.cheapest === p.id ? "lo" : ""}">${usd(v)}</td>`; }).join("")}${g.spread != null ? `<td class="gp">${g.spread.toFixed(0)}%</td>` : `<td class="na">–</td>`}</tr>`).join("");
     $("mx-meta").textContent = `● cheapest provider for that GPU. Gap = dearest provider over cheapest. Click a row to see its history. Prices as of ${view.updatedAt.slice(0, 16).replace("T", " ")} UTC.`;
   }
   function cards() {
