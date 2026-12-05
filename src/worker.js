@@ -15,6 +15,7 @@ import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, T
 import { fetchBraket, quantumTable, REFRESH_MS } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
+import { baskets } from "./baskets.js";
 import { paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, usd } from "./x402.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
@@ -291,6 +292,7 @@ export async function handle(request, env, fetchFn = fetch) {
         const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'brief'").first().catch(() => null);
         return row ? json(JSON.parse(String(row.v)), 200, 300) : json({ error: "no brief yet" }, 404, 60);
       }
+      if (p === "/v1/baskets") return json(await baskets(env.DB), 200, 300);
       if (p === "/v1/gpus") return json({ gpus: GPUS, headline: HEADLINE }, 200, 3600);
       if (p === "/v1/index") {
         const data = await latestIndex(env.DB);

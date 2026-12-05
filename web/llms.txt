@@ -57,6 +57,9 @@ No key needed. Without a key: 60 requests/min per IP. Sign in with a wallet at h
 - FlopxQuote example consumer: 0xe4c144a67d937512408a338278d06d636dc740d2. quote(string gpu, uint256 gpus, uint256 hours) -> (costUsd 6dp, pricePerGpuHourUsd 6dp, rentableNow, updatedAt); cheapest(string[] models, gpus, hours).
 - Source: https://github.com/flopx-xyz/flopx
 
+## Basket indices
+GET https://flopx.xyz/v1/baskets returns three basket indices of GPU rental prices (COMPUTE, DATACENTER, CONSUMER): level (base 100 at 2026-12-04T13:00Z), change24h, high, low, hourly series [ms, level], component GPUs and base prices. Equal-weight geometric mean of each GPU's hourly average index divided by its base price. Page: https://flopx.xyz/indices
+
 ## Price and availability alerts
 With an API key (x-api-key), POST https://flopx.xyz/v1/alerts {"gpu": "H100_SXM", "below": 2.5, "webhook": "https://..."} (or "above"; or "availableAbove": 8 / "availableBelow": 8 for GPUs rentable now). A Telegram bot URL https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>, a Discord webhook or a Slack incoming webhook gets a plain text message instead of JSON. Web form: https://flopx.xyz/account#alerts. FLOPX POSTs the webhook once each time the GPU index crosses the price (checked about every 5 minutes). The body is JSON (type "flopx.price_alert", gpu, condition, index, min, max, providers, available, updatedAt); header X-FLOPX-Signature = "sha256=" + hex HMAC-SHA256 of the raw body with the alert's secret (returned once at creation). GET /v1/alerts lists, DELETE /v1/alerts/{id} deletes. 5 alerts per wallet; 15 / 50 / 200 for 100k / 1M / 5M XFLOP. Docs: https://flopx.xyz/docs#alerts
 

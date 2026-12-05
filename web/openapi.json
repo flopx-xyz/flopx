@@ -1509,6 +1509,18 @@
           }
         }
       }
+    },
+    "/v1/baskets": {
+      "get": {
+        "summary": "Basket indices: the GPU rental market in one number",
+        "operationId": "baskets",
+        "description": "COMPUTE, DATACENTER and CONSUMER baskets. Level = 100 x geometric mean of each GPU's hourly average index divided by its base price (base hour 2026-12-04T13:00Z).",
+        "responses": {
+          "200": {
+            "description": "{ updatedAt, method, base: {at, level, prices}, baskets: [{id, label, note, gpus, level, change24h, high, low, series: [[ms, level]]}] }"
+          }
+        }
+      }
     }
   },
   "components": {

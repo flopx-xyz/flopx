@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLOPX · alerts</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ededea;--ink:#111;--mu:#6b6b68;--line:rgba(0,0,0,.18)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1600px;height:900px;background:var(--bg);color:var(--ink);overflow:hidden}
+body{font-family:"Barlow",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.card{position:relative;width:1600px;height:900px;display:grid;grid-template-columns:600px 1fr}
+.waves{position:absolute;inset:0;opacity:.22}
+.l{position:relative;padding:64px 0 56px 80px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:14px;font:700 40px "Barlow Condensed","Arial Narrow",sans-serif}
+.eb{margin-top:54px;font:500 17px "IBM Plex Mono",monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--mu)}
+h1{margin-top:18px;font:700 104px/.92 "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase}
+.lede{margin-top:26px;font:400 26px/1.35 "Barlow",sans-serif;color:var(--mu);max-width:440px}
+.foot{margin-top:auto;font:500 16px "IBM Plex Mono",monospace;letter-spacing:.18em;color:var(--mu);text-transform:uppercase}
+.r{position:relative;padding:64px 80px 56px 40px;display:flex;flex-direction:column}
+.rh{display:flex;justify-content:space-between;font:500 15px "IBM Plex Mono",monospace;letter-spacing:.18em;color:var(--mu);text-transform:uppercase;padding-bottom:12px;border-bottom:1px solid var(--ink)}
+.row{display:grid;grid-template-columns:120px 1fr;padding:20px 0;border-bottom:1px solid var(--line)}
+.msg{margin-top:28px;border:1px solid var(--ink);padding:22px 26px;background:rgba(255,255,255,.35)}
+.msg .h{font:500 14px "IBM Plex Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mu)}
+.msg .b{margin-top:10px;font:500 25px/1.4 "IBM Plex Mono",monospace}
+.cond{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--ink);margin-top:0}
+.cond>div{padding:18px 0 18px;border-bottom:1px solid var(--line)}
+.cond>div:nth-child(2n){padding-left:24px;border-left:1px solid var(--line)}
+.cond .k{font:500 14px "IBM Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--mu)}
+.cond .v{margin-top:6px;color:var(--ink);font:700 34px "Barlow Condensed","Arial Narrow",sans-serif}
+.v{font:500 16px "IBM Plex Mono",monospace;color:var(--mu);padding-top:8px;letter-spacing:.06em}
+.t{font:700 36px/1.05 "Barlow Condensed","Arial Narrow",sans-serif}
+.d{margin-top:6px;font:400 21px/1.3 "Barlow",sans-serif;color:var(--mu)}
+</style>
+</head>
+<body>
+<div class="card">
+  <svg class="waves" id="waves" width="1600" height="900"></svg>
+  <div class="l">
+    <div class="brand"><svg width="44" height="44" viewBox="0 0 40 40"><rect width="40" height="40" fill="#000"/><rect x="9.5" y="9.5" width="21" height="21" rx="2.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M13.5 15.5h13M13.5 20h9.5M13.5 24.5h6" stroke="#fff" stroke-width="2"/></svg>FLOPX</div>
+    <div class="eb">New · 04 Dec 2026</div>
+    <h1>GPU alerts,<br>in your chat.</h1>
+    <p class="lede">A message in Telegram, Discord or Slack when a GPU gets cheap, or is free to rent again. No code.</p>
+    <div class="foot">flopx.xyz/account#alerts</div>
+  </div>
+  <div class="r">
+    <div class="rh"><span>Pick a GPU and a condition</span><span>Checked every 5 min</span></div>
+    <div class="cond">
+      <div><div class="k">Price falls to</div><div class="v">H100 SXM ≤ $2.50</div></div>
+      <div><div class="k">Price rises to</div><div class="v">RTX 4090 ≥ $0.60</div></div>
+      <div><div class="k">Free to rent, at least</div><div class="v">8× B200 rentable</div></div>
+      <div><div class="k">Supply drying up</div><div class="v">A100 &lt; 50 rentable</div></div>
+    </div>
+    <div class="msg"><div class="h">The message you get · example</div><div class="b">FLOPX alert · H100 SXM: $2.41/GPU-hour, 12 rentable now (below $2.50). flopx.xyz/gpu?id=H100_SXM</div></div>
+    <div class="rh" style="margin-top:auto;border:0;border-top:1px solid var(--line);padding:14px 0 0"><span>Free with any wallet · 5 alerts</span><span>15 / 50 / 200 with 100k / 1M / 5M $XFLOP</span></div>
+  </div>
+</div>
+<script>
+let w = "";
+for (let i = 0; i < 34; i++) {
+  const k = i / 34, amp = 900 * (0.08 + 0.18 * Math.sin(k * Math.PI)), ph = k * 6;
+  let d = "";
+  for (let x = 0; x <= 1600; x += 16) { const y = 560 + Math.sin(x * 0.004 + ph) * amp * Math.sin(x * 0.0013 + k * 2); d += (x ? "L" : "M") + x + " " + y.toFixed(1); }
+  w += `<path d="${d}" fill="none" stroke="#111" stroke-opacity="${(0.05 + 0.2 * Math.sin(k * Math.PI) ** 2).toFixed(3)}"/>`;
+}
+document.getElementById("waves").innerHTML = w;
+</script>
+</body>
+</html>

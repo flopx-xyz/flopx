@@ -17,6 +17,7 @@ import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
 import { parseBraket, quantumTable, AWS_DEVICES } from "../src/quantum.js";
+import { buildBaskets, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { ask, examples, EXAMPLES, buildContext, takeQuota, cleanQuestion, DEEPSEEK_URL } from "../src/ask.js";
 import { checkWebhook, sign, holds, createAlert, checkAlerts, AlertError, MAX_FAILS, targetOf, payload, alertText } from "../src/alerts.js";
 import { paymentRequired, parsePayment, charge, paymentMessage, PaymentError, USDG, PAY_TO, XFLOP_TOKEN, DEAD, BURN_SINCE } from "../src/x402.js";
@@ -595,6 +596,22 @@ tests.push(
 );
 
 tests.push(
+  ["basket index: base 100, geometric mean, carry forward, 24h change", () => {
+    const B = [{ id: "X", label: "X", note: "", gpus: ["A", "B"] }];
+    const rows = [
+      { gpu: "A", t: BASE_TS - BH, v: 99 },                       // before base: ignored
+      { gpu: "A", t: BASE_TS, v: 2 }, { gpu: "B", t: BASE_TS, v: 10 },
+      { gpu: "A", t: BASE_TS + BH, v: 4 },                         // B missing: carried at 10
+      { gpu: "A", t: BASE_TS + 24 * BH, v: 2 }, { gpu: "B", t: BASE_TS + 24 * BH, v: 11 },
+    ];
+    const r = buildBaskets(rows, B);
+    eq(r.base.prices, { A: 2, B: 10 });
+    const b = r.baskets[0];
+    eq(b.series, [[BASE_TS, 100], [BASE_TS + BH, 141.42], [BASE_TS + 24 * BH, 104.88]]);
+    eq([b.level, b.change24h, b.high, b.low], [104.88, 4.88, 141.42, 100]);
+    eq(buildBaskets([], B).baskets[0].level, null);
+  }],
+
   ["alerts accept only public https webhooks", () => {
     eq(checkWebhook("https://hooks.example.com/x?y=1"), "https://hooks.example.com/x?y=1");
     for (const bad of ["http://example.com/x", "https://localhost/x", "https://127.0.0.1/x", "https://[::1]/x", "https://printer.local/x",

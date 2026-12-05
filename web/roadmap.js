@@ -44,7 +44,7 @@
     { n: "04", name: "Compute markets", when: "Later · research", status: "later",
       lead: "The index as a reference price for compute deals.",
       items: [
-        ["later", "Basket indices", "FLOPX-H100, FLOPX-Datacenter, FLOPX-Consumer"],
+        ["done", "Basket indices", "FLOPX Compute, Datacenter and Consumer: the GPU market in one number, base 100", "indices.html"],
         ["later", "Historical data", "Full index history exports for builders and researchers"],
         ["later", "Settlement reference", "Contracts that price compute deals against the FLOPX index"],
         ["later", "Agent procurement", "Agents pick a GPU, price it against the index and hand off to the provider"],
