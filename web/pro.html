@@ -30,6 +30,9 @@
 .wal{font:13px var(--mono);color:var(--muted);line-height:1.8}
 .wal b{color:var(--text);font-weight:600}
 .lvl{font:700 72px/1 var(--head);color:var(--text)}
+.chips label.all{border-color:var(--text);color:var(--text)}
+.pick{margin-top:14px;padding:12px 14px;border:1px solid var(--border);font:13px var(--mono);color:var(--muted)}
+.pick b{color:var(--text);font-weight:600}
 </style>
 </head>
 <body data-page="Paid tools">
@@ -66,7 +69,9 @@
       <h3>Download the price history</h3>
       <div class="pr" id="p-export"></div>
       <p>One GPU: every 5-minute run of the last 30 days, with price, range, sources, offers and GPUs rentable. All GPUs: hourly averages of the last 90 days. Opens in Excel or pandas.</p>
-      <div class="row"><select id="e-gpu"></select><button class="btn ghost" id="e-prev">Free sample</button><button class="btn solid" id="e-go">Download CSV</button></div>
+      <div class="chips" id="e-gpus"></div>
+      <div class="pick" id="e-pick"></div>
+      <div class="row"><button class="btn ghost" id="e-prev">Free sample</button><button class="btn solid" id="e-go">Download CSV</button></div>
       <div class="out" id="e-out"></div>
     </div>
     <p class="mu small" style="margin-top:16px">How paying works: your wallet sends the payment, then signs a plain text message so nobody else can use your transfer. If you pay more than one use costs, the rest stays as credit on your wallet for next time. A burn cannot be undone. For agents: <a class="acc" href="docs.html#paid">docs</a>, <code>GET /v1/paid</code>. Not financial advice.</p>
@@ -151,15 +156,24 @@
 
   // prices
   fetch(BASE + "/v1/paid").then((r) => r.json()).then((d) => {
-    const t = Object.fromEntries(d.tools.map((x) => [x.id, x]));
+    const t = Object.fromEntries(d.tools.map((x) => [x.id, x])); prices = t; picked();
     $("p-basket").innerHTML = `<b>$${t["custom-basket"].priceUsd.toFixed(2)}</b> per build · <b>$${t["custom-basket"].priceUsdInXflop}</b> by burning XFLOP`;
     $("p-export").innerHTML = `One GPU <b>$${t["export-gpu"].priceUsd.toFixed(2)}</b> (<b>$${t["export-gpu"].priceUsdInXflop}</b> in XFLOP) · all GPUs <b>$${t["export-all"].priceUsd.toFixed(2)}</b> (<b>$${t["export-all"].priceUsdInXflop.toFixed(2)}</b> in XFLOP)`;
   }).catch(() => {});
   fetch(BASE + "/v1/gpus").then((r) => r.json()).then((d) => {
     const pre = ["H100_SXM", "H200", "B200"];
     $("b-gpus").innerHTML = d.gpus.map((g) => `<label><input type="checkbox" value="${esc(g.id)}"${pre.includes(g.id) ? " checked" : ""}>${esc(g.label)}</label>`).join("");
-    $("e-gpu").innerHTML = `<option value="all">All GPUs · hourly · 90 days</option>` + d.gpus.map((g) => `<option value="${esc(g.id)}"${g.id === "H100_SXM" ? " selected" : ""}>${esc(g.label)} · 5 min · 30 days</option>`).join("");
+    $("e-gpus").innerHTML = `<label class="all"><input type="radio" name="eg" value="all" data-label="All GPUs">All GPUs</label>` + d.gpus.map((g) => `<label><input type="radio" name="eg" value="${esc(g.id)}" data-label="${esc(g.label)}"${g.id === "H100_SXM" ? " checked" : ""}>${esc(g.label)}</label>`).join("");
+    picked();
   });
+
+  const eg = () => (document.querySelector("#e-gpus input:checked") || { value: "H100_SXM", dataset: { label: "H100 SXM" } });
+  let prices = null;
+  function picked() {
+    const c = eg(), all = c.value === "all", t = prices && prices[all ? "export-all" : "export-gpu"];
+    $("e-pick").innerHTML = `<b>${esc(c.dataset.label)}</b> · ${all ? "hourly averages · last 90 days" : "every 5-minute run · last 30 days"}${t ? ` · <b>&#36;${t.priceUsd.toFixed(2)}</b>, or <b>&#36;${t.priceUsdInXflop}</b> by burning XFLOP` : ""}`;
+  }
+  $("e-gpus").onchange = picked;
 
   $("b-go").onclick = async () => {
     const gpus = [...document.querySelectorAll("#b-gpus input:checked")].map((x) => x.value);
@@ -177,11 +191,11 @@
 
   const download = async (r, name) => { const u = URL.createObjectURL(await r.blob()); const a = document.createElement("a"); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
   $("e-prev").onclick = async () => {
-    const r = await fetch(BASE + "/v1/export?gpu=" + $("e-gpu").value + "&preview");
+    const r = await fetch(BASE + "/v1/export?gpu=" + eg().value + "&preview");
     $("e-out").innerHTML = r.ok ? `<span class="mu">First rows:</span><pre class="code" style="margin:8px 0 0;padding:14px;overflow-x:auto">${esc(await r.text())}</pre>` : `<span class="mu">Could not load the sample.</span>`;
   };
   $("e-go").onclick = async () => {
-    const g = $("e-gpu").value, r = await paid("/v1/export?gpu=" + g, $("e-out"));
+    const g = eg().value, r = await paid("/v1/export?gpu=" + g, $("e-out"));
     if (!r) return;
     if (!r.ok) { const j = await r.json().catch(() => ({})); $("e-out").innerHTML = `<span class="mu">${esc(j.error || "Something went wrong.")}</span>`; return; }
     await download(r, `flopx-${g}.csv`);
