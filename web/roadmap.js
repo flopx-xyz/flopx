@@ -17,7 +17,7 @@
         ["done", "Built for agents", "OpenAPI 3.1 spec and llms.txt", "llms.txt"],
         ["done", "$XFLOP on Pons", "Token live on Robinhood Chain, dev supply burned", "token.html"],
       ] },
-    { n: "02", name: "On-chain", when: "Building now", status: "building",
+    { n: "02", name: "On-chain", when: "Live · SDK on npm next", status: "building",
       lead: "The same price, readable by any smart contract on Robinhood Chain.",
       items: [
         ["done", "FLOPX Oracle", "Live on Robinhood Chain at 0xc2d1…50d5; pushes on 2% moves and hourly", "docs.html#oracle"],
@@ -28,7 +28,7 @@
         ["done", "Status page", "Public health of every collector and oracle round", "status.html"],
         ["done", "$XFLOP holder tiers", "Wallet sign-in; 100k / 1M / 5M XFLOP unlock more requests, AI questions and alerts", "account.html"],
       ] },
-    { n: "03", name: "Signals", when: "Next", status: "next",
+    { n: "03", name: "Signals", when: "Building now", status: "building",
       lead: "From a number to something that tells you when to act.",
       items: [
         ["building", "Daily index post", "Daily card and text from live data; auto-posting to X and Telegram next"],
@@ -40,14 +40,14 @@
         ["done", "Price alerts", "Webhook when a GPU crosses a price: \"H100 under $2.50\", signed with HMAC", "docs.html#alerts"],
         ["done", "Availability alerts & Telegram", "\"8 B200 free again\": alerts in Telegram, Discord or Slack, set up without code", "account.html#alerts"],
         ["next", "More providers", "New sources added through data partnerships, with permission"],
-        ["next", "Sub-indices", "Per region and per provider views of every GPU"],
+        ["next", "Sub-indices", "Per provider views of every GPU, then per region"],
       ] },
-    { n: "04", name: "Compute markets", when: "Later · research", status: "later",
+    { n: "04", name: "Compute markets", when: "Next · research", status: "next",
       lead: "The index as a reference price for compute deals.",
       items: [
         ["done", "Basket indices", "FLOPX Compute, Datacenter and Consumer: the GPU market in one number, base 100", "indices.html"],
-        ["later", "Historical data", "Full index history exports for builders and researchers"],
-        ["later", "Settlement reference", "Contracts that price compute deals against the FLOPX index"],
+        ["done", "Historical data", "CSV exports of the index history: one GPU at 5 minutes, all GPUs hourly, free sample", "pro.html"],
+        ["next", "Settlement reference", "Oracle rounds kept on-chain, each one final, so a contract can settle a compute deal against a past price"],
         ["later", "Agent procurement", "Agents pick a GPU, price it against the index and hand off to the provider"],
       ] },
   ];
