@@ -33,6 +33,38 @@
 .chips label.all{border-color:var(--text);color:var(--text)}
 .pick{margin-top:14px;padding:12px 14px;border:1px solid var(--border);font:13px var(--mono);color:var(--muted)}
 .pick b{color:var(--text);font-weight:600}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.how .panel{padding:20px 22px}
+.how em{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--hi);color:#111;font:700 20px var(--head);font-style:normal}
+.how b{display:block;margin-top:12px;font:700 26px/1.1 var(--head);color:var(--text)}
+.how span{display:block;margin-top:6px;color:var(--muted);line-height:1.5;font-size:15px}
+.pay{margin-top:18px;border:1.5px solid var(--text);border-radius:16px;padding:20px}
+.pay-t{font:700 26px/1.1 var(--head);color:var(--text)}
+.pay-s{margin-top:4px;color:var(--muted);font:14px/1.5 var(--body, inherit)}
+.pay-o{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.po{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;min-height:132px}
+.po:hover{border-color:var(--text)}
+.po.best{border-color:var(--text);background:var(--hi);color:#111}
+.po .po-k{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.po.best .po-k,.po.best i{color:#33331f}
+.po b{font:700 30px/1.05 var(--head);color:var(--text)}
+.po.best b{color:#111}
+.po i{font:normal 13px/1.45 var(--mono);color:var(--muted);margin-top:auto}
+.po.off{opacity:.5;cursor:not-allowed;background:none}
+.po.off:hover{border-color:var(--border)}
+.stp{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.stp li{display:flex;align-items:center;gap:12px;font:15px/1.4 var(--body, inherit);color:var(--muted)}
+.stp li::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border)}
+.stp li.done{color:var(--text)}
+.stp li.done::before{content:"✓";display:grid;place-items:center;background:var(--hi);border-color:#111;color:#111;font:700 13px var(--mono)}
+.stp li.now{color:var(--text);font-weight:600}
+.stp li.now::before{border-color:var(--text);border-top-color:transparent;animation:stpspin .8s linear infinite}
+@keyframes stpspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.stp li.now::before{animation:none;background:var(--text)}}
+.pay-e{margin-top:14px;padding:12px 14px;border-radius:10px;border:1.5px solid var(--text);font:14px/1.5 var(--body, inherit);color:var(--text)}
+.wbal{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.wbal span{border:1px solid var(--border);border-radius:999px;padding:5px 12px;font:13px var(--mono);color:var(--text)}
+@media (max-width:760px){.how,.pay-o{grid-template-columns:1fr}.po{min-height:0}}
 </style>
 </head>
 <body data-page="Paid tools">
@@ -40,14 +72,24 @@
 <section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
   <div class="eyebrow">&gt; flopx pro</div>
   <h1>Pay per use. Burn $XFLOP, pay 25% less.</h1>
-  <p class="lede">The index stays free. These extra tools cost a few cents each time, with no subscription. Pay in USDG or ETH, or burn $XFLOP: it goes to 0x…dEaD and every price drops by a quarter.</p>
+  <p class="lede">The index stays free. Two extra tools cost a few cents per use, no subscription. Pay with $XFLOP and it is 25% cheaper: the tokens you pay with are burned.</p>
 </div></section>
 
 <main class="wrap">
   <section class="sec">
+    <div class="num-eb">How it works</div>
+    <div class="how">
+      <div class="panel"><em>1</em><b>Connect your wallet</b><span>MetaMask, Rabby or any browser wallet. The page switches it to Robinhood Chain for you.</span></div>
+      <div class="panel"><em>2</em><b>Pick a tool, press its button</b><span>Your own GPU index, or the price history as a file. Nothing is charged yet.</span></div>
+      <div class="panel"><em>3</em><b>Choose how to pay</b><span>Three buttons appear with the exact amount: XFLOP (cheapest), ETH or USDG. Confirm in your wallet and the result opens.</span></div>
+    </div>
+  </section>
+
+  <section class="sec">
     <div class="num-eb">01 / Wallet</div>
     <div class="panel pt">
-      <div class="row" style="margin-top:0"><button class="btn solid" id="w-con">Connect wallet</button><span class="wal" id="w-st">Not connected. You pay from your own wallet on Robinhood Chain; FLOPX never holds your tokens.</span></div>
+      <div class="row" style="margin-top:0"><button class="btn solid" id="w-con">Connect wallet</button><span class="wal" id="w-st">Not connected yet. You pay from your own wallet; FLOPX never holds your tokens.</span></div>
+      <div class="wbal" id="w-bal"></div>
     </div>
   </section>
 
@@ -58,7 +100,7 @@
       <div class="pr" id="p-basket"></div>
       <p>Pick 2 to 12 GPUs. You get one number for them, base 100, with the hourly series: same method as the <a class="acc" href="indices.html">FLOPX indices</a>.</p>
       <div class="chips" id="b-gpus"></div>
-      <div class="row"><button class="btn solid" id="b-go">Build my index</button></div>
+      <div class="row"><button class="btn solid" id="b-go">Build my index · &#36;0.10</button></div>
       <div class="out" id="b-out"></div>
     </div>
   </section>
@@ -71,10 +113,10 @@
       <p>One GPU: every 5-minute run of the last 30 days, with price, range, sources, offers and GPUs rentable. All GPUs: hourly averages of the last 90 days. Opens in Excel or pandas.</p>
       <div class="chips" id="e-gpus"></div>
       <div class="pick" id="e-pick"></div>
-      <div class="row"><button class="btn ghost" id="e-prev">Free sample</button><button class="btn solid" id="e-go">Download CSV</button></div>
+      <div class="row"><button class="btn ghost" id="e-prev">Free sample</button><button class="btn solid" id="e-go">Download the file</button></div>
       <div class="out" id="e-out"></div>
     </div>
-    <p class="mu small" style="margin-top:16px">How paying works: your wallet sends the payment, then signs a plain text message so nobody else can use your transfer. If you pay more than one use costs, the rest stays as credit on your wallet for next time. A burn cannot be undone. For agents: <a class="acc" href="docs.html#paid">docs</a>, <code>GET /v1/paid</code>. Not financial advice.</p>
+    <p class="mu small" style="margin-top:16px">How paying works: your wallet sends the payment, then signs a plain text message (free, no gas) so nobody else can use your transfer. If you pay more than one use costs, the rest stays as credit on your wallet for next time. A burn cannot be undone. For agents: <a class="acc" href="docs.html#paid">docs</a>, <code>GET /v1/paid</code>. Not financial advice.</p>
   </section>
 </main>
 
@@ -98,7 +140,23 @@
   async function balance() {
     if (!addr) return;
     const b = await fetch(BASE + "/v1/x402/balance?address=" + addr).then((r) => r.json()).catch(() => null);
-    $("w-st").innerHTML = `Wallet <b>${esc(addr)}</b><br>Credit <b>$${b ? b.balanceUsd.toFixed(4) : "?"}</b>${b && b.spentUsd ? ` · spent so far $${b.spentUsd.toFixed(4)}` : ""}`;
+    $("w-st").innerHTML = `Wallet <b>${esc(addr.slice(0, 6) + "…" + addr.slice(-4))}</b> on Robinhood Chain<br>Prepaid credit here: <b>&#36;${b ? b.balanceUsd.toFixed(4) : "?"}</b>${b && b.spentUsd ? ` · spent so far &#36;${b.spentUsd.toFixed(4)}` : ""}`;
+  }
+  const TOKENS = [["ETH", null, 18, 5], ["XFLOP", "0x82b9519671c05e39f12b67197a6a4f14ead3116d", 18, 0], ["USDG", "0x5fc5360d0400a0fd4f2af552add042d716f1d168", 6, 2]];
+  /** Wallet balance of the native coin (asset null or zero address) or an ERC-20, in base units. */
+  async function have(asset) {
+    try {
+      const eth = window.ethereum;
+      const r = !asset || /^0x0+$/.test(asset)
+        ? await eth.request({ method: "eth_getBalance", params: [addr, "latest"] })
+        : await eth.request({ method: "eth_call", params: [{ to: asset, data: "0x70a08231" + pad(addr) }, "latest"] });
+      return BigInt(r && r !== "0x" ? r : 0);
+    } catch { return null; }
+  }
+  const units = (v, dec, dp) => (Number(v / 10n ** BigInt(Math.max(dec - 6, 0))) / 10 ** Math.min(dec, 6)).toLocaleString("en-US", { maximumFractionDigits: dp });
+  async function wallet() {
+    const b = await Promise.all(TOKENS.map(([, a]) => have(a)));
+    $("w-bal").innerHTML = TOKENS.map(([n, , dec, dp], i) => b[i] == null ? "" : `<span>${units(b[i], dec, dp)} ${n}</span>`).join("");
   }
   async function connect() {
     const eth = window.ethereum;
@@ -110,10 +168,15 @@
         if (e && e.code === 4902) await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: CHAIN, chainName: "Robinhood Chain", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://rpc.mainnet.chain.robinhood.com"], blockExplorerUrls: ["https://robinhoodchain.blockscout.com"] }] });
         else throw e;
       }
-      $("w-con").textContent = "Connected"; await balance(); return true;
+      $("w-con").textContent = "Connected"; await balance(); wallet(); return true;
     } catch (e) { $("w-st").textContent = (e && e.message) || "Could not connect the wallet."; addr = null; return false; }
   }
   $("w-con").onclick = connect;
+
+  /** The four stages of a payment as a checklist; `at` is the one in progress. */
+  const steps = (at, what) => `<div class="pay"><div class="pay-t">Paying…</div><ol class="stp">` +
+    [`Confirm the ${what} in your wallet (a wallet window should have opened)`, "Wait for the network, a few seconds", "Sign a text message in your wallet: free, no gas", "Get your result"]
+      .map((t, i) => `<li class="${i < at ? "done" : i === at ? "now" : ""}">${t}</li>`).join("") + "</ol></div>";
 
   /** Send the payment described by one x402 `accepts` entry, sign it, remember it. */
   async function pay(a, out) {
@@ -121,11 +184,12 @@
     const tx = /^0x0+$/.test(a.asset)
       ? { from: addr, to: a.payTo, value: "0x" + hex(a.amount) }
       : { from: addr, to: a.asset, data: "0xa9059cbb" + pad(a.payTo) + pad(hex(a.amount)) }; // ERC-20 transfer(to, amount)
-    out(`<span class="mu">Confirm the ${esc(a.extra.name)} ${a.extra.burn ? "burn" : "payment"} in your wallet…</span>`);
+    const what = `${esc(a.extra.name)} ${a.extra.burn ? "burn" : "payment"}`;
+    out(steps(0, what));
     const txHash = await eth.request({ method: "eth_sendTransaction", params: [tx] });
-    out(`<span class="mu">Sent. Waiting for the transaction to be mined…</span>`);
+    out(steps(1, what));
     for (let i = 0; i < 60; i++) { const r = await eth.request({ method: "eth_getTransactionReceipt", params: [txHash] }).catch(() => null); if (r) { if (r.status !== "0x1") throw new Error("The transaction failed on-chain."); break; } await sleep(2000); }
-    out(`<span class="mu">Mined. Now sign the message that ties this payment to you (free, not a transaction)…</span>`);
+    out(steps(2, what));
     const msg = "FLOPX payment " + txHash.toLowerCase();
     const hexMsg = "0x" + [...new TextEncoder().encode(msg)].map((b) => b.toString(16).padStart(2, "0")).join("");
     const signature = await eth.request({ method: "personal_sign", params: [hexMsg, addr] });
@@ -135,21 +199,35 @@
   /** Call a paid endpoint; on 402 show the ways to pay, then retry. @returns {Promise<Response|null>} */
   async function paid(path, outEl) {
     const out = (h) => { outEl.innerHTML = h; };
-    if (!addr && !(await connect())) { out(`<span class="mu">Connect a wallet first.</span>`); return null; }
+    if (!addr && !(await connect())) { out(`<div class="pay-e">Connect a wallet first: the button in step 01 above.</div>`); return null; }
     out(`<span class="mu">Checking your credit…</span>`);
     const r = await fetch(BASE + path, { headers: header() });
     if (r.status !== 402) return r;
     const q = await r.json();
     const opts = q.accepts.filter((a) => a.scheme === "flopx-transfer");
-    const label = (a) => a.extra.burn ? `Burn ${Math.ceil(Number(BigInt(a.amount) / 10n ** 15n) / 1000).toLocaleString("en-US")} XFLOP · $${a.extra.priceUsd} (25% off)` : a.extra.name === "ETH" ? `Pay ${(Number(a.amount) / 1e18).toFixed(6)} ETH · $${a.extra.priceUsd}` : `Pay $${a.extra.priceUsd} in USDG`;
     opts.sort((a, b) => (b.extra.burn ? 1 : 0) - (a.extra.burn ? 1 : 0));
+    const bal = await Promise.all(opts.map((a) => have(a.asset)));
+    const card = (a, i) => {
+      const x = a.extra, need = BigInt(a.amount), dp = x.name === "ETH" ? 6 : x.name === "USDG" ? 2 : 0;
+      // show the amount rounded up, so what the wallet asks for is never more than what the button said
+      const up = dp === 0 ? (need + 10n ** BigInt(x.decimals) - 1n) / 10n ** BigInt(x.decimals) * 10n ** BigInt(x.decimals) : need;
+      const short = bal[i] != null && bal[i] < need;
+      const mine = bal[i] == null ? "" : short ? `Not enough: you have ${units(bal[i], x.decimals, dp)}` : `You have ${units(bal[i], x.decimals, dp)}`;
+      return `<button class="po${x.burn ? " best" : ""}${short ? " off" : ""}" data-i="${i}"${short ? " disabled" : ""}>
+        <span class="po-k">${x.burn ? "Cheapest · 25% off · burned" : "Regular price"}</span>
+        <b>${units(up, x.decimals, dp)} ${esc(x.name)}</b>
+        <i>worth &#36;${x.priceUsd}${mine ? "<br>" + mine : ""}</i></button>`;
+    };
     return new Promise((resolve) => {
-      out(`<span class="mu">${esc(q.error)}</span><br>` + opts.map((a, i) => `<button class="btn ${a.extra.burn ? "solid" : "ghost"}" data-i="${i}">${esc(label(a))}</button>`).join(""));
+      out(`<div class="pay"><div class="pay-t">Choose how to pay</div><div class="pay-s">Press one. Your wallet opens and asks you to confirm; nothing leaves it before that. A small network fee in ETH applies to any of them.</div><div class="pay-o">${opts.map(card).join("")}</div></div>`);
       outEl.onclick = async (e) => {
-        const i = e.target.dataset && e.target.dataset.i; if (i == null) return;
+        const btn = e.target.closest && e.target.closest("[data-i]"); if (!btn || btn.disabled) return;
         outEl.onclick = null;
-        try { await pay(opts[+i], out); out(`<span class="mu">Paid. Getting your result…</span>`); const r2 = await fetch(BASE + path, { headers: header() }); balance(); resolve(r2); }
-        catch (err) { out(`<span class="mu">${esc((err && err.message) || "Payment was not completed.")}</span>`); resolve(null); }
+        try { await pay(opts[+btn.dataset.i], out); out(steps(3, "")); const r2 = await fetch(BASE + path, { headers: header() }); balance(); wallet(); resolve(r2); }
+        catch (err) {
+          const m = (err && err.message) || "", denied = (err && err.code === 4001) || /reject|denied|cancel/i.test(m);
+          out(`<div class="pay-e">${denied ? "You cancelled it in the wallet. Nothing was paid. Press the button above to try again." : esc(m || "The payment was not completed.") + " Press the button above to try again."}</div>`); resolve(null);
+        }
       };
     });
   }
@@ -157,6 +235,7 @@
   // prices
   fetch(BASE + "/v1/paid").then((r) => r.json()).then((d) => {
     const t = Object.fromEntries(d.tools.map((x) => [x.id, x])); prices = t; picked();
+    $("b-go").textContent = "Build my index · $" + t["custom-basket"].priceUsd.toFixed(2);
     $("p-basket").innerHTML = `<b>$${t["custom-basket"].priceUsd.toFixed(2)}</b> per build · <b>$${t["custom-basket"].priceUsdInXflop}</b> by burning XFLOP`;
     $("p-export").innerHTML = `One GPU <b>$${t["export-gpu"].priceUsd.toFixed(2)}</b> (<b>$${t["export-gpu"].priceUsdInXflop}</b> in XFLOP) · all GPUs <b>$${t["export-all"].priceUsd.toFixed(2)}</b> (<b>$${t["export-all"].priceUsdInXflop.toFixed(2)}</b> in XFLOP)`;
   }).catch(() => {});
