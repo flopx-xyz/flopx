@@ -173,3 +173,28 @@ export function burnPriceEth(hour, last) {
   const m = ps.length >> 1, med = ps.length % 2 ? ps[m] : (ps[m - 1] + ps[m]) / 2;
   return Math.min(lastP, med);
 }
+
+// ---- ETH/USD from the chain ----
+// The deepest ETH/USDG pool on the same Uniswap v4 PoolManager (fee 0.05%, tick spacing 10, no hooks, created at
+// block 169464). Its price is read with PoolManager.extsload(slot0), one eth_call, so the USD value of anything
+// priced in ETH needs no third-party price API.
+export const ETH_USDG_POOL = "0x387bf619da4d3fb62bb276482693dba1b9b3520f573cabdfe033384a24125982";
+/** keccak256(abi.encode(ETH_USDG_POOL, 6)): where PoolManager keeps that pool's slot0 (pools mapping is at slot 6). */
+export const ETH_USDG_SLOT0 = "0x2ccd5fae847f77763aec335b87309dfb6f6f067afc3735ee3d1967cc5e781729";
+const EXTSLOAD = "0x1e2eaeaf"; // extsload(bytes32)
+
+/** slot0 word -> USD per ETH. sqrtPriceX96 is the low 160 bits; currency0 = ETH (18 decimals), currency1 = USDG (6). */
+export function ethUsdFromSlot0(word) {
+  const sqrtP = BigInt(word) & ((1n << 160n) - 1n);
+  if (sqrtP === 0n) return null;
+  const usd = (Number(sqrtP) / 2 ** 96) ** 2 * 1e12;
+  return usd > 100 && usd < 100_000 ? Math.round(usd * 100) / 100 : null; // outside this band the pool is broken, not ETH
+}
+
+/** USD per ETH from the ETH/USDG pool, or null. @param {typeof fetch} fetchFn */
+export async function ethUsdOnChain(fetchFn) {
+  try {
+    const r = await rpc(fetchFn, { jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: POOL_MANAGER, data: EXTSLOAD + ETH_USDG_SLOT0.slice(2) }, "latest"] }, 4);
+    return r?.result && r.result.length === 66 ? ethUsdFromSlot0(r.result) : null;
+  } catch { return null; }
+}

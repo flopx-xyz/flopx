@@ -22,6 +22,14 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.28.1</span><span class="date">2026-12-05</span></div>
+    <ul>
+      <li><b>The token page no longer depends on market-data sites.</b> Both sites we read pair stats from started refusing our server, so the page showed no price and paying by burning XFLOP could not be priced. Stats now fall back to our own log of on-chain swaps: price, 24h change, volume and trade counts. Liquidity is shown as a dash in that mode, because it cannot be read reliably from pool state. <code>/v1/token/stats</code> names where the numbers came from in <code>source</code>.</li>
+      <li>The ETH price used for candles in USD and for pricing XFLOP payments is read from the ETH/USDG pool on Robinhood Chain, one call, no third-party price API.</li>
+      <li>The oracle contract source is verified on the block explorer (partial match: same code, compiler metadata differs).</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.28.0</span><span class="date">2026-12-05</span></div>
     <ul>
       <li><b>Index method v3: providers are checked against each other.</b> One marketplace listed a B300 at $0.34 an hour while the others had it at $9 and $16. The existing filter only compares offers inside one provider, so a provider with a single placeholder listing passed, and the B300 index fell from $12.66 to $9.00 with no change in the market. Now, with three or more providers for a GPU, a provider priced below 0.25× or above 4× the median of all of them is left out of that GPU's index. On the run it was introduced it changed two GPUs: B300 back to $12.74, and A100 40GB from $0.57 to $0.55 (one provider at $2.39). The left-out price stays in <code>rawByProvider</code> and is named in <code>excluded</code>.</li>

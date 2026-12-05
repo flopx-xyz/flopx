@@ -1,6 +1,8 @@
 // Runtime-agnostic tests: run in Node (test/node.test.js) or a browser (test/run.html).
 import { normalizeGpu, GPUS } from "../src/gpus.js";
 import { median, quantile } from "../src/stats.js";
+import { parseGeckoPool, tokenStats, tokenStatsSafe, ownStats, STATS_MAX_AGE } from "../src/token.js";
+import { ethUsdFromSlot0, ethUsdOnChain } from "../src/swaps.js";
 import { computeIndex, smooth, crossOutliers, SMOOTH_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
@@ -271,7 +273,7 @@ export const tests = [
     const fake = async (u) => {
       calls.push(u);
       if (u.includes("geckoterminal")) return new Response(JSON.stringify({ data: { attributes: { ohlcv_list: [[200, 2, 3, 1, 2.5, 10], [100, 1, 2, 0.5, 2, 5]] } } }));
-      return new Response(JSON.stringify({ pairs: [{ priceUsd: "0.000008", marketCap: 8000, liquidity: { usd: 7000 }, volume: { h24: 9000 }, priceChange: { h24: 12.5 }, txns: { h24: { buys: 120, sells: 60 } } }] }));
+      return new Response(JSON.stringify({ pairs: [{ priceUsd: "0.000008", priceNative: "0.000000004", marketCap: 8000, liquidity: { usd: 7000 }, volume: { h24: 9000 }, priceChange: { h24: 12.5 }, txns: { h24: { buys: 120, sells: 60 } } }] }));
     };
     const env = { DB: stubDb({ all: [{ ts: 0, price_eth: 1e-9, eth: 0.1 }, { ts: 1000, price_eth: 2e-9, eth: 0.2 }] }) };
     const fake2 = async (u) => u.includes("dexscreener") ? new Response(JSON.stringify({ pairs: [{ priceUsd: "0.000006", priceNative: "0.000000002" }] })) : fake(u);
@@ -280,7 +282,46 @@ export const tests = [
     eq(Math.round(o.candles[0][5]), 900, "volume USD");
     eq((await handle(new Request("https://x.test/v1/token/ohlcv?tf=2m"), env, fake2)).status, 400);
     const s = await (await handle(new Request("https://x.test/v1/token/stats"), env, fake)).json();
-    eq([s.priceUsd, s.marketCap, s.liquidityUsd, s.change.h24, s.txns24h.buys], [0.000008, 8000, 7000, 12.5, 120]);
+    eq([s.priceUsd, s.marketCap, s.liquidityUsd, s.change.h24, s.txns24h.buys, s.source], [0.000008, 8000, 7000, 12.5, 120, "dexscreener"]);
+  }],
+
+  ["ETH/USD from the on-chain ETH/USDG pool; token stats from our own data", async () => {
+    const word = (usd, hi = 0n) => "0x" + ((hi << 160n) | BigInt(Math.round(Math.sqrt(usd * 1e-12) * 2 ** 96))).toString(16).padStart(64, "0");
+    ok(Math.abs(ethUsdFromSlot0(word(2000)) - 2000) < 0.02, "sqrtPriceX96 -> USD per ETH");
+    ok(Math.abs(ethUsdFromSlot0(word(1293.14, 0xabcdefn)) - 1293.14) < 0.02, "tick and fee bits above the price are ignored");
+    eq([ethUsdFromSlot0(word(3)), ethUsdFromSlot0(word(5_000_000)), ethUsdFromSlot0("0x" + "0".repeat(64))], [null, null, null], "a price outside the band is refused");
+    const chain = async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: word(2000) }));
+    ok(Math.abs((await ethUsdOnChain(chain)) - 2000) < 0.02);
+    eq(await ethUsdOnChain(async () => new Response("no", { status: 500 })), null, "RPC down: null, not a throw");
+    const db = { prepare: (sql) => ({ bind() { return this; }, first: async () =>
+      sql.includes("MIN(ts)") ? { ts: 1000 } : sql.includes("SUM(eth)") ? { eth: 10, buys: 7, sells: 3 }
+      : sql.includes("'supply'") ? { v: JSON.stringify({ total: 979_000_000 }) }
+      : sql.includes("ts <= ?") ? { price_eth: 2e-8 } : { price_eth: 2.5e-8, ts: 5 } }) };
+    const o = await ownStats(db, chain, 1e12);
+    eq([o.source, o.priceNative, o.liquidityUsd, o.txns24h, o.change.h24, o.pairCreatedAt], ["flopx-chain", 2.5e-8, null, { buys: 7, sells: 3 }, 25, 1000]);
+    ok(Math.abs(o.priceUsd - 5e-5) < 1e-9 && Math.abs(o.volume24h - 20000) < 1 && Math.abs(o.marketCap - 48950) < 2, "price, 24h volume and market cap in USD");
+    // both market-data sites refuse, the chain answers: stats still come, from our own data
+    const mixed = async (u, init) => String(u).includes("dexscreener") || String(u).includes("geckoterminal") ? new Response("no", { status: 429 }) : chain(u, init);
+    const safe = await tokenStatsSafe({ prepare: (sql) => ({ ...db.prepare(sql), first: async () => (sql.includes("token_stats") ? null : db.prepare(sql).first()), run: async () => ({}) }) }, mixed, 1e12);
+    eq([safe.source, safe.stale], ["flopx-chain", undefined]);
+  }],
+
+  ["token stats: second source when the first refuses, last good copy when both fail", async () => {
+    const pool = { data: { attributes: { base_token_price_usd: "0.0000344", base_token_price_native_currency: "0.0000000267", fdv_usd: "34406.4", reserve_in_usd: "15146.3",
+      volume_usd: { h24: "19536.7" }, price_change_percentage: { h24: "37.94" }, transactions: { h24: { buys: 163, sells: 81 } }, pool_created_at: "2026-12-02T07:52:18Z" } } };
+    eq(parseGeckoPool(pool).marketCap, 34406.4);
+    const refused = async (u) => u.includes("dexscreener") ? new Response("no", { status: 429 }) : new Response(JSON.stringify(pool));
+    const g = await tokenStats(refused);
+    eq([g.source, g.priceUsd, g.priceNative, g.liquidityUsd, g.volume24h, g.change.h24, g.txns24h.sells], ["geckoterminal", 0.0000344, 0.0000000267, 15146.3, 19536.7, 37.94, 81]);
+    const down = async () => new Response("no", { status: 500 });
+    const saved = JSON.stringify({ priceUsd: 0.00003, priceNative: 0.00000002, source: "dexscreener" });
+    const db = (row) => ({ prepare: () => ({ bind() { return this; }, first: async () => row, run: async () => ({}) }) });
+    const stale = await tokenStatsSafe(db({ v: saved, ts: 1000 }), down, 1000 + 3_600_000);
+    eq([stale.priceUsd, stale.stale, stale.asOf], [0.00003, true, 1000]);
+    eq(await tokenStatsSafe(db({ v: saved, ts: 1000 }), down, 1000 + STATS_MAX_AGE + 1), null, "too old to stand in");
+    eq(await tokenStatsSafe(db(null), down, 5), null);
+    const live = await tokenStatsSafe(db(null), refused, 7);
+    eq([live.source, live.asOf, live.stale], ["geckoterminal", 7, undefined]);
   }],
 
   ["API /v1/index shapes the latest run", async () => {

@@ -6,8 +6,8 @@ import { buildQuality, qualitySnapshot } from "./quality.js";
 import { tokenPrices } from "./tokens.js";
 import { rawRecord, sha256, anchorRoot, encodeAnchor, RAW_RETENTION } from "./proof.js";
 import { createAlert, listAlerts, deleteAlert, checkAlerts, chatBody, AlertError, ALERT_LIMITS } from "./alerts.js";
-import { XFLOP, tokenStats } from "./token.js";
-import { syncSwaps, swapCandles, burnPriceEth } from "./swaps.js";
+import { XFLOP, tokenStatsSafe } from "./token.js";
+import { syncSwaps, swapCandles, burnPriceEth, ethUsdOnChain } from "./swaps.js";
 import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
@@ -243,7 +243,7 @@ export async function handle(request, env, fetchFn = fetch) {
         let paid = null;
         if (remaining < 0) {
           const payTo = env.X402_PAY_TO || PAY_TO;
-          const ethUsd = async () => { const st = await tokenStats(fetchFn).catch(() => null); return st?.priceUsd && st?.priceNative ? st.priceUsd / st.priceNative : null; };
+          const ethUsd = () => ethUsdNow(env.DB, fetchFn);
           const xflopUsd = () => xflopBurnUsd(env.DB, ethUsd);
           const limitMsg = `daily free limit reached: ${ASK_LIMITS[tier]} questions a day for tier ${tier}. Pay $${usd(PRICE_MICRO)} per answer with x402, or hold XFLOP for more a day (100k: ${ASK_LIMITS.supporter}, 1M: ${ASK_LIMITS.holder}, 5M: ${ASK_LIMITS.pro}).`;
           const pay = parsePayment(request.headers.get("payment-signature") || request.headers.get("x-payment"));
@@ -439,8 +439,7 @@ export async function handle(request, env, fetchFn = fetch) {
         const tf = url.searchParams.get("tf") ?? "15m";
         if (!TOKEN_TF[tf]) return json({ error: "tf must be one of " + Object.keys(TOKEN_TF).join(", ") }, 400);
         // Candles from our own on-chain swap log; USD via the current ETH price from DexScreener.
-        const stats = await tokenStats(fetchFn).catch(() => null);
-        const ethUsd = stats?.priceUsd && stats?.priceNative ? stats.priceUsd / stats.priceNative : null;
+        const ethUsd = await ethUsdNow(env.DB, fetchFn);
         if (!ethUsd) return json({ error: "eth price unavailable" }, 502, 0);
         const { results } = await env.DB.prepare("SELECT ts, price_eth, eth FROM token_swaps ORDER BY block, log_index").all();
         return json({ pair: XFLOP.pair, tf, source: "robinhood-chain swaps", candles: swapCandles(results, TOKEN_TF[tf], ethUsd) }, 200, 60);
@@ -454,7 +453,7 @@ export async function handle(request, env, fetchFn = fetch) {
         return json({ token: XFLOP.token, chain: "Robinhood Chain", decimals: 18, maxSupply: 1e9, mintable: false, burnWallet: DEAD, ...s }, 200, 300);
       }
       if (p === "/v1/token/stats") {
-        const s = await tokenStats(fetchFn);
+        const s = await tokenStatsSafe(env.DB, fetchFn);
         return s ? json({ token: XFLOP.token, pair: XFLOP.pair, ...s }, 200, 60) : json({ error: "pair not found" }, 502, 0);
       }
       const c = p.match(/^\/v1\/candles\/([A-Z0-9_]+)$/);
@@ -609,7 +608,7 @@ const PAID = [
  */
 async function gate(request, env, url, fetchFn, tool) {
   const payTo = env.X402_PAY_TO || PAY_TO, exact = !!env.X402_RELAYER_KEY && tool.micro === PRICE_MICRO;
-  const ethUsd = async () => { const st = await tokenStats(fetchFn).catch(() => null); return st?.priceUsd && st?.priceNative ? st.priceUsd / st.priceNative : null; };
+  const ethUsd = () => ethUsdNow(env.DB, fetchFn);
   const xflopUsd = () => xflopBurnUsd(env.DB, ethUsd);
   const need = async (error, balanceMicro) => ({ response: paymentRequiredResponse(paymentRequired(url.origin + url.pathname + url.search, await ethUsd(), { payTo, error, balanceMicro, exact, xflopUsd: await xflopUsd(), priceMicro: tool.micro, description: tool.what }), CORS) });
   const pay = parsePayment(request.headers.get("payment-signature") || request.headers.get("x-payment"));
@@ -620,6 +619,14 @@ async function gate(request, env, url, fetchFn, tool) {
     if (!(e instanceof PaymentError)) { console.warn(`x402 charge failed: ${e.message}`); return { response: json({ error: "could not check the payment on-chain, retry in a minute" }, 502, 0) }; }
     return need(e.message, e.balanceMicro);
   }
+}
+
+/** USD per ETH: the on-chain ETH/USDG pool first, then whatever the token stats can tell. */
+async function ethUsdNow(db, fetchFn) {
+  const onChain = await ethUsdOnChain(fetchFn);
+  if (onChain) return onChain;
+  const st = await tokenStatsSafe(db, fetchFn);
+  return st?.priceUsd && st?.priceNative ? st.priceUsd / st.priceNative : null;
 }
 
 async function xflopBurnUsd(db, ethUsdFn) {
