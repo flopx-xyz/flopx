@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contracts and addresses · every FLOPX address, and how to check it</title>
+<meta name="description" content="Every FLOPX contract and wallet on Robinhood Chain in one place: the oracle, the example consumer, the $XFLOP token, the wallets that push prices and receive payments. What each one does, whether its source is verified, and how to check it yourself.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.cl{display:grid;gap:14px}
+.ci{padding:22px 24px;display:grid;grid-template-columns:1fr auto;gap:8px 24px;align-items:start}
+.ci h3{margin:0;font:700 32px/1.05 var(--head);color:var(--text)}
+.ci .role{margin-top:6px;color:var(--muted);line-height:1.55;max-width:760px}
+.ci .tag{justify-self:end;font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:5px 12px;border-radius:999px;border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.ci .tag.ok{background:var(--hi);border-color:#111;color:#111}
+.ci .ad{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px;padding-top:14px;border-top:1px solid var(--border)}
+.ci code{font:14px var(--mono);color:var(--text);word-break:break-all}
+.ci .ad button,.ci .ad a{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text);border:1px solid var(--border);border-radius:999px;padding:5px 12px;background:none;cursor:pointer;text-decoration:none}
+.ci .ad button:hover,.ci .ad a:hover{border-color:var(--text)}
+.ci .live{grid-column:1/-1;font:13px var(--mono);color:var(--muted)}
+.ci .live b{color:var(--text);font-weight:600}
+.chk{counter-reset:c;display:grid;gap:14px;grid-template-columns:repeat(2,1fr)}
+.chk .panel{padding:20px 22px;counter-increment:c}
+.chk .panel::before{content:counter(c);display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--hi);color:#111;font:700 19px var(--head)}
+.chk b{display:block;margin-top:12px;font:700 25px/1.1 var(--head);color:var(--text)}
+.chk p{margin:6px 0 0;color:var(--muted);line-height:1.55}
+.lim{padding:22px 24px}
+.lim li{margin:8px 0;color:var(--muted);line-height:1.6}
+.lim li b{color:var(--text)}
+@media (max-width:760px){.ci{grid-template-columns:1fr}.ci .tag{justify-self:start}.chk{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-page="Contracts">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx contracts</div>
+  <h1>Every address. Check it yourself.</h1>
+  <p class="lede">All FLOPX contracts and wallets on Robinhood Chain (chain id 4663): what each one does, whether its source is verified, and what it can and cannot do.</p>
+</div></section>
+
+<main class="wrap">
+  <section class="sec">
+    <div class="num-eb">01 / Contracts</div>
+    <div class="cl" id="cl-c"></div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / Wallets</div>
+    <div class="cl" id="cl-w"></div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">03 / Check it in four steps</div>
+    <div class="chk">
+      <div class="panel"><b>Read a price on-chain</b><p>Open the oracle in the explorer, tab "Read contract", call <code>getAll</code>. Prices are USD per GPU-hour with 6 decimals: 2700000 is $2.70.</p></div>
+      <div class="panel"><b>Price a job on-chain</b><p>Open FlopxQuote, tab "Read contract", call <code>quote("H100_SXM", 8, 24)</code>: the cost of 8 GPUs for 24 hours at the live index.</p></div>
+      <div class="panel"><b>Recompute the index</b><p>Every run's raw offers are published and their root is put on-chain. <a class="acc" href="verify.html">Verify</a> shows how to recount a price from the raw data.</p></div>
+      <div class="panel"><b>Read the code</b><p>The verified source in the explorer is the same file as in <a class="acc" href="https://github.com/flopx-xyz/flopx/tree/main/contracts" target="_blank" rel="noopener">the repository</a>, compiled with solc 0.8.28, optimizer 1000 runs, EVM shanghai.</p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">04 / What this does not prove</div>
+    <div class="panel lim"><ul style="margin:0;padding-left:20px">
+      <li><b>"Partial match" is the explorer's wording.</b> The deployed code is the published source; only the compiler's metadata hash at the end of the bytecode differs. An exact match needs the original compiler input file uploaded.</li>
+      <li><b>One wallet writes the prices.</b> The oracle accepts pushes from a single updater address. The owner can replace the updater and hand over ownership. There is no proxy: the code at the oracle address cannot be changed.</li>
+      <li><b>The prices come from our server.</b> The contract stores what the updater sends. What makes them checkable is the published raw data and the on-chain root, not the contract itself.</li>
+      <li><b>If the updater runs out of gas, pushes stop.</b> The <a class="acc" href="status.html">status page</a> shows how many days of gas are left.</li>
+    </ul></div>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const EX = "https://robinhoodchain.blockscout.com/address/";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const contracts = [
+    { id: "oracle", name: "FlopxOracle", addr: "0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5", tag: "Source verified", ok: true,
+      role: "The price feed. Holds the latest FLOPX price, range, provider count and rentable GPUs for every GPU model, plus the basket indices. Any contract can read it for free.", tab: "?tab=contract" },
+    { id: "quote", name: "FlopxQuote", addr: "0xe4c144a67d937512408a338278d06d636dc740d2", tag: "Source verified", ok: true,
+      role: "Example consumer. Reads the oracle and prices a GPU job on-chain, or picks the cheapest of several models. Holds no funds and has no owner.", tab: "?tab=read_write_contract" },
+    { id: "token", name: "$XFLOP token", addr: "0x82b9519671c05e39f12b67197a6a4f14ead3116d", tag: "Launchpad contract",
+      role: "The token, 18 decimals. Deployed through the Pons launchpad on 2 December 2026, not written by us. The only official contract address.", tab: "" },
+    { id: "pm", name: "Uniswap v4 PoolManager", addr: "0x8366a39cc670b4001a1121b8f6a443a643e40951", tag: "Not ours",
+      role: "Where XFLOP trades against ETH. We read swaps from it for the token page, and the ETH price from its ETH/USDG pool. We control nothing here.", tab: "" },
+  ];
+  const wallets = [
+    { id: "updater", name: "Oracle updater", addr: "0x66d19fd8504db6566e9c98e1a5d55b1901ad529d", tag: "Pushes prices",
+      role: "The only address the oracle accepts prices from. It holds ETH for gas and nothing else of value." },
+    { id: "owner", name: "Owner and payments", addr: "0x363f561a75cde69e15306792c217a9c443c1cafe", tag: "Project wallet",
+      role: "Owns the oracle (can replace the updater) and receives payments for paid tools in USDG or ETH." },
+    { id: "dead", name: "Burn address", addr: "0x000000000000000000000000000000000000dEaD", tag: "Nobody's",
+      role: "Where XFLOP goes when a paid tool is paid for with the token. Nobody holds its key, so what is sent there is gone." },
+  ];
+  const card = (c) => `<div class="panel ci"><div><h3>${esc(c.name)}</h3><div class="role">${esc(c.role)}</div></div><span class="tag${c.ok ? " ok" : ""}">${esc(c.tag)}</span>
+    <div class="live" id="lv-${c.id}"></div>
+    <div class="ad"><code>${esc(c.addr)}</code><button type="button" data-copy="${esc(c.addr)}">Copy</button><a href="${EX}${esc(c.addr)}${c.tab || ""}" target="_blank" rel="noopener">Explorer ↗</a></div></div>`;
+  document.getElementById("cl-c").innerHTML = contracts.map(card).join("");
+  document.getElementById("cl-w").innerHTML = wallets.map(card).join("");
+  document.body.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-copy]"); if (!b) return;
+    navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1200); });
+  });
+  const set = (id, html) => { const el = document.getElementById("lv-" + id); if (el) el.innerHTML = html; };
+  const ago = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 90 ? m + " min ago" : Math.round(m / 60) + " h ago"; };
+  const get = (p) => fetch(p).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  get("/v1/oracle").then((o) => { if (o) set("oracle", `Now: <b>${o.live ? "live" : "not live"}</b>${o.lastRun && o.lastRun.at ? " · last check " + ago(o.lastRun.at) : ""} · pushes on a ${Math.round(o.deviation * 100)}% move or every ${Math.round(o.heartbeatSeconds / 60)} min`); });
+  get("/v1/token/burns").then((b) => { if (b) set("dead", `Burned by payments so far: <b>${Math.round(b.burnedXflop).toLocaleString("en-US")} XFLOP</b> in <b>${b.burns}</b> ${b.burns === 1 ? "payment" : "payments"} · <a class="acc" href="token.html">list on the token page</a>`); });
+  get("/v1/status").then((s) => { const o = s && s.oracle; if (!o) return;
+    if (o.gas && o.gas.eth != null) set("updater", `Gas now: <b>${Number(o.gas.eth).toFixed(4)} ETH</b>${o.gas.daysLeft != null ? " · about <b>" + Number(o.gas.daysLeft).toFixed(1) + " days</b> left" : ""}${o.lastPush && o.lastPush.at ? " · last push " + ago(o.lastPush.at) : ""}`);
+  });
+})();
+</script>
+</body>
+</html>

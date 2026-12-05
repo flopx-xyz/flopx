@@ -66,6 +66,9 @@ https://flopx.xyz/calc?model=llama-3.1-70b&quant=int4 estimates the cost of runn
 ## Agent skill
 https://flopx.xyz/skill.md is a ready SKILL.md for coding agents (recipes for price, cheapest provider, model fit, job cost, fair-price check, trend, alerts). Save it as .claude/skills/flopx/SKILL.md.
 
+## Contracts and addresses
+https://flopx.xyz/contracts: every FLOPX contract and wallet on Robinhood Chain (chain id 4663) with its role and verification status. Oracle 0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5 and example consumer FlopxQuote 0xe4c144a67d937512408a338278d06d636dc740d2 are source-verified in the explorer.
+
 ## FLOPX in numbers
 GET https://flopx.xyz/v1/stats: counts since the first run (index runs, prices published, offers read, raw runs published, roots on-chain), a heartbeat of the last 288 runs as [ms, sources ok, sources asked], and the low/high of the main GPUs. Page: https://flopx.xyz/numbers
 

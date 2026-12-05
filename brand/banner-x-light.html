@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>FLOPX · X banner</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f3ef;--card:#fff;--ink:#111;--mu:#55554f;--line:rgba(0,0,0,.09);--hi:#d2f53c}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1500px;height:500px;background:var(--bg);color:var(--ink);overflow:hidden;font-family:"Barlow",sans-serif;-webkit-font-smoothing:antialiased}
+/* X covers the bottom-left corner with the avatar and crops a strip at top and bottom: nothing important there */
+.wrap{position:relative;width:1500px;height:500px;padding:44px 70px 0 96px;display:grid;grid-template-columns:1fr 520px;gap:50px}
+.brand{display:flex;align-items:center;gap:13px;font:700 34px "Barlow Condensed",sans-serif}
+.eb{margin-left:0;display:flex;align-items:center;gap:10px;font:500 14px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.eb em{width:10px;height:10px;border-radius:3px;background:var(--hi);box-shadow:0 0 0 2px var(--ink)}
+.top{display:flex;align-items:center}
+h1{margin-top:14px;font:700 92px/.92 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:-.005em}
+h1 u{text-decoration:none;background:linear-gradient(transparent 58%,var(--hi) 58%)}
+.chips{position:absolute;left:530px;bottom:74px;display:flex;gap:10px}
+.chips span{font:500 15px "IBM Plex Mono",monospace;letter-spacing:.06em;border:1.5px solid var(--ink);border-radius:99px;padding:7px 16px}
+.chips span.t{background:var(--ink);color:#fff}
+.card{align-self:start;margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 2px 3px rgba(0,0,0,.04),0 24px 50px -22px rgba(0,0,0,.22);padding:22px 28px 16px}
+.k{display:flex;justify-content:space-between;align-items:center;font:500 13px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.k b{color:var(--ink);font-weight:500;background:var(--hi);padding:3px 11px;border-radius:99px}
+.row{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0;margin-top:8px}
+.row span{font:500 21px "IBM Plex Mono",monospace}
+.row b{font:700 44px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.row b i{font:normal 16px "IBM Plex Mono",monospace;color:var(--mu);margin-left:6px}
+.note{margin-top:8px;padding-top:10px;border-top:1px solid var(--line);font:400 13px "IBM Plex Mono",monospace;color:var(--mu)}
+</style></head><body><div class="wrap">
+<div>
+  <div class="top">
+    <div class="eb"><em></em>Open GPU price index · Robinhood Chain</div>
+  </div>
+  <h1>The price<br>of <u>compute.</u></h1>
+</div>
+<div class="card">
+  <div class="k"><span>USD per GPU-hour</span><b>On-chain</b></div>
+  <div class="row"><span>B200</span><b>$9.42<i>/h</i></b></div>
+  <div class="row"><span>H200 SXM</span><b>$5.53<i>/h</i></b></div>
+  <div class="row"><span>H100 SXM</span><b>$2.70<i>/h</i></b></div>
+  <div class="row"><span>RTX 4090</span><b>$0.40<i>/h</i></b></div>
+  <div class="note">Index on 5 Dec 2026. Live prices: flopx.xyz</div>
+</div>
+<div class="chips"><span class="t">$XFLOP</span><span>flopx.xyz</span><span>Free API</span></div>
+</div></body></html>
