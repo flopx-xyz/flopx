@@ -16,6 +16,7 @@ import { fetchBraket, quantumTable, REFRESH_MS } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
 import { baskets, basketRows, customBasket } from "./baskets.js";
+import { providersView, providerSeries } from "./providers.js";
 import { paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, XFLOP_DISCOUNT, usd } from "./x402.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
@@ -335,6 +336,18 @@ export async function handle(request, env, fetchFn = fetch) {
       if (p === "/v1/brief") {
         const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'brief'").first().catch(() => null);
         return row ? json(JSON.parse(String(row.v)), 200, 300) : json({ error: "no brief yet" }, 404, 60);
+      }
+      if (p === "/v1/providers") {
+        const idx = await latestIndex(env.DB);
+        return idx ? json(providersView(idx), 200, 60) : json({ error: "no data yet" }, 503, 0);
+      }
+      if (p === "/v1/providers/history") {
+        const id = String(url.searchParams.get("gpu") || "").toUpperCase(), range = url.searchParams.get("range") || "24h";
+        if (!GPU_BY_ID[id]) return json({ error: "send ?gpu=<id from /v1/gpus>" }, 400, 0);
+        if (!["24h", "7d", "30d"].includes(range)) return json({ error: "range is 24h, 7d or 30d" }, 400, 0);
+        const span = { "24h": DAY, "7d": 7 * DAY, "30d": 30 * DAY }[range], bucket = range === "24h" ? 0 : HOUR;
+        const { results } = await env.DB.prepare("SELECT ts AS t, idx, by_provider FROM points WHERE gpu = ? AND ts >= ? ORDER BY ts").bind(id, Date.now() - span).all();
+        return json({ gpu: id, label: GPU_BY_ID[id].label, range, step: bucket ? "1h" : "5m", ...providerSeries(results ?? [], bucket) }, 200, 300);
       }
       if (p === "/v1/baskets") return json(await baskets(env.DB), 200, 300);
       if (p === "/v1/gpus") return json({ gpus: GPUS, headline: HEADLINE }, 200, 3600);

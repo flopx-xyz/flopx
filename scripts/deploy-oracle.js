@@ -11,12 +11,13 @@ import { privateKeyToAccount } from "viem/accounts";
 import { robinhood } from "../src/oracle.js";
 
 const updater = process.argv[2];
+const NAME = process.argv[3] || "FlopxOracle"; // or FlopxOracleV2 (hourly fixings): compile it first with scripts/compile-oracle.js FlopxOracleV2
 const key = process.env.DEPLOYER_KEY;
 if (!isAddress(updater || "") || !key) {
-  console.error("usage: DEPLOYER_KEY=0x... node scripts/deploy-oracle.js <updater address>");
+  console.error("usage: DEPLOYER_KEY=0x... node scripts/deploy-oracle.js <updater address> [FlopxOracle|FlopxOracleV2]");
   process.exit(1);
 }
-const art = JSON.parse(fs.readFileSync(new URL("../contracts/FlopxOracle.json", import.meta.url), "utf8"));
+const art = JSON.parse(fs.readFileSync(new URL(`../contracts/${NAME}.json`, import.meta.url), "utf8"));
 const account = privateKeyToAccount(/** @type {`0x${string}`} */ (key.startsWith("0x") ? key : "0x" + key));
 const pub = createPublicClient({ chain: robinhood, transport: http() });
 const wallet = createWalletClient({ account, chain: robinhood, transport: http() });
@@ -27,6 +28,6 @@ const hash = await wallet.deployContract({ abi: art.abi, bytecode: art.bytecode,
 console.log(`tx ${hash}`);
 const rc = await pub.waitForTransactionReceipt({ hash });
 if (rc.status !== "success") { console.error("deploy reverted"); process.exit(1); }
-console.log(`\nFlopxOracle deployed at ${rc.contractAddress}  (gas ${rc.gasUsed})`);
+console.log(`\n${NAME} deployed at ${rc.contractAddress}  (gas ${rc.gasUsed})`);
 console.log(`next: npx wrangler secret put ORACLE_ADDRESS  ->  ${rc.contractAddress}`);
 console.log(`      npx wrangler secret put ORACLE_KEY      ->  the updater's private key`);

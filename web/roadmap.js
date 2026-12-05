@@ -40,14 +40,14 @@
         ["done", "Price alerts", "Webhook when a GPU crosses a price: \"H100 under $2.50\", signed with HMAC", "docs.html#alerts"],
         ["done", "Availability alerts & Telegram", "\"8 B200 free again\": alerts in Telegram, Discord or Slack, set up without code", "account.html#alerts"],
         ["next", "More providers", "New sources added through data partnerships, with permission"],
-        ["next", "Sub-indices", "Per provider views of every GPU, then per region"],
+        ["done", "Sub-indices by provider", "Every GPU priced on each marketplace next to the index: who is cheapest, how wide the gap is; regions later", "providers.html"],
       ] },
     { n: "04", name: "Compute markets", when: "Next · research", status: "next",
       lead: "The index as a reference price for compute deals.",
       items: [
         ["done", "Basket indices", "FLOPX Compute, Datacenter and Consumer: the GPU market in one number, base 100", "indices.html"],
         ["done", "Historical data", "CSV exports of the index history: one GPU at 5 minutes, all GPUs hourly, free sample", "pro.html"],
-        ["next", "Settlement reference", "Oracle rounds kept on-chain, each one final, so a contract can settle a compute deal against a past price"],
+        ["building", "Settlement reference", "Oracle v2 keeps a final fixing per GPU per hour, so a contract can settle against a past price; contract written and simulated, deployment next", "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracleV2.sol"],
         ["later", "Agent procurement", "Agents pick a GPU, price it against the index and hand off to the provider"],
       ] },
   ];

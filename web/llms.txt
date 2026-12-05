@@ -63,6 +63,9 @@ GET https://flopx.xyz/v1/baskets returns three basket indices of GPU rental pric
 ## Cost calculator and SDK
 https://flopx.xyz/calc?model=llama-3.1-70b&quant=int4 estimates the cost of running a model for a number of hours, or of a number of output tokens, at live prices. A typed TypeScript client lives in the repository under sdk/ (https://github.com/flopx-xyz/flopx/tree/main/sdk).
 
+## Prices by provider
+GET https://flopx.xyz/v1/providers: every GPU's price on each provider next to the index, the cheapest provider per GPU, the spread (dearest over cheapest, %), and per provider how many GPUs it is cheapest on and its typical gap to the index. GET /v1/providers/history?gpu=H100_SXM&range=24h|7d|30d: series per provider and the index. Page: https://flopx.xyz/providers
+
 ## Paid tools (x402)
 GET https://flopx.xyz/v1/paid lists pay-per-use tools and prices. GET /v1/baskets/custom?gpus=H100_SXM,H200,B200 ($0.10): a basket index of your own 2-12 GPUs. GET /v1/export?gpu=H100_SXM ($0.50): CSV of every 5-minute run of the last 30 days; GET /v1/export?gpu=all ($2.00): hourly CSV of all GPUs, 90 days; add &preview for 12 free rows. Each answers HTTP 402 (x402 v2 body) until paid with the flopx-transfer scheme described under Ask FLOPX: pay USDG or ETH to payTo, or burn XFLOP to the dead address for 25% off (a burn is credited at its USD value / 0.75), then retry with PAYMENT-SIGNATURE. Extra payment stays as credit. Browser page: https://flopx.xyz/pro
 

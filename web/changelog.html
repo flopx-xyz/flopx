@@ -22,6 +22,13 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.25.0</span><span class="date">2026-12-05</span></div>
+    <ul>
+      <li><b>Prices by provider.</b> New page <a class="acc" href="providers.html">Providers</a>: the same GPU on each marketplace next to the index, the cheapest one marked, the gap between dearest and cheapest, and the history per provider. API: <code>GET /v1/providers</code>, <code>GET /v1/providers/history</code>.</li>
+      <li><b>Oracle v2, in the repository.</b> <code>contracts/FlopxOracleV2.sol</code> keeps the same latest-price interface and adds a final fixing per GPU per hour (<code>getFixing</code>, <code>fixingAtOrBefore</code>, <code>averageFixing</code>), so a contract can settle a compute deal against a past price. Written and simulated on Robinhood Chain; not deployed yet, the live oracle is still v1.</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.24.0</span><span class="date">2026-12-05</span></div>
     <ul>
       <li><b>Paid tools.</b> New page <a class="acc" href="pro.html">Paid tools</a>, pay per use with no subscription: your own basket index of 2 to 12 GPUs ($0.10) and CSV exports of the price history ($0.50 for one GPU, $2.00 for all). Free 12-row sample for every export. For agents: <code>GET /v1/paid</code>, <code>/v1/baskets/custom</code>, <code>/v1/export</code>.</li>

@@ -18,6 +18,7 @@ import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTie
 import { privateKeyToAccount } from "viem/accounts";
 import { parseBraket, quantumTable, AWS_DEVICES } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
+import { providersView, providerSeries } from "../src/providers.js";
 import { ask, examples, EXAMPLES, buildContext, takeQuota, cleanQuestion, DEEPSEEK_URL } from "../src/ask.js";
 import { checkWebhook, sign, holds, createAlert, checkAlerts, AlertError, MAX_FAILS, targetOf, payload, alertText, chatBody } from "../src/alerts.js";
 import { gasRunway } from "../src/oracle.js";
@@ -597,6 +598,22 @@ tests.push(
 );
 
 tests.push(
+  ["providers view: price per provider, cheapest, spread, position against the index", () => {
+    const idx = { updatedAt: "t", providers: [{ id: "a", name: "A", ok: true }, { id: "b", name: "B", ok: true }, { id: "c", name: "C", ok: false }], gpus: [
+      { gpu: "H100_SXM", label: "H100 SXM", index: 3, byProvider: { a: 2.4, b: 3.6 } },
+      { gpu: "RTX4090", label: "RTX 4090", index: 0.4, byProvider: { a: 0.44, b: 0.4 } },
+      { gpu: "B200", label: "B200", index: 9, byProvider: { b: 9 } },
+      { gpu: "L40", label: "L40", index: 0, byProvider: {} },
+    ] };
+    const v = providersView(idx);
+    eq(v.gpus.map((g) => [g.gpu, g.cheapest, g.spread]), [["H100_SXM", "a", 50], ["RTX4090", "b", 10], ["B200", null, null]]);
+    eq(v.providers, [{ id: "a", name: "A", ok: true, gpus: 2, cheapestOn: 1, vsIndex: -5 }, { id: "b", name: "B", ok: true, gpus: 3, cheapestOn: 1, vsIndex: 10 }, { id: "c", name: "C", ok: false, gpus: 0, cheapestOn: 0, vsIndex: null }]);
+    const H = 3_600_000;
+    const s = providerSeries([{ t: 10, idx: 3, by_provider: '{"a":2,"b":4}' }, { t: 20, idx: 5, by_provider: '{"a":4}' }, { t: H + 5, idx: 4, by_provider: "bad" }], H);
+    eq(s, { index: [[0, 4], [H, 4]], providers: { a: [[0, 3]], b: [[0, 4]] } });
+    eq(providerSeries([{ t: 10, idx: 3, by_provider: '{"a":2}' }], 0), { index: [[10, 3]], providers: { a: [[10, 2]] } });
+  }],
+
   ["basket index: base 100, geometric mean, carry forward, 5% hourly cap, 24h change", () => {
     const B = [{ id: "X", label: "X", note: "", gpus: ["A", "B"] }];
     const rows = [

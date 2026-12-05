@@ -1598,6 +1598,50 @@
           }
         }
       }
+    },
+    "/v1/providers": {
+      "get": {
+        "summary": "Every GPU priced on each provider, next to the index",
+        "operationId": "providers",
+        "responses": {
+          "200": {
+            "description": "{ updatedAt, providers: [{id, name, ok, gpus, cheapestOn, vsIndex}], gpus: [{gpu, label, index, byProvider, cheapest, spread}] }"
+          }
+        }
+      }
+    },
+    "/v1/providers/history": {
+      "get": {
+        "summary": "History of one GPU per provider and the index",
+        "operationId": "providersHistory",
+        "parameters": [
+          {
+            "name": "gpu",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ gpu, label, range, step, index: [[ms, usd]], providers: { id: [[ms, usd]] } }"
+          }
+        }
+      }
     }
   },
   "components": {
