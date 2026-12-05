@@ -310,12 +310,12 @@ body{font-size:16px;line-height:1.65}
 .panel,.card,.phase,.gstats,.stats,.rm-stats,.tok,.archgrid div,.calc-best,.livecard{background:var(--card)!important;border:1px solid var(--border)!important;border-radius:var(--r)!important;box-shadow:var(--shadow)!important}
 .panel.tablewrap,.tablewrap{overflow:hidden}
 .panel:hover,.grid3 .card:hover{border-color:var(--border-hi)!important}
-.nb,.bx,.pv,.big,.w-live,.tiers{background:var(--card);border:1px solid var(--border)!important;border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.nb,.bx,.pv,.big:has(>div),.w-live,.tiers{background:var(--card);border:1px solid var(--border)!important;border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .nb>a,.bx>button,.pv>div,.big>div,.w-live>div{padding-left:24px!important;padding-right:20px}
 .nb .c,.pv .c,.bx .c,.bx .d,.big i,.w-live span+b+*{font:14px/1.5 var(--body)!important;color:var(--muted)}
 .nb .n,.pv .n,.bx .n,.big span,.w-live span{color:var(--muted)}
-.big{margin-top:22px}
-.panel .big,.panel .nb{box-shadow:none;background:transparent}
+.big:has(>div){margin-top:22px}
+.panel .big:has(>div),.panel .nb{box-shadow:none;background:transparent}
 input,select,textarea{border-radius:10px!important}
 
 /* tables */
@@ -353,3 +353,56 @@ a.acc{text-decoration-color:var(--hi);text-decoration-thickness:2px;text-underli
 .doc table{display:block;max-width:100%;overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
 .doc td{white-space:normal}
 pre.code{border-radius:10px}
+
+/* ---- v0.27.1: the remaining old-style spots, page by page ---- */
+/* hero panel never pokes out of a short hero */
+.heroin.lx-has-hl{min-height:450px;display:flex;flex-direction:column;justify-content:center}
+/* roadmap */
+.rm-phase{background:var(--card)!important;border:1px solid var(--border)!important;border-radius:var(--r)!important;box-shadow:var(--shadow)!important}
+.rm-phase.building::before{background:linear-gradient(90deg,transparent,var(--hi),transparent)!important}
+.rm-item{background:var(--bg)!important;border:1px solid var(--border)!important;border-radius:10px!important}
+.rm-item b,.rm-item b a{color:var(--text)!important}
+.rm-item span{color:var(--muted)!important}
+.rm-item.done .rm-ic{background:var(--hi)!important;border-color:var(--text)!important}
+.rm-item.done .rm-ic::after{color:var(--hi-ink)!important}
+.rm-item.building .rm-ic{border-color:var(--text)!important}
+.rm-item.building .rm-ic::after{background:var(--text)!important}
+.rm-item .st,.rm-phase .st{border-radius:99px!important;border:1px solid var(--border-hi)!important;color:var(--text)!important;background:transparent!important}
+.rm-item.done .st{background:var(--hi)!important;border-color:var(--hi)!important;color:var(--hi-ink)!important}
+/* status */
+.dot{background:var(--hi)!important;box-shadow:0 0 0 1.5px var(--text)!important}
+.dot.bad{background:var(--text)!important;box-shadow:0 0 0 4px rgba(var(--ink-rgb),.15)!important}
+/* model fit */
+.fit-need{background:var(--border)!important;border-radius:12px!important}
+.fit-need div{background:var(--bg)!important;color:var(--muted)!important;font-size:12px!important}
+.fit-need b{color:var(--text)!important}
+/* account */
+.tiers div{background:var(--card)!important}
+.tiers .on{background:var(--hi)!important;color:var(--hi-ink)!important}
+.tiers .on b,.tiers .on h3,.tiers .on p,.tiers .on ul{color:var(--hi-ink)!important}
+/* ask */
+.ex{background:var(--card);border:1px solid var(--border)!important;border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.ex>div{padding:22px 24px 24px!important}
+.ex>div:nth-last-child(-n+2){border-bottom:none}
+.chips button,.related a,.lc-switch button,.tabs a{border-radius:99px!important}
+.ask-go{border-radius:10px!important}
+.ask-go:hover{background:var(--hi)!important;color:var(--hi-ink)!important}
+/* charts sit on a card; the main line gets the marker under it */
+.ch{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 22px 14px}
+.chart .ar{fill:var(--hi);fill-opacity:.65}
+.chart .ln{fill:none;stroke:currentColor;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+/* markets terminal: same surfaces as the rest */
+.mk .panel{background:var(--card)!important;border:1px solid var(--border)!important;border-radius:var(--r)!important;box-shadow:var(--shadow)!important;overflow:hidden}
+/* changelog: each release is a card on the timeline */
+.log{border-left:2px solid var(--text)}
+.log ul{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 22px 18px 40px;margin-top:12px}
+.log::before{background:var(--hi)!important;box-shadow:0 0 0 2px var(--text)}
+
+/* ---- v0.27.2: second pass over every page ---- */
+/* dark stat strips that hid their own text in the light theme */
+.rp-k{background:var(--border)!important;border-radius:var(--r)!important;overflow:hidden;box-shadow:var(--shadow)}
+.rp-k div{background:var(--card)!important}
+/* wide tables scroll inside their card instead of being cut */
+.panel.tablewrap,.tablewrap{overflow:auto}
+
+.tiers{border-radius:var(--r)!important}

@@ -68,8 +68,11 @@
     const bw = W / points.length;
     let grid = "";
     for (let i = 1; i <= 3; i++) { const v = mn + ((mx - mn) * i) / 4; grid += `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${W - 4}" y="${y(v) - 6}" text-anchor="end" class="gt">$${v.toFixed(2)}</text>`; }
-    const bars = points.map((p, i) => `<rect x="${i * bw + 1}" y="${y(p[1])}" width="${Math.max(bw - 2, 1)}" height="${H - y(p[1])}" fill="currentColor" opacity="${0.35 + 0.65 * (i / points.length)}"><title>${new Date(p[0]).toISOString().slice(0, 16).replace("T", " ")} · $${p[1]}</title></rect>`).join("");
-    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="chart" style="height:${H}px">${grid}${bars}</svg>`;
+    // a line with the marker colour under it; an invisible strip per point keeps the hover titles
+    const xs = (i) => (points.length > 1 ? (i / (points.length - 1)) * W : W / 2);
+    const line = points.map((p, i) => (i ? "L" : "M") + xs(i).toFixed(1) + " " + y(p[1]).toFixed(1)).join("");
+    const hit = points.map((p, i) => `<rect x="${Math.max(0, xs(i) - bw / 2)}" y="0" width="${Math.max(bw, 1)}" height="${H}" fill="transparent"><title>${new Date(p[0]).toISOString().slice(0, 16).replace("T", " ")} UTC · $${p[1].toFixed(4)}</title></rect>`).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="chart" style="height:${H}px">${grid}<path class="ar" d="${line}L${W} ${H}L0 ${H}Z"/><path class="ln" d="${line}"/>${hit}</svg>`;
   }
 
   function providerBars(g) {

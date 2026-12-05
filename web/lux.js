@@ -95,7 +95,7 @@
 
       // 2. hero panel on sub-pages
       const hero = document.querySelector(".phero .heroin");
-      if (hero && !hero.querySelector(".lx-hl") && !document.body.hasAttribute("data-nolive")) {
+      if (hero && !hero.querySelector(".lx-hl, .gstats, .stats, .price, .rm-ring") && !document.body.hasAttribute("data-nolive")) {
         const free = gpus.reduce((a, g) => a + (g.available ?? 0), 0), h = gpus.find((g) => g.gpu === "H100_SXM") || gpus[0];
         const el = document.createElement("aside");
         el.className = "lx-hl";
