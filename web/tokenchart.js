@@ -27,7 +27,7 @@
     const s = stats;
     if (!s) { $("tk-live").textContent = "Offline"; $("tk-live").classList.add("warn"); return; }
     $("tk-px").textContent = tiny(s.priceUsd);
-    const src = { dexscreener: "DexScreener", geckoterminal: "GeckoTerminal", "flopx-chain": "our own swap log (no liquidity figure)" }[s.source];
+    const src = { dexscreener: "DexScreener", geckoterminal: "GeckoTerminal", "flopx-chain": "our own swap log (no liquidity figure; 24h change is of the price in ETH)" }[s.source];
     if (src && $("tk-src")) $("tk-src").textContent = src + (s.stale ? ", last good copy" : "");
     $("tk-chg").innerHTML = s.change.h24 == null ? "" : pct(s.change.h24) + `<span class="mu"> 24h</span>`;
     $("tk-chips").innerHTML = [["5m", s.change.m5], ["1h", s.change.h1], ["6h", s.change.h6], ["24h", s.change.h24]].map(([k, v]) => `<div><span>${k}</span>${pct(v)}</div>`).join("");

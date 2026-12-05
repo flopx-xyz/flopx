@@ -18,7 +18,7 @@ import { chargeExact } from "./x402exact.js";
 import { baskets, basketRows, customBasket } from "./baskets.js";
 import { providersView, providerSeries } from "./providers.js";
 import { stats } from "./numbers.js";
-import { paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, XFLOP_DISCOUNT, usd } from "./x402.js";
+import { burnSummary, paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, XFLOP_DISCOUNT, usd } from "./x402.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
 const CHAIN_CRON = "4-59/5 * * * *"; // $XFLOP swaps + supply, own invocation (subrequest limit)
@@ -277,13 +277,11 @@ export async function handle(request, env, fetchFn = fetch) {
         }
       }
       if (p === "/v1/token/burns") {
-        // XFLOP burned as payment (sent to 0x…dEaD for FLOPX AI answers), from our own payment log.
-        const t = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(CAST(amount AS REAL)), 0) AS units, COALESCE(SUM(usd_micro), 0) AS micro, MAX(at) AS last FROM x402_payments WHERE asset = 'XFLOP'").first().catch(() => null);
-        const { results } = await env.DB.prepare("SELECT tx, payer, amount, usd_micro, block, at FROM x402_payments WHERE asset = 'XFLOP' ORDER BY at DESC LIMIT 20").all().catch(() => ({ results: [] }));
-        return json({ token: XFLOP_TOKEN, burnTo: DEAD, burns: Number(t?.n ?? 0), burnedXflop: Number(t?.units ?? 0) / 1e18, valueUsd: usd(Number(t?.micro ?? 0)),
-          last: t?.last ? new Date(Number(t.last)).toISOString() : null,
-          recent: (results ?? []).map((r) => ({ tx: r.tx, payer: r.payer, xflop: Number(BigInt(r.amount) / 10n ** 12n) / 1e6, usd: usd(r.usd_micro), block: r.block, at: new Date(r.at).toISOString() })),
-          how: "Pay for FLOPX AI answers by sending XFLOP to the dead address. See https://flopx.xyz/docs#x402" }, 200, 60);
+        // XFLOP burned as payment (sent to 0x…dEaD for a paid tool or AI answers), from our own payment log.
+        const { results } = await env.DB.prepare("SELECT tx, payer, amount, usd_micro, block, at FROM x402_payments WHERE asset = 'XFLOP' ORDER BY at DESC LIMIT 5000").all().catch(() => ({ results: [] }));
+        return json({ token: XFLOP_TOKEN, burnTo: DEAD, discount: XFLOP_DISCOUNT, ...burnSummary(results),
+          explorer: "https://robinhoodchain.blockscout.com/tx/",
+          how: "Pay for a FLOPX paid tool or AI answer by sending XFLOP to the dead address. See https://flopx.xyz/docs#x402" }, 200, 60);
       }
       // Paid tools (x402, any asset; 25% off when paid by burning XFLOP).
       if (p === "/v1/paid") return json({ note: `Pay per use with x402 on Robinhood Chain. Burning XFLOP is ${XFLOP_DISCOUNT * 100}% cheaper than USDG or ETH. Credit left over stays on the paying wallet.`,

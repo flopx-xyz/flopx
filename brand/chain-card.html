@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>FLOPX · less trust, more chain</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f3ef;--card:#fff;--ink:#111;--mu:#55554f;--line:rgba(0,0,0,.09);--hi:#d2f53c}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1600px;height:900px;background:var(--bg);color:var(--ink);overflow:hidden;font-family:"Barlow",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{display:grid;grid-template-columns:540px 1fr;gap:44px;height:900px;padding:64px 72px 56px 80px}
+.l{display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:14px;font:700 40px "Barlow Condensed",sans-serif}
+.eb{margin-top:52px;display:flex;align-items:center;gap:12px;font:500 16px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase}
+.eb em{width:11px;height:11px;border-radius:3px;background:var(--hi);box-shadow:0 0 0 2px var(--ink)}
+h1{margin-top:20px;font:700 132px/.92 "Barlow Condensed",sans-serif;text-transform:uppercase}
+h1 u{text-decoration:none;background:linear-gradient(transparent 58%,var(--hi) 58%)}
+.lede{margin-top:26px;font-size:27px;line-height:1.4;color:#34342f}
+.foot{margin-top:auto;font:500 16px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.r{display:flex;flex-direction:column;gap:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 2px 3px rgba(0,0,0,.04),0 24px 50px -22px rgba(0,0,0,.2);padding:28px 34px}
+.k{display:flex;justify-content:space-between;align-items:center;font:500 14px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.k b{color:var(--ink);font-weight:500;background:var(--hi);padding:3px 12px;border-radius:99px}
+.big{margin-top:10px;font:700 62px/1.02 "Barlow Condensed",sans-serif}
+.addr{margin-top:12px;font:400 19px "IBM Plex Mono",monospace;color:var(--mu)}
+.sub{margin-top:8px;font-size:20px;line-height:1.35;color:var(--mu)}
+.steps{margin-top:18px;display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr;align-items:stretch}
+.st{border:1.5px solid var(--ink);border-radius:14px;padding:16px 18px 15px}
+.st.on{background:var(--hi)}
+.st span{font:500 13px "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase}
+.st b{display:block;margin-top:6px;font:700 31px/1.05 "Barlow Condensed",sans-serif}
+.st i{display:block;margin-top:6px;font:normal 17px/1.3 "Barlow",sans-serif;color:#34342f}
+.ar{display:flex;align-items:center;justify-content:center;font:500 22px "IBM Plex Mono",monospace}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.num{margin-top:8px;font:700 76px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+</style></head><body><div class="wrap">
+<div class="l">
+  <div class="brand"><svg width="44" height="44" viewBox="0 0 40 40"><rect width="40" height="40" fill="#000"/><rect x="9.5" y="9.5" width="21" height="21" rx="2.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M13.5 15.5h13M13.5 20h9.5M13.5 24.5h6" stroke="#fff" stroke-width="2"/></svg>FLOPX</div>
+  <div class="eb"><em></em>v0.28.1 · 05 Dec 2026</div>
+  <h1>Less<br>trust,<br><u>more chain.</u></h1>
+  <p class="lede">Two fixes. Both replace "take our word" with something you can check yourself.</p>
+  <div class="foot">flopx.xyz/changelog</div>
+</div>
+<div class="r">
+  <div class="card">
+    <div class="k"><span>Oracle contract</span><b>Source verified</b></div>
+    <div class="big">Read the code behind the prices.</div>
+    <div class="addr">0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5</div>
+    <div class="sub">On the Robinhood Chain block explorer. The deployed bytecode matches the published source.</div>
+  </div>
+  <div class="card">
+    <div class="k"><span>$XFLOP page · where the numbers come from</span></div>
+    <div class="steps">
+      <div class="st"><span>First</span><b>Market-data sites</b><i>Used while they answer</i></div>
+      <div class="ar">→</div>
+      <div class="st on"><span>New · if they refuse</span><b>Our own swap log</b><i>Price, volume, trades from on-chain swaps</i></div>
+      <div class="ar">→</div>
+      <div class="st"><span>Last resort</span><b>Last good copy</b><i>Marked stale, 6 hours at most</i></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="card"><div class="k"><span>ETH / USD</span><b>On-chain</b></div><div class="num">1 call</div><div class="sub">Read from the ETH/USDG pool. No price API.</div></div>
+    <div class="card"><div class="k"><span>Pay by burning $XFLOP</span></div><div class="num">Priced again</div><div class="sub">The amount is worked out from the same on-chain price.</div></div>
+  </div>
+</div></div></body></html>

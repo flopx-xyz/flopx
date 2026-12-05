@@ -1382,8 +1382,8 @@
     },
     "/v1/token/burns": {
       "get": {
-        "summary": "XFLOP burned as payment for FLOPX AI answers",
-        "description": "Every x402 payment made by sending XFLOP to the dead address 0x…dEaD: count, total XFLOP, USD value at the time, and the 20 most recent with their transactions.",
+        "summary": "XFLOP burned as payment for FLOPX paid tools and AI answers",
+        "description": "Every x402 payment made by sending XFLOP to the dead address 0x…dEaD: count, exact total XFLOP, number of paying wallets, and the 20 most recent with their transactions. valueUsd is what the burned tokens were worth at that moment; creditUsd is what the payer got to spend (value / 0.75, the 25% discount). Each item in recent carries xflop, valueUsd, creditUsd, payer, tx, block and at.",
         "operationId": "getTokenBurns",
         "responses": {
           "200": {
@@ -1407,6 +1407,12 @@
                     },
                     "valueUsd": {
                       "type": "number"
+                    },
+                    "creditUsd": {
+                      "type": "number"
+                    },
+                    "payers": {
+                      "type": "integer"
                     },
                     "last": {
                       "type": [

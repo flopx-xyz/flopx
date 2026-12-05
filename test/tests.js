@@ -3,6 +3,7 @@ import { normalizeGpu, GPUS } from "../src/gpus.js";
 import { median, quantile } from "../src/stats.js";
 import { parseGeckoPool, tokenStats, tokenStatsSafe, ownStats, STATS_MAX_AGE } from "../src/token.js";
 import { ethUsdFromSlot0, ethUsdOnChain } from "../src/swaps.js";
+import { burnSummary } from "../src/x402.js";
 import { computeIndex, smooth, crossOutliers, SMOOTH_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
@@ -298,12 +299,27 @@ export const tests = [
       : sql.includes("'supply'") ? { v: JSON.stringify({ total: 979_000_000 }) }
       : sql.includes("ts <= ?") ? { price_eth: 2e-8 } : { price_eth: 2.5e-8, ts: 5 } }) };
     const o = await ownStats(db, chain, 1e12);
+    eq(o.changeIn, "ETH");
     eq([o.source, o.priceNative, o.liquidityUsd, o.txns24h, o.change.h24, o.pairCreatedAt], ["flopx-chain", 2.5e-8, null, { buys: 7, sells: 3 }, 25, 1000]);
     ok(Math.abs(o.priceUsd - 5e-5) < 1e-9 && Math.abs(o.volume24h - 20000) < 1 && Math.abs(o.marketCap - 48950) < 2, "price, 24h volume and market cap in USD");
     // both market-data sites refuse, the chain answers: stats still come, from our own data
     const mixed = async (u, init) => String(u).includes("dexscreener") || String(u).includes("geckoterminal") ? new Response("no", { status: 429 }) : chain(u, init);
     const safe = await tokenStatsSafe({ prepare: (sql) => ({ ...db.prepare(sql), first: async () => (sql.includes("token_stats") ? null : db.prepare(sql).first()), run: async () => ({}) }) }, mixed, 1e12);
     eq([safe.source, safe.stale], ["flopx-chain", undefined]);
+  }],
+
+  ["burns made as payment: exact total, value versus credit, newest first", () => {
+    const rows = [
+      { tx: "0xa", payer: "0x1", amount: "2373000000000000000000", usd_micro: 105040, block: 5, at: 2000 },
+      { tx: "0xb", payer: "0x1", amount: "1000000000000000000000000", usd_micro: 40_000_000, block: 9, at: 3000 },
+      { tx: "0xc", payer: "0x2", amount: "500000000000000000", usd_micro: 20, block: 1, at: 1000 },
+    ];
+    const s = burnSummary(rows, 2);
+    eq([s.burns, s.burnedXflop, s.creditUsd, s.payers, s.last], [3, 1002373.5, 40.10506, 2, new Date(3000).toISOString()]);
+    ok(Math.abs(s.valueUsd - 30.078795) < 1e-6, "value is the credit without the 25% bonus");
+    eq(s.recent.map((r) => r.tx), ["0xb", "0xa"], "newest first, capped");
+    eq([s.recent[1].xflop, s.recent[1].valueUsd, s.recent[1].creditUsd], [2373, 0.07878, 0.10504]);
+    eq(burnSummary([]), { burns: 0, burnedXflop: 0, valueUsd: 0, creditUsd: 0, payers: 0, last: null, recent: [] });
   }],
 
   ["token stats: second source when the first refuses, last good copy when both fail", async () => {

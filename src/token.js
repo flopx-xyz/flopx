@@ -87,7 +87,8 @@ export async function tokenStats(fetchFn) {
 
 /**
  * Stats from data we hold ourselves: the swap log (price in ETH, volume, trades), the supply feed and the
- * on-chain ETH/USDG price. No liquidity figure: it cannot be read reliably from pool state.
+ * on-chain ETH/USDG price. No liquidity figure: it cannot be read reliably from pool state. The 24h change is of
+ * the ETH price (changeIn: "ETH"), so it differs from a USD change by however much ETH itself moved.
  * @param {D1Database} db @param {typeof fetch} fetchFn
  */
 export async function ownStats(db, fetchFn, now = Date.now()) {
@@ -114,6 +115,7 @@ export async function ownStats(db, fetchFn, now = Date.now()) {
     pairCreatedAt: first?.ts ? Number(first.ts) : null,
     url: `https://dexscreener.com/${XFLOP.network}/${XFLOP.pair}`,
     source: "flopx-chain", ethUsd,
+    changeIn: "ETH", // we keep no ETH/USD history, so the 24h change is of the price in ETH, not in USD
   };
 }
 

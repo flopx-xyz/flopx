@@ -235,3 +235,23 @@ export async function refund(db, payer, now = Date.now(), price = PRICE_MICRO) {
 /** PAYMENT-RESPONSE header value. */
 export const paymentResponse = (payer, txHash, balanceMicro) =>
   b64({ success: true, payer: getAddress(payer), transaction: txHash, network: NETWORK, balanceUsd: usd(balanceMicro) });
+
+/**
+ * Totals for XFLOP burned as payment, from x402_payments rows (asset XFLOP), newest first.
+ * Amounts are summed as integers, so the total is exact. A burn is credited at its USD value / (1 - discount):
+ * `creditUsd` is what the payer got to spend, `valueUsd` what the burned tokens were worth at that moment.
+ * @param {Array<{tx: string, payer: string, amount: string, usd_micro: number, block: number, at: number}>} rows
+ */
+export function burnSummary(rows, recentN = 20) {
+  const list = [...(rows ?? [])].sort((a, b) => Number(b.at) - Number(a.at));
+  const xflop = (units) => Number(units / 10n ** 12n) / 1e6;
+  const value = (micro) => usd(Number(micro) * (1 - XFLOP_DISCOUNT));
+  let units = 0n, micro = 0;
+  for (const r of list) { units += BigInt(r.amount); micro += Number(r.usd_micro); }
+  return {
+    burns: list.length, burnedXflop: xflop(units), valueUsd: value(micro), creditUsd: usd(micro),
+    payers: new Set(list.map((r) => r.payer)).size,
+    last: list.length ? new Date(Number(list[0].at)).toISOString() : null,
+    recent: list.slice(0, recentN).map((r) => ({ tx: r.tx, payer: r.payer, xflop: xflop(BigInt(r.amount)), valueUsd: value(r.usd_micro), creditUsd: usd(r.usd_micro), block: r.block, at: new Date(Number(r.at)).toISOString() })),
+  };
+}
