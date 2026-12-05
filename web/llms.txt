@@ -58,7 +58,10 @@ No key needed. Without a key: 60 requests/min per IP. Sign in with a wallet at h
 - Source: https://github.com/flopx-xyz/flopx
 
 ## Basket indices
-GET https://flopx.xyz/v1/baskets returns three basket indices of GPU rental prices (COMPUTE, DATACENTER, CONSUMER): level (base 100 at 2026-12-04T13:00Z), change24h, high, low, hourly series [ms, level], component GPUs and base prices. Equal-weight geometric mean of each GPU's hourly average index divided by its base price. Page: https://flopx.xyz/indices
+GET https://flopx.xyz/v1/baskets returns three basket indices of GPU rental prices (COMPUTE, DATACENTER, CONSUMER): level (base 100 at 2026-12-04T13:00Z), change24h, high, low, hourly series [ms, level], component GPUs and base prices. Equal-weight geometric mean of each GPU's hourly average index divided by its base price. A component moves at most 5% per hour inside a basket. The levels are also in the on-chain oracle under ids IDX_COMPUTE, IDX_DATACENTER, IDX_CONSUMER (6 decimals), and alerts accept those ids as "gpu" with below/above. Page: https://flopx.xyz/indices
+
+## Cost calculator and SDK
+https://flopx.xyz/calc?model=llama-3.1-70b&quant=int4 estimates the cost of running a model for a number of hours, or of a number of output tokens, at live prices. A typed TypeScript client lives in the repository under sdk/ (https://github.com/flopx-xyz/flopx/tree/main/sdk).
 
 ## Price and availability alerts
 With an API key (x-api-key), POST https://flopx.xyz/v1/alerts {"gpu": "H100_SXM", "below": 2.5, "webhook": "https://..."} (or "above"; or "availableAbove": 8 / "availableBelow": 8 for GPUs rentable now). A Telegram bot URL https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>, a Discord webhook or a Slack incoming webhook gets a plain text message instead of JSON. Web form: https://flopx.xyz/account#alerts. FLOPX POSTs the webhook once each time the GPU index crosses the price (checked about every 5 minutes). The body is JSON (type "flopx.price_alert", gpu, condition, index, min, max, providers, available, updatedAt); header X-FLOPX-Signature = "sha256=" + hex HMAC-SHA256 of the raw body with the alert's secret (returned once at creation). GET /v1/alerts lists, DELETE /v1/alerts/{id} deletes. 5 alerts per wallet; 15 / 50 / 200 for 100k / 1M / 5M XFLOP. Docs: https://flopx.xyz/docs#alerts

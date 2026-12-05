@@ -8,6 +8,10 @@
 // Chat targets need no code: a Telegram bot sendMessage URL (with ?chat_id=), a Discord webhook or a Slack incoming
 // webhook gets a one-line text message in that service's own format instead of the JSON body.
 import { GPU_BY_ID } from "./gpus.js";
+import { BASKETS, IDX } from "./baskets.js";
+
+/** Basket ids an alert can watch, e.g. "IDX_COMPUTE" -> label. Level alerts only (below / above). */
+export const BASKET_IDS = Object.fromEntries(BASKETS.map((b) => [IDX + b.id, b.label]));
 
 /** Alerts per wallet by tier. */
 export const ALERT_LIMITS = { free: 5, supporter: 15, holder: 50, pro: 200 };
@@ -52,6 +56,7 @@ export function targetOf(url) {
 
 /** One-line human message for chat targets. */
 export function alertText(a, g) {
+  if (BASKET_IDS[g.gpu]) return `FLOPX alert · ${g.label} index: ${Number(g.index).toFixed(2)} (${a.op} ${a.price}), base 100. https://flopx.xyz/indices`;
   const usd = (x) => "$" + (x >= 1 ? Number(x).toFixed(2) : Number(x).toFixed(3));
   const cond = { below: `below ${usd(a.price)}`, above: `above ${usd(a.price)}`, available_above: `${a.price}+ rentable`, available_below: `under ${a.price} rentable` }[a.op];
   const free = g.available != null ? `${g.available} rentable now` : "availability unknown";
@@ -76,10 +81,12 @@ const pub = (r) => ({
  */
 export async function createAlert(db, acc, body, now = Date.now()) {
   const gpu = String(body?.gpu ?? "").toUpperCase();
-  if (!GPU_BY_ID[gpu]) throw new AlertError("unknown gpu, see /v1/gpus");
+  const basket = !!BASKET_IDS[gpu];
+  if (!GPU_BY_ID[gpu] && !basket) throw new AlertError("unknown gpu, see /v1/gpus (or IDX_COMPUTE, IDX_DATACENTER, IDX_CONSUMER)");
   const given = Object.keys(CONDITIONS).filter((k) => body?.[k] != null);
   if (given.length !== 1) throw new AlertError("send exactly one of below, above (USD per GPU-hour), availableAbove or availableBelow (GPUs rentable now)");
   const op = CONDITIONS[given[0]], price = Number(body[given[0]]);
+  if (basket && isAvail(op)) throw new AlertError("a basket index has a level only: use below or above");
   if (isAvail(op)) { if (!(Number.isInteger(price) && price >= 1 && price <= 100000)) throw new AlertError("GPU count must be a whole number from 1 to 100000"); }
   else if (!(price > 0 && price < 1000)) throw new AlertError("price must be between 0 and 1000 USD per GPU-hour");
   const url = checkWebhook(body.webhook);
@@ -113,12 +120,20 @@ export function holds(a, g) {
   return a.op === "below" || a.op === "available_below" ? (a.op === "below" ? v <= a.price : v < a.price) : v >= a.price;
 }
 
-/** Request body for a delivery: the JSON event, or the chat service's own message format. */
-export function payload(a, g, idx) {
-  const t = targetOf(a.url), text = alertText(a, g);
-  if (t === "telegram") return { chat_id: new URL(a.url).searchParams.get("chat_id"), text, disable_web_page_preview: true };
+/** A text message in the chat service's own format, or null for a plain webhook. @param {string} url @param {string} text */
+export function chatBody(url, text) {
+  const t = targetOf(url);
+  if (t === "telegram") return { chat_id: new URL(url).searchParams.get("chat_id"), text, disable_web_page_preview: true };
   if (t === "discord") return { content: text, allowed_mentions: { parse: [] } };
   if (t === "slack") return { text };
+  return null;
+}
+
+/** Request body for a delivery: the JSON event, or the chat service's own message format. */
+export function payload(a, g, idx) {
+  const text = alertText(a, g), chat = chatBody(a.url, text);
+  if (chat) return chat;
+  if (BASKET_IDS[g.gpu]) return { type: "flopx.index_alert", alert: a.id, basket: g.gpu, label: g.label, condition: { [FIELD[a.op] ?? a.op]: a.price }, level: g.index, base: 100, updatedAt: idx.updatedAt, page: "https://flopx.xyz/indices", text };
   return {
     type: isAvail(a.op) ? "flopx.availability_alert" : "flopx.price_alert", alert: a.id, gpu: g.gpu, label: g.label, condition: { [FIELD[a.op] ?? a.op]: a.price },
     index: g.index, min: g.min, max: g.max, providers: g.providers, available: g.available ?? null,

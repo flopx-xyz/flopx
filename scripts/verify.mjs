@@ -62,13 +62,15 @@ const earlier = [];
 for (const [ts] of hourBefore) earlier.push(raw.get(ts) ?? await (await get(`/v1/raw/${ts}`)).text());
 const rows = Object.fromEntries(recompute(raw.get(runTs), earlier).map((r) => [r.gpu, r]));
 const e6 = (x) => BigInt(Math.round(x * 1e6));
-let same = 0;
+let same = 0, baskets = 0;
 for (let i = 0; i < ids.length; i++) {
   const gpu = gpuName(ids[i]), p = prices[i], r = rows[gpu];
+  // Basket indices (IDX_*) are built from hourly index history, not from one run's raw offers: see /v1/baskets.
+  if (gpu.startsWith("IDX_")) { baskets++; continue; }
   const ok = !!r && e6(r.index) === p.price && e6(r.min) === p.min && e6(r.max) === p.max && r.providers === Number(p.providers);
   if (ok) same++; else console.log(`     ${gpu}: on-chain $${Number(p.price) / 1e6}, recomputed ${r ? "$" + r.index : "missing"}`);
 }
-check(same === ids.length, `recomputed index equals the on-chain prices for ${same}/${ids.length} GPUs (run ${new Date(runTs).toISOString()}, ${earlier.length} earlier runs for smoothing)`);
+check(same === ids.length - baskets, `recomputed index equals the on-chain prices for ${same}/${ids.length - baskets} GPUs (run ${new Date(runTs).toISOString()}, ${earlier.length} earlier runs for smoothing)`);
 
 console.log(failed ? `\n${failed} check(s) failed.` : "\nAll checks passed: the on-chain prices follow from the published raw offers.");
 process.exit(failed ? 1 : 0);

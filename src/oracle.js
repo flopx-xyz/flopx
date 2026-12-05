@@ -72,6 +72,28 @@ export function toPush(next, onchain) {
  * @param {{at:number, rows:any[]}} run
  * @param {string} [anchor]  hex (no 0x) appended after the push() arguments, see proof.js
  */
+/** Gas wallet of the oracle: address and balance in ETH. @param {{ORACLE_KEY?: string}} env */
+export async function oracleGas(env) {
+  if (!env.ORACLE_KEY) return null;
+  const key = env.ORACLE_KEY.startsWith("0x") ? env.ORACLE_KEY : "0x" + env.ORACLE_KEY;
+  const address = privateKeyToAccount(/** @type {`0x${string}`} */ (key)).address;
+  const r = await rpc(fetch, { jsonrpc: "2.0", id: 1, method: "eth_getBalance", params: [address, "latest"] }, 3);
+  return { address, eth: Number(BigInt(r.result)) / 1e18 };
+}
+
+/**
+ * Burn rate from hourly balance samples. A top-up (balance went up) restarts the window.
+ * @param {Array<{at:number, eth:number}>} samples oldest first @returns {{perDay:number|null, daysLeft:number|null}}
+ */
+export function gasRunway(samples) {
+  let s = samples;
+  for (let i = 1; i < s.length; i++) if (s[i].eth > s[i - 1].eth) s = s.slice(i), i = 0;
+  const a = s[0], b = s.at(-1);
+  if (!a || !b || b.at - a.at < 3 * 3_600_000 || a.eth <= b.eth) return { perDay: null, daysLeft: null };
+  const perDay = ((a.eth - b.eth) / (b.at - a.at)) * 86_400_000;
+  return { perDay: Math.round(perDay * 1e7) / 1e7, daysLeft: Math.round((b.eth / perDay) * 10) / 10 };
+}
+
 export async function pushOracle(env, run, anchor = "") {
   if (!env.ORACLE_ADDRESS || !env.ORACLE_KEY) return null;
   const address = /** @type {`0x${string}`} */ (env.ORACLE_ADDRESS);

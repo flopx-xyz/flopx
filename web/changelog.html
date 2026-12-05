@@ -22,6 +22,17 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.23.0</span><span class="date">2026-12-05</span></div>
+    <ul>
+      <li><b>Cost calculator.</b> New page <a class="acc" href="calc.html">Calculator</a>: pick a model and hours, or a number of output tokens, and get the cost on every GPU setup at live prices.</li>
+      <li><b>Basket indices on-chain.</b> The oracle now also carries <code>IDX_COMPUTE</code>, <code>IDX_DATACENTER</code> and <code>IDX_CONSUMER</code> (level, 6 decimals), pushed with the GPU prices.</li>
+      <li><b>Alerts on baskets.</b> "Tell me when Datacenter drops below 95": use an <code>IDX_…</code> id on the <a class="acc" href="account.html#alerts">alerts form</a> or in the API.</li>
+      <li><b>Calmer baskets.</b> Inside a basket one GPU now moves at most 5% an hour. Before, one GPU losing a source moved Datacenter by 12 points in two hours; the levels were recomputed from the base with the new rule.</li>
+      <li><b>Oracle gas on the status page.</b> <a class="acc" href="status.html">Status</a> shows the oracle wallet's balance, burn rate and days left, and flags it when under 2 days.</li>
+      <li><b>TypeScript SDK</b> in the repository under <code>sdk/</code>: typed client for the index, history, baskets, model fit and alerts. npm release next.</li>
+    </ul>
+  </div>
+  <div class="log">
     <div><span class="ver">v0.22.0</span><span class="date">2026-12-05</span></div>
     <ul>
       <li><b>Basket indices.</b> New page <a class="acc" href="indices.html">Indices</a>: FLOPX Compute, Datacenter and Consumer, the GPU rental market in one number. Equal-weight geometric mean of hourly price changes, base 100 on 4 December 2026, 13:00 UTC. New endpoint <code>GET /v1/baskets</code> with levels, hourly series and base prices.</li>

@@ -54,11 +54,11 @@
   <section class="sec">
     <div class="num-eb">03 / Method</div>
     <div class="grid3">
-      <div class="panel card"><div class="ct">Equal weights</div><p>Each GPU counts the same. The level is 100 × the geometric mean of every GPU's price now divided by its base price, so a 1% move in any GPU moves the basket equally.</p></div>
+      <div class="panel card"><div class="ct">Equal weights, no jerks</div><p>Each GPU counts the same: the level is 100 × the geometric mean of every GPU's price divided by its base price. Inside a basket one GPU moves at most 5% an hour, so a source dropping out cannot jerk the whole index.</p></div>
       <div class="panel card"><div class="ct">Fixed base</div><p>Base 100 is the first full hour of index method v2: 4 December 2026, 13:00 UTC. Base prices are listed above and never change. Levels are hourly averages.</p></div>
-      <div class="panel card"><div class="ct">Same data, open</div><p>Built from the public index history, nothing else. <code>GET /v1/baskets</code> returns levels, series and base prices. A GPU with no price in an hour keeps its last one. <a class="acc" href="docs.html#method">Index method →</a></p></div>
+      <div class="panel card"><div class="ct">Same data, open</div><p>Built from the public index history, nothing else. <code>GET /v1/baskets</code> returns levels, series and base prices. A GPU with no price in an hour keeps its last one. The levels are also on-chain (<code>IDX_COMPUTE</code>, <code>IDX_DATACENTER</code>, <code>IDX_CONSUMER</code> in the <a class="acc" href="docs.html#oracle">oracle</a>, 6 decimals) and you can set <a class="acc" href="account.html#alerts">alerts</a> on them.</p></div>
     </div>
-    <p class="mu small" style="margin-top:16px">These track GPU rental prices, not the $XFLOP token. Young series: a single GPU with few sources can still move a basket by several points. Nothing here is financial advice.</p>
+    <p class="mu small" style="margin-top:16px">These track GPU rental prices, not the $XFLOP token. Young series, a few days of history. Nothing here is financial advice.</p>
   </section>
 </main>
 

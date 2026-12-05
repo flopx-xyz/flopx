@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU cost calculator · FLOPX</title>
+<meta name="description" content="What will my job cost? Pick a model and how long you run it, or how many tokens you need, and get the cost on every GPU setup at live FLOPX prices.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=4">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.cf{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px;align-items:end}
+.cf label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.cf select,.cf input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:15px var(--mono)}
+.cf select:focus,.cf input:focus{outline:none;border-color:var(--text)}
+.big{margin-top:22px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--text);border-bottom:1px solid var(--border)}
+.big div{padding:18px 0 18px 22px;border-left:1px solid var(--border)}
+.big div:first-child{padding-left:0;border-left:none}
+.big span{font:500 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.big b{display:block;margin-top:4px;font:700 56px/1 var(--head);color:var(--text)}
+.big i{display:block;margin-top:6px;font:normal 13px var(--mono);color:var(--muted)}
+.res td:nth-child(n+2),.res th:nth-child(n+2){text-align:right}
+.res td:nth-child(n+2){font-family:var(--mono)}
+.res tr.best td{font-weight:600}
+@media (max-width:820px){.cf{grid-template-columns:1fr 1fr}.big{grid-template-columns:1fr}.big div{border-left:none;padding-left:0;border-top:1px solid var(--border)}.big div:first-child{border-top:none}}
+</style>
+</head>
+<body data-page="Calculator">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx calc</div>
+  <h1>What will my job cost?</h1>
+  <p class="lede">Pick a model and how long you run it, or how many tokens you need. The cost on every GPU setup, at prices from the live index.</p>
+</div></section>
+
+<main class="wrap">
+  <section class="sec">
+    <div class="num-eb">01 / Rent by the hour</div>
+    <div class="panel" style="padding:22px">
+      <div class="cf">
+        <div><label for="c-model">Model</label><select id="c-model"></select></div>
+        <div><label for="c-quant">Precision</label><select id="c-quant"></select></div>
+        <div><label for="c-hpd">Hours a day</label><input id="c-hpd" inputmode="decimal" value="24"></div>
+        <div><label for="c-days">Days</label><input id="c-days" inputmode="decimal" value="30"></div>
+      </div>
+      <div class="big" id="c-big"></div>
+    </div>
+    <div class="panel tablewrap" style="overflow-x:auto;margin-top:18px"><table class="res"><thead><tr><th>Setup</th><th>VRAM</th><th>Per hour</th><th>Total</th><th>Rentable now</th></tr></thead><tbody id="c-rows"><tr><td class="mu">Loading…</td></tr></tbody></table></div>
+    <p class="mu small" id="c-meta" style="margin-top:12px"></p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / Pay by the token</div>
+    <div class="panel" style="padding:22px">
+      <div class="cf" style="grid-template-columns:2fr 1fr 1fr">
+        <div><label for="t-model">Model (MLPerf benchmark)</label><select id="t-model"></select></div>
+        <div><label for="t-m">Output tokens, millions</label><input id="t-m" inputmode="decimal" value="100"></div>
+        <div><label for="t-tps">Your load, % of peak</label><input id="t-tps" inputmode="decimal" value="50"></div>
+      </div>
+      <div class="big" id="t-big"></div>
+    </div>
+    <div class="panel tablewrap" style="overflow-x:auto;margin-top:18px"><table class="res"><thead><tr><th>GPU</th><th>Per GPU-hour</th><th>Per 1M tokens</th><th>Total</th><th>GPU-hours</th></tr></thead><tbody id="t-rows"></tbody></table></div>
+    <p class="mu small" style="margin-top:12px">Throughput is the MLPerf Offline result at full load. Real deployments are not at peak all the time, so the cost is divided by your load: at 50% you pay twice the best case. Sources per row on <a class="acc" href="tokens.html">Price of 1M tokens</a>.</p>
+  </section>
+
+  <p class="mu small">Estimates from index prices, not quotes: providers add storage, network and minimum rental times. The model can need more memory with long contexts or large batches; see <a class="acc" href="fit.html">Model fit</a>. Not financial advice.</p>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=4"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const num = (id) => { const v = Number(String($(id).value).replace(",", ".")); return v > 0 ? v : 0; };
+  const money = (x) => "$" + (x >= 1000 ? Math.round(x).toLocaleString("en-US") : x >= 10 ? x.toFixed(0) : x >= 1 ? x.toFixed(2) : x.toFixed(3));
+  const get = (p) => fetch(BASE + p).then((r) => r.json());
+  const q = new URLSearchParams(location.search);
+  let fitData = null, tok = null;
+
+  function hours() {
+    const h = Math.min(num("c-hpd"), 24) * num("c-days");
+    if (!fitData || !fitData.setups) return;
+    const s = fitData.setups;
+    if (!s.length) { $("c-rows").innerHTML = `<tr><td class="mu">No GPU setup in the index fits this model at this precision.</td></tr>`; $("c-big").innerHTML = ""; return; }
+    const now = s.find((x) => x.rentableNow) || s[0];
+    $("c-big").innerHTML = `<div><span>Cheapest, rentable now</span><b>${money(now.perHour * h)}</b><i>${now.count}× ${esc(now.label)} · $${now.perHour.toFixed(2)}/h</i></div>
+      <div><span>Memory needed</span><b>${fitData.needGb.total.toFixed(0)} GB</b><i>${esc(fitData.quant)} weights + ${fitData.ctx.toLocaleString("en-US")} context</i></div>
+      <div><span>GPU-hours</span><b>${Math.round(h * now.count).toLocaleString("en-US")}</b><i>${h.toLocaleString("en-US")} hours × ${now.count} GPU${now.count > 1 ? "s" : ""}</i></div>`;
+    $("c-rows").innerHTML = s.map((x) => `<tr class="${x === now ? "best" : ""}"><td>${x.count}× <a class="acc" href="gpu.html?id=${x.gpu}">${esc(x.label)}</a></td><td>${x.vram} GB</td><td>$${x.perHour.toFixed(2)}</td><td>${money(x.perHour * h)}</td><td>${x.rentableNow ? `yes · ${x.available} free` : x.available != null ? `only ${x.available} free` : "unknown"}</td></tr>`).join("");
+    $("c-meta").textContent = `Prices as of ${fitData.updatedAt.slice(0, 16).replace("T", " ")} UTC. Total = setup price per hour × hours a day × days.`;
+  }
+  function loadFit() {
+    $("c-rows").innerHTML = `<tr><td class="mu">Loading…</td></tr>`;
+    get(`/v1/fit?model=${encodeURIComponent($("c-model").value)}&quant=${encodeURIComponent($("c-quant").value)}`).then((d) => { fitData = d; hours(); }).catch(() => { $("c-rows").innerHTML = `<tr><td class="mu">Could not load prices.</td></tr>`; });
+  }
+  function tokens() {
+    if (!tok) return;
+    const m = tok.models.find((x) => x.model === $("t-model").value); if (!m) return;
+    const M = num("t-m"), load = Math.min(Math.max(num("t-tps"), 1), 100) / 100, c = m.cheapest;
+    const cost = (g) => (g.usdPerMillionTokens / load) * M, gh = (g) => (M * 1e6) / (g.tokensPerHourPerGpu * load);
+    $("t-big").innerHTML = `<div><span>Cheapest</span><b>${money(cost(c))}</b><i>on ${esc(c.label)} · $${(c.usdPerMillionTokens / load).toFixed(3)} per 1M</i></div>
+      <div><span>GPU-hours</span><b>${gh(c) >= 10 ? Math.round(gh(c)).toLocaleString("en-US") : gh(c).toFixed(1)}</b><i>at ${Math.round(c.tokensPerSecPerGpu * load).toLocaleString("en-US")} tokens/s per GPU</i></div>
+      <div><span>Best case, 100% load</span><b>${money(c.usdPerMillionTokens * M)}</b><i>MLPerf Offline throughput</i></div>`;
+    $("t-rows").innerHTML = [...m.gpus].sort((a, b) => a.usdPerMillionTokens - b.usdPerMillionTokens).map((g) => `<tr class="${g.gpu === c.gpu ? "best" : ""}"><td><a class="acc" href="gpu.html?id=${g.gpu}">${esc(g.label)}</a></td><td>$${g.gpuPerHour.toFixed(2)}</td><td>$${(g.usdPerMillionTokens / load).toFixed(3)}</td><td>${money(cost(g))}</td><td>${gh(g) >= 10 ? Math.round(gh(g)).toLocaleString("en-US") : gh(g).toFixed(1)}</td></tr>`).join("");
+  }
+
+  get("/v1/models").then((d) => {
+    $("c-model").innerHTML = d.models.map((m) => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join("");
+    $("c-quant").innerHTML = d.quant.map((x) => `<option>${esc(x)}</option>`).join("");
+    $("c-model").value = d.models.some((m) => m.id === q.get("model")) ? q.get("model") : "llama-3.1-70b";
+    $("c-quant").value = d.quant.includes(q.get("quant")) ? q.get("quant") : "fp16";
+    loadFit();
+  });
+  get("/v1/tokens").then((d) => { tok = d; $("t-model").innerHTML = d.models.map((m) => `<option value="${esc(m.model)}">${esc(m.label)}</option>`).join(""); tokens(); }).catch(() => {});
+  $("c-model").onchange = loadFit; $("c-quant").onchange = loadFit;
+  $("c-hpd").oninput = hours; $("c-days").oninput = hours;
+  $("t-model").onchange = tokens; $("t-m").oninput = tokens; $("t-tps").oninput = tokens;
+})();
+</script>
+</body>
+</html>

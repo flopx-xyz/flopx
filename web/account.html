@@ -161,9 +161,10 @@
   const LBL = { below: "price ≤ $", above: "price ≥ $", availableAbove: "rentable ≥ ", availableBelow: "rentable < " };
   const api = (p, init = {}) => fetch(BASE + p, { ...init, headers: { "x-api-key": localStorage.getItem(KEY) || "", "content-type": "application/json", ...(init.headers || {}) } });
   const msg = (t) => { $("al-msg").textContent = t; };
-  $("al-op").onchange = () => { const n = $("al-op").value.startsWith("available"); $("al-vl").textContent = n ? "GPUs" : "USD / hour"; $("al-v").placeholder = n ? "8" : "2.50"; };
+  const unit = () => { const idx = $("al-gpu").value.startsWith("IDX_"), n = $("al-op").value.startsWith("available"); $("al-vl").textContent = idx ? "Level" : n ? "GPUs" : "USD / hour"; $("al-v").placeholder = idx ? "95" : n ? "8" : "2.50"; };
+  $("al-op").onchange = unit; $("al-gpu").onchange = unit;
   fetch(BASE + "/v1/gpus").then((r) => r.json()).then((d) => {
-    $("al-gpu").innerHTML = d.gpus.map((g) => `<option value="${esc(g.id)}"${g.id === "H100_SXM" ? " selected" : ""}>${esc(g.label)}</option>`).join("");
+    $("al-gpu").innerHTML = `<optgroup label="Basket indices"><option value="IDX_COMPUTE">FLOPX Compute index</option><option value="IDX_DATACENTER">FLOPX Datacenter index</option><option value="IDX_CONSUMER">FLOPX Consumer index</option></optgroup><optgroup label="GPUs">` + d.gpus.map((g) => `<option value="${esc(g.id)}"${g.id === "H100_SXM" ? " selected" : ""}>${esc(g.label)}</option>`).join("") + `</optgroup>`;
   }).catch(() => {});
   async function loadAlerts() {
     if (!localStorage.getItem(KEY)) return;
@@ -174,7 +175,7 @@
     const host = (u) => { try { return new URL(u).hostname; } catch { return u; } };
     $("al-list").innerHTML = j.alerts.length ? `<tr><th>GPU</th><th>When</th><th>To</th><th>Fired</th><th></th></tr>` + j.alerts.map((a) => {
       const k = Object.keys(LBL).find((x) => a[x] != null);
-      return `<tr><td>${esc(a.gpu)}</td><td>${LBL[k]}${esc(k.startsWith("available") ? a[k] : Number(a[k]).toFixed(2))}</td><td>${esc(a.target === "json" ? host(a.webhook) : a.target)}${a.active ? "" : " · off"}</td><td>${a.fires}${a.lastFired ? " · " + esc(a.lastFired.slice(0, 16).replace("T", " ")) : ""}</td><td><button data-id="${esc(a.id)}">delete</button></td></tr>`;
+      return `<tr><td>${esc(a.gpu)}</td><td>${a.gpu.startsWith("IDX_") ? (k === "below" ? "level ≤ " : "level ≥ ") + esc(a[k]) : LBL[k] + esc(k.startsWith("available") ? a[k] : Number(a[k]).toFixed(2))}</td><td>${esc(a.target === "json" ? host(a.webhook) : a.target)}${a.active ? "" : " · off"}</td><td>${a.fires}${a.lastFired ? " · " + esc(a.lastFired.slice(0, 16).replace("T", " ")) : ""}</td><td><button data-id="${esc(a.id)}">delete</button></td></tr>`;
     }).join("") + `<tr><td colspan="5" class="mu">${j.alerts.length} of ${j.limit} alerts used</td></tr>` : `<tr><td class="mu">No alerts yet. ${j.limit} available on your tier.</td></tr>`;
   }
   $("al-list").onclick = async (e) => {

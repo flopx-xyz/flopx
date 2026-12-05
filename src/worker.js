@@ -5,17 +5,17 @@ import { METHOD_VERSION, SMOOTH_MS, smooth } from "./indexer.js";
 import { buildQuality, qualitySnapshot } from "./quality.js";
 import { tokenPrices } from "./tokens.js";
 import { rawRecord, sha256, anchorRoot, encodeAnchor, RAW_RETENTION } from "./proof.js";
-import { createAlert, listAlerts, deleteAlert, checkAlerts, AlertError, ALERT_LIMITS } from "./alerts.js";
+import { createAlert, listAlerts, deleteAlert, checkAlerts, chatBody, AlertError, ALERT_LIMITS } from "./alerts.js";
 import { XFLOP, tokenStats } from "./token.js";
 import { syncSwaps, swapCandles, burnPriceEth } from "./swaps.js";
 import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
-import { pushOracle, DEVIATION, HEARTBEAT } from "./oracle.js";
+import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier } from "./access.js";
 import { fetchBraket, quantumTable, REFRESH_MS } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
-import { baskets } from "./baskets.js";
+import { baskets, basketRows } from "./baskets.js";
 import { paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, usd } from "./x402.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
@@ -25,6 +25,8 @@ const TOKEN_TF = { "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_
 const DAY = 86_400_000;
 const RANGES = { "24h": [DAY, 0], "7d": [7 * DAY, 3_600_000], "30d": [30 * DAY, 4 * 3_600_000], "90d": [90 * DAY, 12 * 3_600_000] };
 const RETENTION = 400 * DAY;
+/** The status page and the operator warning call the oracle's gas low below this many days of runway. */
+const GAS_WARN_DAYS = 2;
 
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, DELETE, OPTIONS", "access-control-allow-headers": "x-api-key, authorization, content-type, payment-signature, x-payment", "access-control-expose-headers": "payment-required, payment-response" };
 
@@ -150,7 +152,7 @@ async function status(env) {
     }
   }
   const kv = async (k) => { const row = await db.prepare("SELECT v, ts FROM kv WHERE k = ?").bind(k).first().catch(() => null); return row ? { ...JSON.parse(String(row.v)), at: Number(row.ts) } : null; };
-  const [oracleRun, oraclePush, supply, swapSync, swaps] = await Promise.all([kv("oracle"), kv("oracle_push"), kv("supply"), kv("swaps"),
+  const [oracleRun, oraclePush, supply, swapSync, gas, swaps] = await Promise.all([kv("oracle"), kv("oracle_push"), kv("supply"), kv("swaps"), kv("oracle_gas"),
     db.prepare("SELECT MAX(ts) AS last, COUNT(*) AS n FROM token_swaps").first().catch(() => null)]);
   const lastRun = runs.length ? Number(runs[0].ts) : null;
   const indexOk = lastRun !== null && now - lastRun < 15 * 60_000;
@@ -159,7 +161,8 @@ async function status(env) {
     now, ok: indexOk && oracleOk,
     index: { ok: indexOk, lastRun, runs24h: runs.length, expected24h: 288 },
     providers: Object.values(prov).map((p) => ({ id: p.id, name: p.name, uptime24h: p.total ? Math.round((p.ok / p.total) * 1000) / 10 : null, last: p.last })),
-    oracle: { ok: oracleOk, address: env.ORACLE_ADDRESS || null, lastRun: oracleRun, lastPush: oraclePush ? { tx: oraclePush.tx, at: oraclePush.at } : null },
+    oracle: { ok: oracleOk, address: env.ORACLE_ADDRESS || null, lastRun: oracleRun, lastPush: oraclePush ? { tx: oraclePush.tx, at: oraclePush.at } : null,
+      gas: gas ? { address: gas.address, eth: Math.round(gas.eth * 1e6) / 1e6, perDay: gas.perDay, daysLeft: gas.daysLeft, low: gas.daysLeft != null && gas.daysLeft < GAS_WARN_DAYS, at: gas.at } : null },
     swaps: { ok: !!swapSync?.ok && now - swapSync.at < 20 * 60_000, lastSync: swapSync, lastTrade: swaps?.last ?? null, trades: swaps?.n ?? 0 },
     supply: supply ? { circulating: supply.circulating, at: supply.at } : null,
   };
@@ -426,9 +429,11 @@ export default {
       ctx.waitUntil((async () => {
         const idx = await latestIndex(env.DB);
         if (!idx) return;
-        const run = { at: Date.parse(idx.updatedAt), rows: idx.gpus };
+        // Basket indices ride along as extra rows ("IDX_COMPUTE"): same oracle push, same alert check.
+        const extra = basketRows(await baskets(env.DB).catch((e) => { console.warn(`baskets skipped: ${e.message}`); return null; }));
+        const run = { at: Date.parse(idx.updatedAt), rows: [...idx.gpus, ...extra] };
         // Price alerts: same trigger, so the collector keeps its subrequests.
-        ctx.waitUntil(checkAlerts(env.DB, fetch, idx)
+        ctx.waitUntil(checkAlerts(env.DB, fetch, { ...idx, gpus: run.rows })
           .then((r) => { if (r.sent || r.failed) console.log(`alerts sent ${r.sent}, failed ${r.failed}`); })
           .catch((e) => console.warn(`alerts check failed: ${e.message}`)));
         // On-chain oracle (no-op until ORACLE_ADDRESS and ORACLE_KEY are set).
@@ -449,6 +454,24 @@ export default {
         const kv = "INSERT INTO kv (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts";
         if (env.ORACLE_ADDRESS) await env.DB.prepare(kv).bind("oracle", JSON.stringify(st), st.at).run().catch(() => {});
         if (st.ok && st.tx) await env.DB.prepare(kv).bind("oracle_push", JSON.stringify(st), st.at).run().catch(() => {});
+        // Gas watch: sample the oracle wallet once an hour, keep 48 samples, warn the operator below 2 days of runway.
+        try {
+          const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle_gas'").first().catch(() => null);
+          const prev = row ? JSON.parse(String(row.v)) : { samples: [], warned: 0 };
+          const now = Date.now();
+          if (env.ORACLE_KEY && now - (prev.samples.at(-1)?.at ?? 0) >= HOUR - 60_000) {
+            const g = await oracleGas(env);
+            const samples = [...prev.samples, { at: now, eth: g.eth }].slice(-48);
+            const rw = gasRunway(samples);
+            let warned = prev.warned ?? 0;
+            if (env.OPS_WEBHOOK && rw.daysLeft != null && rw.daysLeft < GAS_WARN_DAYS && now - warned > DAY) {
+              const text = `FLOPX ops · oracle gas is low: ${g.eth.toFixed(5)} ETH at ${g.address}, about ${rw.daysLeft} days left. Top it up.`;
+              const r = await fetch(env.OPS_WEBHOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(chatBody(env.OPS_WEBHOOK, text) ?? { type: "flopx.ops", text }) }).catch(() => null);
+              if (r?.ok) warned = now;
+            }
+            await env.DB.prepare(kv).bind("oracle_gas", JSON.stringify({ address: g.address, eth: g.eth, ...rw, samples, warned }), now).run();
+          }
+        } catch (e) { console.warn(`gas watch failed: ${e.message}`); }
       })());
       // Daily market brief (once per UTC day, only when the DeepSeek key is set).
       if (env.DEEPSEEK_API_KEY) ctx.waitUntil((async () => {

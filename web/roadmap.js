@@ -24,7 +24,7 @@
         ["done", "MCP server", "Prices, history and model sizing inside Claude, Cursor and any MCP agent", "docs.html#agents"],
         ["done", "Model fit", "Pick a model, get the cheapest GPU setup you can rent now", "fit.html"],
         ["done", "Embeddable widget", "Live index on any site with two lines of HTML", "docs.html#widget"],
-        ["next", "TypeScript SDK", "Typed client on npm: index, history, candles, availability"],
+        ["building", "TypeScript SDK", "Typed client in the repo (sdk/): index, history, baskets, model fit, alerts; npm release next", "https://github.com/flopx-xyz/flopx/tree/main/sdk"],
         ["done", "Status page", "Public health of every collector and oracle round", "status.html"],
         ["done", "$XFLOP holder tiers", "Wallet sign-in; 100k / 1M / 5M XFLOP unlock more requests, AI questions and alerts", "account.html"],
       ] },

@@ -17,9 +17,10 @@ import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
 import { parseBraket, quantumTable, AWS_DEVICES } from "../src/quantum.js";
-import { buildBaskets, BASE_TS, HOUR as BH } from "../src/baskets.js";
+import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { ask, examples, EXAMPLES, buildContext, takeQuota, cleanQuestion, DEEPSEEK_URL } from "../src/ask.js";
-import { checkWebhook, sign, holds, createAlert, checkAlerts, AlertError, MAX_FAILS, targetOf, payload, alertText } from "../src/alerts.js";
+import { checkWebhook, sign, holds, createAlert, checkAlerts, AlertError, MAX_FAILS, targetOf, payload, alertText, chatBody } from "../src/alerts.js";
+import { gasRunway } from "../src/oracle.js";
 import { paymentRequired, parsePayment, charge, paymentMessage, PaymentError, USDG, PAY_TO, XFLOP_TOKEN, DEAD, BURN_SINCE } from "../src/x402.js";
 import { burnPriceEth } from "../src/swaps.js";
 import vastFx from "./fixtures/vast.js";
@@ -596,20 +597,45 @@ tests.push(
 );
 
 tests.push(
-  ["basket index: base 100, geometric mean, carry forward, 24h change", () => {
+  ["basket index: base 100, geometric mean, carry forward, 5% hourly cap, 24h change", () => {
     const B = [{ id: "X", label: "X", note: "", gpus: ["A", "B"] }];
     const rows = [
       { gpu: "A", t: BASE_TS - BH, v: 99 },                       // before base: ignored
       { gpu: "A", t: BASE_TS, v: 2 }, { gpu: "B", t: BASE_TS, v: 10 },
-      { gpu: "A", t: BASE_TS + BH, v: 4 },                         // B missing: carried at 10
+      { gpu: "A", t: BASE_TS + BH, v: 4 },                         // A capped at 2.1; B missing: carried at 10
       { gpu: "A", t: BASE_TS + 24 * BH, v: 2 }, { gpu: "B", t: BASE_TS + 24 * BH, v: 11 },
     ];
     const r = buildBaskets(rows, B);
     eq(r.base.prices, { A: 2, B: 10 });
     const b = r.baskets[0];
-    eq(b.series, [[BASE_TS, 100], [BASE_TS + BH, 141.42], [BASE_TS + 24 * BH, 104.88]]);
-    eq([b.level, b.change24h, b.high, b.low], [104.88, 4.88, 141.42, 100]);
+    eq(b.series, [[BASE_TS, 100], [BASE_TS + BH, 102.47], [BASE_TS + 24 * BH, 102.47]]); // A back to 2, B capped at 10.5
+    eq([b.level, b.change24h, b.high, b.low], [102.47, 2.47, 102.47, 100]);
+    eq(basketRows(r), [{ gpu: "IDX_X", label: "X", index: 102.47, min: 102.47, max: 102.47, providers: 2, available: null, basket: true }]);
     eq(buildBaskets([], B).baskets[0].level, null);
+  }],
+
+  ["basket alerts: level only, own message; baskets become oracle rows", async () => {
+    const acc = { address: "0xabc", tier: "free" };
+    const a = await createAlert(alertsDb(), acc, { gpu: "idx_datacenter", below: 95, webhook: "https://hooks.example.com/f" }, 1000);
+    eq([a.gpu, a.below], ["IDX_DATACENTER", 95]);
+    let threw = false; try { await createAlert(alertsDb(), acc, { gpu: "IDX_COMPUTE", availableAbove: 3, webhook: "https://a.example.com" }); } catch (e) { threw = e instanceof AlertError; }
+    ok(threw, "no availability on a basket");
+    const g = { gpu: "IDX_DATACENTER", label: "FLOPX Datacenter", index: 94.2, min: 94.2, max: 94.2, providers: 5, available: null, basket: true };
+    eq(alertText({ op: "below", price: 95 }, g), "FLOPX alert · FLOPX Datacenter index: 94.20 (below 95), base 100. https://flopx.xyz/indices");
+    const p = payload({ id: "al_1", op: "below", price: 95, url: "https://hooks.example.com/f" }, g, { updatedAt: "t" });
+    eq([p.type, p.basket, p.level, p.condition], ["flopx.index_alert", "IDX_DATACENTER", 94.2, { below: 95 }]);
+    eq(holds({ op: "below", price: 95 }, g), true);
+    const pr = toPrices([g], 5_000_000)[0];
+    eq([pr.gpu, String(pr.price.price), pr.price.providers, pr.price.available], ["IDX_DATACENTER", "94200000", 5, 0xffffffff]);
+    eq(chatBody("https://example.com/x", "t"), null);
+  }],
+
+  ["oracle gas runway: burn rate from samples, top-up restarts the window", () => {
+    const H = 3_600_000;
+    eq(gasRunway([{ at: 0, eth: 0.0036 }, { at: 12 * H, eth: 0.0031 }]), { perDay: 0.001, daysLeft: 3.1 });
+    eq(gasRunway([{ at: 0, eth: 0.001 }, { at: H, eth: 0.0009 }]), { perDay: null, daysLeft: null });           // under 3 hours
+    eq(gasRunway([{ at: 0, eth: 0.001 }, { at: 5 * H, eth: 0.0005 }, { at: 6 * H, eth: 0.02 }, { at: 12 * H, eth: 0.0195 }]), { perDay: 0.002, daysLeft: 9.7 });
+    eq(gasRunway([]), { perDay: null, daysLeft: null });
   }],
 
   ["alerts accept only public https webhooks", () => {

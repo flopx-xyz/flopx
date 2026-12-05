@@ -1,0 +1,17 @@
+{
+  "name": "flopx",
+  "version": "0.1.0",
+  "description": "Typed client for the FLOPX GPU-hour price index: live GPU rental prices, history, basket indices, model sizing and alerts.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist", "README.md"],
+  "scripts": { "build": "tsc -p .", "prepublishOnly": "npm run build" },
+  "keywords": ["gpu", "gpu-prices", "compute", "index", "oracle", "h100", "ai", "flopx"],
+  "homepage": "https://flopx.xyz/docs",
+  "repository": { "type": "git", "url": "git+https://github.com/flopx-xyz/flopx.git", "directory": "sdk" },
+  "engines": { "node": ">=18" },
+  "devDependencies": { "typescript": "^5.6.0" }
+}
