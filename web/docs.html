@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="premium.css">
 <link rel="stylesheet" href="extras.css">
-<link rel="stylesheet" href="lux.css?v=4">
+<link rel="stylesheet" href="lux.css?v=5">
 <script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 </head>
 <body data-page="Docs">
@@ -95,6 +95,9 @@ const h100 = gpus.find((g) => g.gpu === "H100_SXM").index; // USD per GPU-hour</
 
     <h2 id="agents">For AI agents</h2>
     <p>Point your agent at <a class="acc" href="llms.txt">/llms.txt</a>: a plain-text description of the API made for LLMs.</p>
+    <h3>Agent skill</h3>
+    <p>One file teaches a coding agent when and how to use FLOPX: what a GPU costs, where it is cheapest, what to rent for a model, what a job will cost, whether a quote is fair, how to set an alert. Save <a class="acc" href="/skill.md">flopx.xyz/skill.md</a> as <code>.claude/skills/flopx/SKILL.md</code> (Claude Code) or give the URL to any agent that reads skills. It needs no key and installs nothing.</p>
+<pre class="code">mkdir -p .claude/skills/flopx && curl -s https://flopx.xyz/skill.md -o .claude/skills/flopx/SKILL.md</pre>
     <h3>MCP server</h3>
     <p><code>flopx-mcp</code> gives any MCP client (Claude, Cursor, your own agent) five tools: <code>gpu_prices</code>, <code>gpu_price</code>, <code>price_history</code>, <code>fit_model</code>, <code>list_models</code>. No key, no dependencies. Source: <a class="acc" href="https://github.com/flopx-xyz/flopx/tree/main/mcp" target="_blank" rel="noopener">github.com/flopx-xyz/flopx/mcp</a>.</p>
 <pre class="code">git clone https://github.com/flopx-xyz/flopx
@@ -226,6 +229,6 @@ const ok = crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(req.headers["x-f
 </main>
 <footer id="site-footer"></footer>
 <script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
-<script src="lux.js?v=4"></script><script src="page.js"></script>
+<script src="lux.js?v=5"></script><script src="page.js"></script>
 </body>
 </html>

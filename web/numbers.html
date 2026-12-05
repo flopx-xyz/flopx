@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLOPX, counted · every number you can recount</title>
+<meta name="description" content="What the FLOPX index has actually done since launch: runs, prices, offers read, raw data published, roots put on-chain, and usage so far. Each number comes with the endpoint to recount it.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=5">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.nb{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--text)}
+.nb>a{display:block;text-decoration:none;padding:22px 20px 22px 22px;border-left:1px solid var(--border);border-bottom:1px solid var(--border)}
+.nb>a:nth-child(4n+1){padding-left:0;border-left:none}
+.nb .n{font:500 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.nb b{display:block;margin-top:6px;font:700 58px/1 var(--head);color:var(--text);font-variant-numeric:tabular-nums}
+.nb .c{margin-top:8px;font:13px/1.55 var(--mono);color:var(--muted)}
+.nb .r{margin-top:8px;font:12px var(--mono);color:var(--text);opacity:0;transition:opacity .15s}
+.nb>a:hover .r{opacity:1}
+.hb{display:flex;align-items:flex-end;gap:1px;height:96px;margin-top:8px}
+.hb i{flex:1;background:var(--text);min-width:1px}
+.hb i.gap{background:transparent;border-bottom:1px solid var(--text)}
+.hbx{display:flex;justify-content:space-between;margin-top:8px;font:11px var(--mono);color:var(--muted)}
+.rg td:nth-child(n+2),.rg th:nth-child(n+2){text-align:right;font-family:var(--mono)}
+.rg .bar{position:relative;height:8px;border:1px solid var(--text);min-width:160px}
+.rg .bar i{position:absolute;top:-4px;width:2px;height:14px;background:var(--text)}
+@media (max-width:900px){.nb{grid-template-columns:1fr 1fr}.nb>a:nth-child(4n+1){padding-left:22px;border-left:1px solid var(--border)}.nb>a:nth-child(2n+1){padding-left:0;border-left:none}.nb b{font-size:44px}}
+</style>
+</head>
+<body data-page="Numbers">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx count</div>
+  <h1>FLOPX, counted.</h1>
+  <p class="lede">Not promises: counts. What the index has done since the first run, run by run. Hover a number to see where to recount it yourself.</p>
+</div></section>
+
+<main class="wrap">
+  <section class="sec">
+    <div class="num-eb" id="t1">01 / Since the first run</div>
+    <div class="nb" id="nb1"></div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / The last 24 hours, run by run</div>
+    <p class="mu small" style="margin:0 0 6px">One bar per 5-minute run. Full height: every source answered. Shorter: a source failed that run. A gap: no run.</p>
+    <div class="hb" id="hb"></div>
+    <div class="hbx"><span id="hb0"></span><span id="hbm"></span><span id="hb1"></span></div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">03 / Where prices have been</div>
+    <div class="panel tablewrap" style="overflow-x:auto"><table class="rg"><thead><tr><th>GPU</th><th>Lowest</th><th>Now</th><th>Highest</th><th style="text-align:left;padding-left:24px">Now, between low and high</th></tr></thead><tbody id="rg"></tbody></table></div>
+    <p class="mu small" style="margin-top:12px">Lowest and highest index value of every run since launch, method v1 and v2 together. API: <code>GET /v1/stats</code>.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=5"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const f = (n) => Number(n).toLocaleString("en-US");
+  const usd = (x) => "$" + (x >= 1 ? x.toFixed(2) : x.toFixed(3));
+  const cell = (n, v, c, href, r) => `<a href="${href}"><span class="n">${esc(n)}</span><b>${v}</b><div class="c">${c}</div><div class="r">recount: ${esc(r)} →</div></a>`;
+  const hm = (ms) => new Date(ms).toISOString().slice(11, 16);
+
+  Promise.all([fetch(BASE + "/v1/stats").then((r) => r.json()), fetch(BASE + "/v1/index").then((r) => r.json()).catch(() => null)]).then(([s, idx]) => {
+    $("t1").textContent = `01 / Since the first run · ${s.since.slice(0, 10)} · day ${s.daysLive}`;
+    const mb = (s.proof.rawBytes / 1048576).toFixed(1);
+    $("nb1").innerHTML = [
+      cell("Index runs", f(s.index.runs), `one every 5 minutes · ${s.index.coverage}% of the runs that were due`, "status.html", "/v1/status"),
+      cell("Prices published", f(s.index.prices), `one per GPU per run, ${s.index.gpus} GPUs`, "index.html#board", "/v1/history/{gpu}"),
+      cell("Offers read", f(s.index.offersRead), "marketplace listings that went into those prices", "quality.html", "/v1/quality"),
+      cell("Raw runs published", f(s.proof.rawRuns), `${mb} MB of offers behind the prices, each with its SHA-256`, "verify.html", "/v1/raw"),
+      cell("Roots on-chain", f(s.proof.anchors), `oracle transactions that carry a root over ${f(s.proof.runsAnchored)} raw runs`, "verify.html", "/v1/anchors"),
+      cell("Runs, last 24h", `${Math.min(288, s.index.runs24h)}/288`, "runs that happened out of the 288 due", "status.html", "/v1/status"),
+      cell("Token swaps logged", f(s.token.swapsLogged), "every $XFLOP swap, read from the chain into our own log", "token.html", "/v1/token/candles"),
+      cell("AI questions answered", f(s.usage.aiQuestions), "by FLOPX AI, from the live index only", "ask.html", "/v1/stats"),
+    ].join("");
+    // heartbeat: place runs on a 288-slot grid ending now, so a missing run shows as a gap
+    const hb = s.heartbeat, end = hb.length ? hb.at(-1)[0] : Date.now(), slot = 300000, slots = new Array(288).fill(null);
+    for (const [ts, ok, all] of hb) { const i = 287 - Math.round((end - ts) / slot); if (i >= 0 && i < 288) slots[i] = all ? ok / all : 0; }
+    $("hb").innerHTML = slots.map((v, i) => v == null ? `<i class="gap" style="height:1px;--i:${i}"></i>` : `<i style="height:${Math.max(6, v * 100)}%;--i:${i}"></i>`).join("");
+    const full = slots.filter((v) => v === 1).length, missed = slots.filter((v) => v == null).length;
+    $("hb0").textContent = hm(end - 287 * slot) + " UTC"; $("hb1").textContent = hm(end) + " UTC";
+    $("hbm").textContent = `${full} of 288 runs with every source · ${288 - full - missed} with a source down · ${missed} missed`;
+
+    const now = idx ? Object.fromEntries(idx.gpus.map((g) => [g.gpu, g])) : {};
+    const order = ["B200", "H200", "H100_SXM", "A100_SXM", "RTX5090", "RTX4090"];
+    $("rg").innerHTML = s.ranges.sort((a, b) => order.indexOf(a.gpu) - order.indexOf(b.gpu)).map((r) => {
+      const g = now[r.gpu], pos = g ? Math.min(100, Math.max(0, ((g.index - r.low) / (r.high - r.low || 1)) * 100)) : null;
+      return `<tr><td><a class="acc" href="gpu.html?id=${r.gpu}">${esc(g ? g.label : r.gpu)}</a></td><td>${usd(r.low)}</td><td>${g ? usd(g.index) : "–"}</td><td>${usd(r.high)}</td><td style="padding-left:24px"><div class="bar">${pos != null ? `<i style="left:calc(${pos}% - 1px)"></i>` : ""}</div></td></tr>`;
+    }).join("");
+  }).catch(() => { $("nb1").innerHTML = `<p class="mu">Could not load the numbers.</p>`; });
+})();
+</script>
+</body>
+</html>

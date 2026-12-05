@@ -1642,6 +1642,17 @@
           }
         }
       }
+    },
+    "/v1/stats": {
+      "get": {
+        "summary": "FLOPX in numbers: counts since the first run and a heartbeat of the last 288 runs",
+        "operationId": "stats",
+        "responses": {
+          "200": {
+            "description": "{ since, daysLive, index: {runs, runs24h, coverage, prices, gpus, offersRead}, proof: {rawRuns, rawBytes, anchors, runsAnchored}, token: {swapsLogged, burnsByUse}, usage: {aiQuestions}, ranges: [{gpu, low, high}], heartbeat: [[ms, ok, asked]] }"
+          }
+        }
+      }
     }
   },
   "components": {

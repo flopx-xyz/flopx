@@ -230,3 +230,126 @@ input,select{color:var(--text)}
   .doc table{display:block;overflow-x:auto;max-width:100%}
   .doc a.acc,.doc code{word-break:break-all}
 }
+
+/* ---- life layer: ticker, hero panel, wipes, rows (lux.js) ---- */
+.lx-tk{display:flex;align-items:stretch;border-bottom:1px solid var(--border);font:500 12px var(--mono);letter-spacing:.04em;overflow:hidden;background:var(--bg)}
+.lx-tk-l{flex:none;display:flex;align-items:center;gap:8px;padding:0 16px 0 32px;border-right:1px solid var(--border);text-transform:uppercase;letter-spacing:.16em;color:var(--text);font-size:11px}
+.lx-tk-l em,.lx-hl-t em{width:7px;height:7px;border-radius:50%;background:var(--text);display:inline-block}
+.lx-tk-w{flex:1;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 40px,#000 calc(100% - 60px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 40px,#000 calc(100% - 60px),transparent 100%)}
+.lx-tk-in{display:inline-flex;white-space:nowrap}
+.lx-tk.run .lx-tk-in{animation:lxTick calc(var(--n) * 5s) linear infinite}
+.lx-tk:hover .lx-tk-in{animation-play-state:paused}
+.lx-tk a{display:inline-flex;align-items:baseline;gap:8px;padding:10px 22px;color:var(--muted);text-decoration:none;border-right:1px solid var(--border)}
+.lx-tk a:hover{background:var(--bg2)}
+.lx-tk a b{color:var(--text);font-weight:600}
+.lx-tk a span{color:var(--text)}
+.lx-tk a i{font-style:normal;font-size:11px}
+.lx-tk a i.up{color:var(--text)}
+.lx-tk.run .lx-tk-l em,.lx-hl-t em{animation:lxPulse 2s ease-in-out infinite}
+@keyframes lxTick{to{transform:translateX(-50%)}}
+@keyframes lxPulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+.heroin.lx-has-hl{position:relative}
+.lx-hl{position:absolute;right:32px;top:50%;transform:translateY(-50%);width:400px;border:1px solid var(--text);background:var(--bg);padding:22px 24px 18px;z-index:3}
+.lx-hl-t{display:flex;align-items:center;gap:9px;font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.lx-hl-n{margin-top:8px;font:700 92px/1 var(--head);color:var(--text);font-variant-numeric:tabular-nums}
+.lx-hl-c{margin-top:6px;font:12px var(--mono);color:var(--muted)}
+.lx-hl-s{display:block;width:100%;height:90px;margin-top:14px;color:var(--text)}
+.lx-hl-r{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;border-top:1px solid var(--border)}
+.lx-hl-r div{padding:12px 0 0 14px;border-left:1px solid var(--border)}
+.lx-hl-r div:first-child{padding-left:0;border-left:none}
+.lx-hl-r span{display:block;font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.lx-hl-r b{display:block;margin-top:4px;font:700 26px/1 var(--head);color:var(--text)}
+.heroin.lx-has-hl h1{max-width:660px}
+.heroin.lx-has-hl .lede{max-width:560px}
+@media (max-width:1180px){.lx-hl{display:none}.heroin.lx-has-hl h1{max-width:none}}
+@media (max-width:700px){.lx-tk-l{padding-left:18px}.lx-tk a{padding:9px 16px}}
+
+.lx-wipe{clip-path:inset(-30px 100% -30px -30px)}
+.lx-wipe.lx-on{clip-path:inset(-30px -30px -30px -30px);transition:clip-path 1.5s cubic-bezier(.2,.7,.1,1)}
+.lx-row{animation:lxRow .55s cubic-bezier(.2,.7,.1,1) both}
+@keyframes lxRow{from{opacity:0;transform:translateY(10px)}}
+.nb>a{transition:background .2s}
+.nb>a:hover{background:var(--bg2)}
+.panel.card{transition:border-color .2s,transform .2s}
+.panel.card:hover{border-color:var(--text);transform:translateY(-2px)}
+.hb i{transform-origin:bottom;animation:lxGrow .7s cubic-bezier(.2,.7,.1,1) both;animation-delay:calc(var(--i,0) * 3ms)}
+@keyframes lxGrow{from{transform:scaleY(0)}}
+
+/* =========================================================
+   v0.27 skin: paper, ink and one marker colour.
+   Cards get a surface and a soft shadow, text is larger and darker, labels are calmer,
+   and a lime marker (the first FLOPX colour) points at what matters: live, cheapest, up.
+   ========================================================= */
+:root{
+  --bg:#f4f3ef;--card:#ffffff;--border:rgba(0,0,0,.09);--border-hi:rgba(0,0,0,.22);--muted:#55554f;--lede:#34342f;--hair:#b9b9b3;
+  --hi:#d2f53c;--hi-ink:#151c00;--r:14px;--shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -14px rgba(0,0,0,.14);--paper:#f4f3ef;--paper-rgb:244,243,239;--on-accent:#f4f3ef;
+}
+:root[data-theme="dark"]{
+  --bg:#0d0d0c;--card:#171716;--border:rgba(255,255,255,.09);--border-hi:rgba(255,255,255,.24);--muted:#a5a59e;--lede:#cfcfc8;--hair:#44443f;
+  --hi:#d2f53c;--hi-ink:#101500;--shadow:0 1px 0 rgba(255,255,255,.05) inset;--paper:#0d0d0c;--paper-rgb:13,13,12;--on-accent:#0d0d0c;
+}
+body{font-size:16px;line-height:1.65}
+::selection{background:var(--hi);color:var(--hi-ink)}
+
+/* text you can read */
+.lede{font-size:20px;line-height:1.55;color:var(--lede)}
+.mu{color:var(--muted)}
+.small{font-size:14px!important;line-height:1.6}
+.eyebrow,.num-eb,.ph,.stats .k,.gstats .k,.rm-stats .k,.tok-stats span,.tkc-stats .k,.calc-in label,.calc-best .k,.cols b,.toc b,th,.mk-head,.st-n,.lc-top{font-size:11.5px!important;letter-spacing:.12em!important}
+.num-eb{margin-bottom:18px;color:var(--text)!important;display:flex;align-items:center;gap:10px}
+.num-eb::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--hi);box-shadow:0 0 0 1.5px var(--text)}
+.card p,.panel p{font-size:15.5px;line-height:1.6}
+.ct{font-size:26px!important}
+
+/* spacing */
+.sec{padding:88px 0 0}
+.phero .heroin{padding:84px 32px 68px}
+
+/* surfaces */
+.panel,.card,.phase,.gstats,.stats,.rm-stats,.tok,.archgrid div,.calc-best,.livecard{background:var(--card)!important;border:1px solid var(--border)!important;border-radius:var(--r)!important;box-shadow:var(--shadow)!important}
+.panel.tablewrap,.tablewrap{overflow:hidden}
+.panel:hover,.grid3 .card:hover{border-color:var(--border-hi)!important}
+.nb,.bx,.pv,.big,.w-live,.tiers{background:var(--card);border:1px solid var(--border)!important;border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.nb>a,.bx>button,.pv>div,.big>div,.w-live>div{padding-left:24px!important;padding-right:20px}
+.nb .c,.pv .c,.bx .c,.bx .d,.big i,.w-live span+b+*{font:14px/1.5 var(--body)!important;color:var(--muted)}
+.nb .n,.pv .n,.bx .n,.big span,.w-live span{color:var(--muted)}
+.big{margin-top:22px}
+.panel .big,.panel .nb{box-shadow:none;background:transparent}
+input,select,textarea{border-radius:10px!important}
+
+/* tables */
+th{padding:14px 20px!important;background:rgba(var(--ink-rgb),.035)!important;border-bottom:1px solid var(--border)!important}
+td{padding:15px 20px;font-size:15px}
+tbody tr:last-child td{border-bottom:none}
+.mx td.lo{background:color-mix(in srgb,var(--hi) 60%,transparent)}
+.mx tr.on td.lo,.mx tbody tr:hover td.lo{background:var(--hi)}
+:root[data-theme="dark"] .mx td.lo{color:var(--hi-ink)}
+:root[data-theme="dark"] .mx td.lo::after{background:var(--hi-ink)}
+.res tr.best td{background:color-mix(in srgb,var(--hi) 45%,transparent)}
+:root[data-theme="dark"] .res tr.best td{color:var(--hi-ink)}
+:root[data-theme="dark"] .res tr.best td a{color:var(--hi-ink)}
+
+/* buttons and chips */
+.btn,.btn.ghost,.btn.solid{border-radius:10px;font-size:12px;letter-spacing:.1em;padding:13px 22px}
+.btn.solid:hover{background:var(--hi);color:var(--hi-ink);border-color:var(--hi)}
+.chips label:hover,.tabs button:hover,.chips button:hover{border-color:var(--text);color:var(--text)}
+
+/* the marker */
+.lx-tk{background:var(--card)}
+.lx-tk-l em,.lx-hl-t em{background:var(--hi);box-shadow:0 0 0 1.5px var(--text)}
+.lx-tk a i.up{background:var(--hi);color:var(--hi-ink);padding:1px 7px;border-radius:99px}
+.lx-hl{border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);background:var(--card)}
+.lx-hl-s path[fill-opacity]{fill:var(--hi);fill-opacity:.7}
+.hb i{border-radius:1px 1px 0 0}
+.lvl,.bx .l{letter-spacing:-.01em}
+a.acc{text-decoration-color:var(--hi);text-decoration-thickness:2px;text-underline-offset:3px}
+
+/* v0.27 fixes: one ticker, terminal as a card, docs column never wider than the page */
+.strip{display:none!important}
+.term{background:var(--card)!important;border:1px solid var(--border)!important;border-radius:var(--r)!important;box-shadow:var(--shadow)!important;overflow:hidden}
+.doc{grid-template-columns:220px minmax(0,1fr)}
+.doc pre{overflow-x:auto;max-width:100%;border-radius:10px}
+.doc table{display:block;max-width:100%;overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
+.doc td{white-space:normal}
+pre.code{border-radius:10px}

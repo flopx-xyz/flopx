@@ -19,6 +19,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { parseBraket, quantumTable, AWS_DEVICES } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
+import { heartbeat, coverage } from "../src/numbers.js";
 import { ask, examples, EXAMPLES, buildContext, takeQuota, cleanQuestion, DEEPSEEK_URL } from "../src/ask.js";
 import { checkWebhook, sign, holds, createAlert, checkAlerts, AlertError, MAX_FAILS, targetOf, payload, alertText, chatBody } from "../src/alerts.js";
 import { gasRunway } from "../src/oracle.js";
@@ -598,6 +599,13 @@ tests.push(
 );
 
 tests.push(
+  ["stats: heartbeat per run and coverage of expected runs", () => {
+    eq(heartbeat([{ ts: 20, providers: '[{"ok":true},{"ok":false}]' }, { ts: 10, providers: "bad" }]), [[10, 0, 0], [20, 1, 2]]);
+    eq(coverage(288, 0 + 1, 1 + 287 * 300_000), 100);
+    eq(coverage(144, 1, 1 + 287 * 300_000), 50);
+    eq(coverage(0, 0, 5), null);
+  }],
+
   ["providers view: price per provider, cheapest, spread, position against the index", () => {
     const idx = { updatedAt: "t", providers: [{ id: "a", name: "A", ok: true }, { id: "b", name: "B", ok: true }, { id: "c", name: "C", ok: false }], gpus: [
       { gpu: "H100_SXM", label: "H100 SXM", index: 3, byProvider: { a: 2.4, b: 3.6 } },

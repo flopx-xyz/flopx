@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="premium.css">
 <link rel="stylesheet" href="extras.css">
-<link rel="stylesheet" href="lux.css?v=4">
+<link rel="stylesheet" href="lux.css?v=5">
 <script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 </head>
 <body data-page="Changelog">
@@ -21,6 +21,13 @@
 </div></section>
 
 <main class="wrap" style="padding-top:48px">
+  <div class="log">
+    <div><span class="ver">v0.26.0</span><span class="date">2026-12-05</span></div>
+    <ul>
+      <li><b>FLOPX, counted.</b> New page <a class="acc" href="numbers.html">Numbers</a>: what the index has done since the first run (runs, prices, offers read, raw runs published, roots on-chain), the last 24 hours run by run, and where each main GPU sits between its lowest and highest price. Every number names the endpoint to recount it. API: <code>GET /v1/stats</code>.</li>
+      <li><b>Agent skill.</b> <a class="acc" href="/skill.md">flopx.xyz/skill.md</a>: one file that teaches a coding agent to answer GPU price questions from the live index. <a class="acc" href="docs.html#agents">How to install</a>.</li>
+    </ul>
+  </div>
   <div class="log">
     <div><span class="ver">v0.25.0</span><span class="date">2026-12-05</span></div>
     <ul>
@@ -225,6 +232,6 @@
 </main>
 <footer id="site-footer"></footer>
 <script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
-<script src="lux.js?v=4"></script><script src="page.js"></script>
+<script src="lux.js?v=5"></script><script src="page.js"></script>
 </body>
 </html>

@@ -63,6 +63,12 @@ GET https://flopx.xyz/v1/baskets returns three basket indices of GPU rental pric
 ## Cost calculator and SDK
 https://flopx.xyz/calc?model=llama-3.1-70b&quant=int4 estimates the cost of running a model for a number of hours, or of a number of output tokens, at live prices. A typed TypeScript client lives in the repository under sdk/ (https://github.com/flopx-xyz/flopx/tree/main/sdk).
 
+## Agent skill
+https://flopx.xyz/skill.md is a ready SKILL.md for coding agents (recipes for price, cheapest provider, model fit, job cost, fair-price check, trend, alerts). Save it as .claude/skills/flopx/SKILL.md.
+
+## FLOPX in numbers
+GET https://flopx.xyz/v1/stats: counts since the first run (index runs, prices published, offers read, raw runs published, roots on-chain), a heartbeat of the last 288 runs as [ms, sources ok, sources asked], and the low/high of the main GPUs. Page: https://flopx.xyz/numbers
+
 ## Prices by provider
 GET https://flopx.xyz/v1/providers: every GPU's price on each provider next to the index, the cheapest provider per GPU, the spread (dearest over cheapest, %), and per provider how many GPUs it is cheapest on and its typical gap to the index. GET /v1/providers/history?gpu=H100_SXM&range=24h|7d|30d: series per provider and the index. Page: https://flopx.xyz/providers
 
