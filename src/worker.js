@@ -15,8 +15,8 @@ import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, T
 import { fetchBraket, quantumTable, REFRESH_MS } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
-import { baskets, basketRows } from "./baskets.js";
-import { paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, usd } from "./x402.js";
+import { baskets, basketRows, customBasket } from "./baskets.js";
+import { paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, XFLOP_DISCOUNT, usd } from "./x402.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
 const CHAIN_CRON = "4-59/5 * * * *"; // $XFLOP swaps + supply, own invocation (subrequest limit)
@@ -281,6 +281,47 @@ export async function handle(request, env, fetchFn = fetch) {
           recent: (results ?? []).map((r) => ({ tx: r.tx, payer: r.payer, xflop: Number(BigInt(r.amount) / 10n ** 12n) / 1e6, usd: usd(r.usd_micro), block: r.block, at: new Date(r.at).toISOString() })),
           how: "Pay for FLOPX AI answers by sending XFLOP to the dead address. See https://flopx.xyz/docs#x402" }, 200, 60);
       }
+      // Paid tools (x402, any asset; 25% off when paid by burning XFLOP).
+      if (p === "/v1/paid") return json({ note: `Pay per use with x402 on Robinhood Chain. Burning XFLOP is ${XFLOP_DISCOUNT * 100}% cheaper than USDG or ETH. Credit left over stays on the paying wallet.`,
+        tools: PAID.map((t) => ({ ...t, priceUsd: usd(t.micro), priceUsdInXflop: usd(t.micro * (1 - XFLOP_DISCOUNT)), micro: undefined })), xflopDiscount: XFLOP_DISCOUNT, burnTo: DEAD, docs: "https://flopx.xyz/docs#paid" }, 200, 300);
+      if (p === "/v1/export") {
+        const id = String(url.searchParams.get("gpu") || "").toUpperCase(), all = id === "ALL";
+        if (!all && !GPU_BY_ID[id]) return json({ error: "send ?gpu=<id from /v1/gpus> or ?gpu=all" }, 400, 0);
+        const preview = url.searchParams.has("preview");
+        const tool = PAID.find((t) => t.id === (all ? "export-all" : "export-gpu"));
+        let paid = null;
+        if (!preview) { const g = await gate(request, env, url, fetchFn, tool); if (g.response) return g.response; paid = g.paid; }
+        try {
+          const since = Date.now() - (all ? 90 : 30) * DAY;
+          const { results } = all
+            ? await env.DB.prepare(`SELECT gpu, (ts / ${HOUR}) * ${HOUR} AS ts, AVG(idx) AS idx, MIN(min) AS min, MAX(max) AS max, AVG(providers) AS providers, AVG(offers) AS offers, AVG(available) AS available FROM points WHERE ts >= ? GROUP BY gpu, (ts / ${HOUR}) ORDER BY ts, gpu${preview ? " LIMIT 12" : ""}`).bind(since).all()
+            : await env.DB.prepare(`SELECT gpu, ts, idx, min, max, providers, offers, available FROM points WHERE gpu = ? AND ts >= ? ORDER BY ts${preview ? " LIMIT 12" : ""}`).bind(id, since).all();
+          const n = (x, d = 4) => (x == null ? "" : String(Math.round(Number(x) * 10 ** d) / 10 ** d));
+          const csv = "time_utc,gpu,usd_per_gpu_hour,min,max,providers,offers,rentable_now\n" + (results ?? []).map((r) => [new Date(Number(r.ts)).toISOString(), r.gpu, n(r.idx), n(r.min), n(r.max), n(r.providers, 1), n(r.offers, 0), n(r.available, 0)].join(",")).join("\n") + "\n";
+          const res = new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "content-disposition": `attachment; filename="flopx-${all ? "all-hourly-90d" : id + "-30d"}${preview ? "-preview" : ""}.csv"`, ...CORS } });
+          if (paid) res.headers.set("payment-response", paymentResponse(paid.payer, paid.tx, paid.balanceMicro));
+          return res;
+        } catch (e) {
+          if (paid) await refund(env.DB, paid.payer, Date.now(), tool.micro).catch(() => {});
+          console.warn(`export failed: ${e.message}`);
+          return json({ error: "export failed, you were not charged; retry in a minute" }, 502, 0);
+        }
+      }
+      if (p === "/v1/baskets/custom") {
+        const gpus = [...new Set(String(url.searchParams.get("gpus") || "").toUpperCase().split(",").map((x) => x.trim()).filter(Boolean))];
+        if (gpus.length < 2 || gpus.length > 12 || gpus.some((g) => !GPU_BY_ID[g])) return json({ error: "send ?gpus=H100_SXM,H200,... : 2 to 12 GPU ids from /v1/gpus" }, 400, 0);
+        const tool = PAID.find((t) => t.id === "custom-basket");
+        const g = await gate(request, env, url, fetchFn, tool); if (g.response) return g.response;
+        try {
+          const res = json({ ...(await customBasket(env.DB, gpus, String(url.searchParams.get("name") || "Custom").slice(0, 40))), paid: { priceUsd: usd(tool.micro), balanceUsd: usd(g.paid.balanceMicro), payer: g.paid.payer } }, 200, 0);
+          res.headers.set("payment-response", paymentResponse(g.paid.payer, g.paid.tx, g.paid.balanceMicro));
+          return res;
+        } catch (e) {
+          await refund(env.DB, g.paid.payer, Date.now(), tool.micro).catch(() => {});
+          console.warn(`custom basket failed: ${e.message}`);
+          return json({ error: "could not build the basket, you were not charged; retry in a minute" }, 502, 0);
+        }
+      }
       if (p === "/v1/x402/balance") {
         const a = String(url.searchParams.get("address") || "").toLowerCase();
         if (!/^0x[0-9a-f]{40}$/.test(a)) return json({ error: "send ?address=0x..." }, 400, 0);
@@ -537,6 +578,33 @@ function chainJobs(env, ctx) {
 }
 
 /** Conservative XFLOP price in USD for valuing a burn (see burnPriceEth), or null. */
+/** Pay-per-use tools. Prices in micro-USD; burning XFLOP takes XFLOP_DISCOUNT off. */
+const PAID = [
+  { id: "ask", path: "POST /v1/ask", micro: PRICE_MICRO, what: "One AI answer beyond the free daily limit" },
+  { id: "custom-basket", path: "GET /v1/baskets/custom?gpus=A,B,C", micro: 100_000, what: "A basket index of your own GPUs (2 to 12): level and hourly series, base 100" },
+  { id: "export-gpu", path: "GET /v1/export?gpu=H100_SXM", micro: 500_000, what: "CSV of one GPU: every 5-minute run of the last 30 days with price, range, sources, offers and GPUs rentable. Free sample: add &preview" },
+  { id: "export-all", path: "GET /v1/export?gpu=all", micro: 2_000_000, what: "CSV of every GPU: hourly averages of the last 90 days. Free sample: add &preview" },
+];
+
+/**
+ * x402 gate for a paid tool: a 402 with payment options, or the charge result.
+ * @returns {Promise<{response?: Response, paid?: {payer:string, balanceMicro:number, tx?:string}}>}
+ */
+async function gate(request, env, url, fetchFn, tool) {
+  const payTo = env.X402_PAY_TO || PAY_TO, exact = !!env.X402_RELAYER_KEY && tool.micro === PRICE_MICRO;
+  const ethUsd = async () => { const st = await tokenStats(fetchFn).catch(() => null); return st?.priceUsd && st?.priceNative ? st.priceUsd / st.priceNative : null; };
+  const xflopUsd = () => xflopBurnUsd(env.DB, ethUsd);
+  const need = async (error, balanceMicro) => ({ response: paymentRequiredResponse(paymentRequired(url.origin + url.pathname + url.search, await ethUsd(), { payTo, error, balanceMicro, exact, xflopUsd: await xflopUsd(), priceMicro: tool.micro, description: tool.what }), CORS) });
+  const pay = parsePayment(request.headers.get("payment-signature") || request.headers.get("x-payment"));
+  if (!pay) return need(`payment required: ${usd(tool.micro)} USD, or ${usd(tool.micro * (1 - XFLOP_DISCOUNT))} USD by burning XFLOP`);
+  if (pay.kind !== "transfer") return need("this tool takes the flopx-transfer scheme (see howToPay)");
+  try { return { paid: { ...(await charge(env.DB, fetchFn, pay, ethUsd, { payTo, xflopUsdFn: xflopUsd, price: tool.micro })), tx: pay.txHash } }; }
+  catch (e) {
+    if (!(e instanceof PaymentError)) { console.warn(`x402 charge failed: ${e.message}`); return { response: json({ error: "could not check the payment on-chain, retry in a minute" }, 502, 0) }; }
+    return need(e.message, e.balanceMicro);
+  }
+}
+
 async function xflopBurnUsd(db, ethUsdFn) {
   try {
     const since = Date.now() - 3_600_000;

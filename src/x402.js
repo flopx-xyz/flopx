@@ -33,6 +33,8 @@ export const DEAD = "0x000000000000000000000000000000000000dead";
 export const BURN_SINCE = Date.parse("2026-12-04T17:00:00Z");
 /** Extra XFLOP asked in the quote so a small price move still covers one answer. */
 const XFLOP_BUFFER = 1.05;
+/** Paying by burning XFLOP is this much cheaper: a burn is credited at its USD value / (1 - XFLOP_DISCOUNT). */
+export const XFLOP_DISCOUNT = 0.25;
 export const PRICE_MICRO = 20_000; // $0.02 per answer, in micro-USD
 export const MAX_TX_AGE = 7 * 86_400_000; // transfers older than this are not accepted
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -50,35 +52,35 @@ export const paymentMessage = (txHash) => `FLOPX payment ${String(txHash).toLowe
  * @param {string} resourceUrl @param {number|null} ethUsd @param {{payTo?:string, error?:string, balanceMicro?:number, exact?:boolean, xflopUsd?:number|null}} [o]
  */
 export function paymentRequired(resourceUrl, ethUsd, o = {}) {
-  const payTo = getAddress(o.payTo || PAY_TO);
+  const payTo = getAddress(o.payTo || PAY_TO), price = o.priceMicro ?? PRICE_MICRO;
   const accepts = [];
   // Standard clients take the first entry they support, so "exact" goes first when it is on.
   if (o.exact) accepts.push({
-    scheme: "exact", network: NETWORK, amount: String(PRICE_MICRO), asset: getAddress(USDG), payTo, maxTimeoutSeconds: 600,
-    extra: { name: "Global Dollar", version: "1", decimals: 6, priceUsd: usd(PRICE_MICRO) },
+    scheme: "exact", network: NETWORK, amount: String(price), asset: getAddress(USDG), payTo, maxTimeoutSeconds: 600,
+    extra: { name: "Global Dollar", version: "1", decimals: 6, priceUsd: usd(price) },
   });
   accepts.push({
-    scheme: SCHEME, network: NETWORK, amount: String(PRICE_MICRO), asset: getAddress(USDG), payTo, maxTimeoutSeconds: 600,
-    extra: { name: "USDG", decimals: 6, priceUsd: usd(PRICE_MICRO) },
+    scheme: SCHEME, network: NETWORK, amount: String(price), asset: getAddress(USDG), payTo, maxTimeoutSeconds: 600,
+    extra: { name: "USDG", decimals: 6, priceUsd: usd(price) },
   });
   if (ethUsd > 0) {
-    const wei = BigInt(Math.ceil((PRICE_MICRO / 1e6 / ethUsd) * 1e18 * 1.02)); // +2% so a small ETH move still covers one answer
+    const wei = BigInt(Math.ceil((price / 1e6 / ethUsd) * 1e18 * 1.02)); // +2% so a small ETH move still covers one answer
     accepts.push({ scheme: SCHEME, network: NETWORK, amount: wei.toString(), asset: ETH, payTo, maxTimeoutSeconds: 600,
-      extra: { name: "ETH", decimals: 18, priceUsd: usd(PRICE_MICRO), ethUsd: Math.round(ethUsd * 100) / 100 } });
+      extra: { name: "ETH", decimals: 18, priceUsd: usd(price), ethUsd: Math.round(ethUsd * 100) / 100 } });
   }
   if (o.xflopUsd > 0) {
-    const units = BigInt(Math.ceil((PRICE_MICRO / 1e6 / o.xflopUsd) * XFLOP_BUFFER)) * 10n ** 18n;
+    const units = BigInt(Math.ceil(((price * (1 - XFLOP_DISCOUNT)) / 1e6 / o.xflopUsd) * XFLOP_BUFFER)) * 10n ** 18n;
     accepts.push({ scheme: SCHEME, network: NETWORK, amount: units.toString(), asset: getAddress(XFLOP_TOKEN), payTo: getAddress(DEAD), maxTimeoutSeconds: 600,
-      extra: { name: "XFLOP", decimals: 18, burn: true, priceUsd: usd(PRICE_MICRO), xflopUsd: o.xflopUsd } });
+      extra: { name: "XFLOP", decimals: 18, burn: true, priceUsd: usd(price * (1 - XFLOP_DISCOUNT)), discount: XFLOP_DISCOUNT, xflopUsd: o.xflopUsd } });
   }
   return {
     x402Version: 2,
     error: o.error || "payment required",
-    resource: { url: resourceUrl, description: "One FLOPX AI answer beyond the free daily limit", mimeType: "application/json" },
+    resource: { url: resourceUrl, description: o.description || "One FLOPX AI answer beyond the free daily limit", mimeType: "application/json" },
     accepts,
     ...(o.balanceMicro != null ? { balanceUsd: usd(o.balanceMicro) } : {}),
     howToPay: (o.exact ? `Standard x402: scheme "exact" (EIP-3009 transferWithAuthorization of USDG, EIP-712 domain "Global Dollar" version "1", chain ${CHAIN_ID}), no gas for you. Or: ` : "") + `Send USDG or ETH on Robinhood Chain (chain id ${CHAIN_ID}) to ${payTo}. Any amount above the price stays as credit. `
-      + (o.xflopUsd > 0 ? `Or send XFLOP to the dead address ${getAddress(DEAD)}: it burns, and its USD value becomes your credit. ` : "")
+      + (o.xflopUsd > 0 ? `Or send XFLOP to the dead address ${getAddress(DEAD)}: it burns, and its USD value plus ${Math.round((1 / (1 - XFLOP_DISCOUNT) - 1) * 100)}% becomes your credit (${XFLOP_DISCOUNT * 100}% off every price). ` : "")
       + `Then retry with header PAYMENT-SIGNATURE: base64 of {"txHash":"0x...","signature":"<personal_sign of 'FLOPX payment <txHash>' by the paying wallet>"}. `
       + `Docs: https://flopx.xyz/docs#x402`,
   };
@@ -165,7 +167,7 @@ export class PaymentError extends Error {}
  * @param {{now?:number, payTo?:string, xflopUsdFn?:() => Promise<number|null>}} [o]  xflopUsdFn: conservative XFLOP price, read only for a new burn
  * @returns {Promise<{payer:string, balanceMicro:number, credited:number}>}  throws PaymentError (with .balanceMicro) when it cannot charge
  */
-export async function charge(db, fetchFn, pay, ethUsdFn, { now = Date.now(), payTo = PAY_TO, xflopUsdFn = async () => null } = {}) {
+export async function charge(db, fetchFn, pay, ethUsdFn, { now = Date.now(), payTo = PAY_TO, xflopUsdFn = async () => null, price = PRICE_MICRO } = {}) {
   let signer;
   try { signer = (await recoverMessageAddress({ message: paymentMessage(pay.txHash), signature: pay.signature })).toLowerCase(); }
   catch { throw new PaymentError("bad signature"); }
@@ -183,7 +185,7 @@ export async function charge(db, fetchFn, pay, ethUsdFn, { now = Date.now(), pay
       if (t.ts < BURN_SINCE) throw new PaymentError("this burn was made before XFLOP payments started; burn again");
       const px = await xflopUsdFn();
       if (!(px > 0)) throw new PaymentError("XFLOP price unavailable, retry in a minute");
-      micro = Math.floor(Number(t.amount / 10n ** 12n) / 1e6 * px * 1e6);
+      micro = Math.floor((Number(t.amount / 10n ** 12n) / 1e6 * px * 1e6) / (1 - XFLOP_DISCOUNT)); // burn bonus
     } else {
       const eth = await ethUsdFn();
       if (!(eth > 0)) throw new PaymentError("ETH price unavailable, retry in a minute");
@@ -198,7 +200,7 @@ export async function charge(db, fetchFn, pay, ethUsdFn, { now = Date.now(), pay
       credited = micro;
     }
   }
-  return { ...(await spend(db, signer, now)), credited };
+  return { ...(await spend(db, signer, now, price)), credited };
 }
 
 /** Credit a settled payment once (keyed by id), into the payer's balance. @returns {Promise<number>} micro-USD credited now */
@@ -212,12 +214,12 @@ export async function credit(db, { id, payer, asset, amount, micro, block, now }
 }
 
 /** Take one answer's price from a payer's balance. Throws PaymentError (with .balanceMicro) when too low. */
-export async function spend(db, payer, now = Date.now()) {
+export async function spend(db, payer, now = Date.now(), price = PRICE_MICRO) {
   const row = await db.prepare("UPDATE x402_balance SET usd_micro = usd_micro - ?, spent_micro = spent_micro + ?, updated = ? WHERE payer = ? AND usd_micro >= ? RETURNING usd_micro")
-    .bind(PRICE_MICRO, PRICE_MICRO, now, payer, PRICE_MICRO).first();
+    .bind(price, price, now, payer, price).first();
   if (!row) {
     const b = await db.prepare("SELECT usd_micro FROM x402_balance WHERE payer = ?").bind(payer).first();
-    const e = new PaymentError(`balance too low: ${usd(Number(b?.usd_micro ?? 0))}, one answer costs ${usd(PRICE_MICRO)}. Pay again.`);
+    const e = new PaymentError(`balance too low: ${usd(Number(b?.usd_micro ?? 0))}, this request costs ${usd(price)}. Pay again.`);
     e.balanceMicro = Number(b?.usd_micro ?? 0);
     throw e;
   }
@@ -225,9 +227,9 @@ export async function spend(db, payer, now = Date.now()) {
 }
 
 /** Give one answer back (the model failed after we charged). */
-export async function refund(db, payer, now = Date.now()) {
+export async function refund(db, payer, now = Date.now(), price = PRICE_MICRO) {
   await db.prepare("UPDATE x402_balance SET usd_micro = usd_micro + ?, spent_micro = spent_micro - ?, updated = ? WHERE payer = ?")
-    .bind(PRICE_MICRO, PRICE_MICRO, now, payer).run();
+    .bind(price, price, now, payer).run();
 }
 
 /** PAYMENT-RESPONSE header value. */

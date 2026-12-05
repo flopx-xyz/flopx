@@ -1522,6 +1522,82 @@
           }
         }
       }
+    },
+    "/v1/paid": {
+      "get": {
+        "summary": "Pay-per-use tools and their prices",
+        "operationId": "paidTools",
+        "responses": {
+          "200": {
+            "description": "{ tools: [{id, path, what, priceUsd, priceUsdInXflop}], xflopDiscount, burnTo }"
+          }
+        }
+      }
+    },
+    "/v1/baskets/custom": {
+      "get": {
+        "summary": "Paid: a basket index of your own GPUs",
+        "operationId": "customBasket",
+        "parameters": [
+          {
+            "name": "gpus",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "2 to 12 GPU ids, comma separated"
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ updatedAt, method, base, basket: {label, gpus, level, change24h, high, low, series} }"
+          },
+          "402": {
+            "description": "Payment required: x402 v2 body with price in USDG, ETH and XFLOP (25% off)"
+          }
+        }
+      }
+    },
+    "/v1/export": {
+      "get": {
+        "summary": "Paid: CSV export of the price history",
+        "operationId": "exportCsv",
+        "parameters": [
+          {
+            "name": "gpu",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A GPU id (5-minute runs, 30 days) or all (hourly, 90 days)"
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "First 12 rows, free"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv: time_utc,gpu,usd_per_gpu_hour,min,max,providers,offers,rentable_now"
+          },
+          "402": {
+            "description": "Payment required: x402 v2 body with price in USDG, ETH and XFLOP (25% off)"
+          }
+        }
+      }
     }
   },
   "components": {

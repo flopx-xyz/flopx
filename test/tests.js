@@ -915,7 +915,9 @@ tests.push(
     const db = x402Db(), sig = (h) => payer.signMessage({ message: paymentMessage(h) }), eth = async () => 1500;
     const px = async () => 0.00002; // $ per XFLOP
     const a = await charge(db, chain, { txHash: H(4), signature: await sig(H(4)) }, eth, { now, xflopUsdFn: px });
-    eq([a.payer, a.credited, a.balanceMicro], [from, 20_000, 0], "1000 XFLOP at $0.00002 = $0.02 = one answer");
+    eq([a.payer, a.credited, a.balanceMicro], [from, 26_666, 6_666], "1000 XFLOP at $0.00002 = $0.02, credited with the 25% burn discount: $0.0267");
+    const big = await charge(db, chain, { txHash: H(4), signature: await sig(H(4)) }, eth, { now, xflopUsdFn: px, price: 500_000 }).catch((e) => e);
+    ok(big instanceof PaymentError && /this request costs 0.5/.test(big.message) && big.balanceMicro === 6_666, "a dearer request needs more credit");
     eq(db.pays.get(H(4)).payer, from);
     const early = await charge(db, chain, { txHash: H(5), signature: await sig(H(5)) }, eth, { now, xflopUsdFn: px }).catch((e) => e);
     ok(early instanceof PaymentError && /before XFLOP payments started/.test(early.message), "old burns do not count");
@@ -927,9 +929,31 @@ tests.push(
   ["x402: the quote offers an XFLOP burn when the price is known", () => {
     const q = paymentRequired("https://x/v1/ask", 1500, { xflopUsd: 0.00002 });
     const x = q.accepts.find((a) => a.extra.name === "XFLOP");
-    eq([x.asset.toLowerCase(), x.payTo.toLowerCase(), x.extra.burn, x.amount], [XFLOP_TOKEN, DEAD, true, (1050n * 10n ** 18n).toString()], "$0.02 / $0.00002 = 1000, +5%");
+    eq([x.asset.toLowerCase(), x.payTo.toLowerCase(), x.extra.burn, x.amount], [XFLOP_TOKEN, DEAD, true, (788n * 10n ** 18n).toString()], "$0.02 less 25% / $0.00002 = 750, +5%");
+    eq([x.extra.discount, x.extra.priceUsd], [0.25, 0.015]);
+    const ex = paymentRequired("https://x/v1/export", 1500, { xflopUsd: 0.00002, priceMicro: 500_000, description: "CSV" });
+    eq([ex.accepts[0].amount, ex.resource.description, ex.accepts.find((a) => a.extra.name === "XFLOP").amount], ["500000", "CSV", (19688n * 10n ** 18n).toString()]);
     ok(/dead address/.test(q.howToPay), "explained");
     ok(!paymentRequired("https://x/v1/ask", 1500).accepts.some((a) => a.extra.name === "XFLOP"), "no price, no XFLOP option");
+  }],
+  ["paid tools: 402 with the XFLOP discount, free CSV preview, input checks", async () => {
+    const down = async () => { throw new Error("offline"); };
+    const rows = [{ gpu: "H100_SXM", ts: Date.UTC(2026, 11, 5, 6), idx: 2.88123, min: 2.56, max: 6.76, providers: 3, offers: 154, available: 99 }];
+    const env = { DB: stubDb({ all: rows }) };
+    const list = await (await handle(new Request("https://x.test/v1/paid"), env, down)).json();
+    eq(list.tools.map((t) => [t.id, t.priceUsd, t.priceUsdInXflop]), [["ask", 0.02, 0.015], ["custom-basket", 0.1, 0.075], ["export-gpu", 0.5, 0.375], ["export-all", 2, 1.5]]);
+    const need = await handle(new Request("https://x.test/v1/export?gpu=h100_sxm"), env, down);
+    const body = await need.json();
+    eq([need.status, body.accepts[0].amount, body.resource.url], [402, "500000", "https://x.test/v1/export?gpu=h100_sxm"]);
+    ok(need.headers.get("payment-required"), "x402 header");
+    const prev = await handle(new Request("https://x.test/v1/export?gpu=H100_SXM&preview"), env, down);
+    eq([prev.status, prev.headers.get("content-type")], [200, "text/csv; charset=utf-8"]);
+    eq(await prev.text(), "time_utc,gpu,usd_per_gpu_hour,min,max,providers,offers,rentable_now\n2026-12-05T06:00:00.000Z,H100_SXM,2.8812,2.56,6.76,3,154,99\n");
+    eq((await handle(new Request("https://x.test/v1/export?gpu=NOPE"), env, down)).status, 400);
+    eq((await handle(new Request("https://x.test/v1/baskets/custom?gpus=H100_SXM"), env, down)).status, 400);
+    eq((await handle(new Request("https://x.test/v1/baskets/custom?gpus=H100_SXM,NOPE"), env, down)).status, 400);
+    const cb = await handle(new Request("https://x.test/v1/baskets/custom?gpus=H100_SXM,H200"), env, down);
+    eq([cb.status, (await cb.json()).accepts[0].amount], [402, "100000"]);
   }],
   ["burn price: lower of the last swap and the hour's median", () => {
     eq(burnPriceEth([{ price_eth: 1 }, { price_eth: 2 }, { price_eth: 9 }], { price_eth: 9 }), 2, "a pump at the end does not count");

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paid tools · pay per use, 25% off in $XFLOP · FLOPX</title>
+<meta name="description" content="Pay-per-use FLOPX tools: your own GPU basket index and CSV exports of the price history. Pay in USDG or ETH, or burn $XFLOP for 25% off. No subscription.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=4">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.pt{padding:22px}
+.pt h3{margin:0;font:700 34px/1.05 var(--head);color:var(--text)}
+.pt .pr{margin-top:8px;font:500 14px var(--mono);color:var(--muted)}
+.pt .pr b{color:var(--text)}
+.pt p{color:var(--muted);line-height:1.6;margin:10px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.row select,.row input{padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:14px var(--mono);min-width:200px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips label{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font:13px var(--mono);color:var(--muted);cursor:pointer;user-select:none}
+.chips input{display:none}
+.chips label:has(input:checked){background:var(--text);color:var(--bg);border-color:var(--text)}
+.out{margin-top:16px;font:13px/1.7 var(--mono);color:var(--text);word-break:break-word}
+.out .mu{color:var(--muted)}
+.out button{margin:8px 8px 0 0}
+.wal{font:13px var(--mono);color:var(--muted);line-height:1.8}
+.wal b{color:var(--text);font-weight:600}
+.lvl{font:700 72px/1 var(--head);color:var(--text)}
+</style>
+</head>
+<body data-page="Paid tools">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx pro</div>
+  <h1>Pay per use. Burn $XFLOP, pay 25% less.</h1>
+  <p class="lede">The index stays free. These extra tools cost a few cents each time, with no subscription. Pay in USDG or ETH, or burn $XFLOP: it goes to 0x…dEaD and every price drops by a quarter.</p>
+</div></section>
+
+<main class="wrap">
+  <section class="sec">
+    <div class="num-eb">01 / Wallet</div>
+    <div class="panel pt">
+      <div class="row" style="margin-top:0"><button class="btn solid" id="w-con">Connect wallet</button><span class="wal" id="w-st">Not connected. You pay from your own wallet on Robinhood Chain; FLOPX never holds your tokens.</span></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / Your own index</div>
+    <div class="panel pt">
+      <h3>A basket of the GPUs you care about</h3>
+      <div class="pr" id="p-basket"></div>
+      <p>Pick 2 to 12 GPUs. You get one number for them, base 100, with the hourly series: same method as the <a class="acc" href="indices.html">FLOPX indices</a>.</p>
+      <div class="chips" id="b-gpus"></div>
+      <div class="row"><button class="btn solid" id="b-go">Build my index</button></div>
+      <div class="out" id="b-out"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">03 / History as CSV</div>
+    <div class="panel pt">
+      <h3>Download the price history</h3>
+      <div class="pr" id="p-export"></div>
+      <p>One GPU: every 5-minute run of the last 30 days, with price, range, sources, offers and GPUs rentable. All GPUs: hourly averages of the last 90 days. Opens in Excel or pandas.</p>
+      <div class="row"><select id="e-gpu"></select><button class="btn ghost" id="e-prev">Free sample</button><button class="btn solid" id="e-go">Download CSV</button></div>
+      <div class="out" id="e-out"></div>
+    </div>
+    <p class="mu small" style="margin-top:16px">How paying works: your wallet sends the payment, then signs a plain text message so nobody else can use your transfer. If you pay more than one use costs, the rest stays as credit on your wallet for next time. A burn cannot be undone. For agents: <a class="acc" href="docs.html#paid">docs</a>, <code>GET /v1/paid</code>. Not financial advice.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=4"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const CHAIN = "0x1237"; // 4663
+  const KEY = "flopx_pay";
+  let addr = null;
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } };
+  const header = () => { const s = saved(); return s && s.payer === addr ? { "payment-signature": btoa(JSON.stringify({ txHash: s.txHash, signature: s.signature })) } : {}; };
+  const hex = (n) => BigInt(n).toString(16);
+  const pad = (h) => h.replace(/^0x/, "").toLowerCase().padStart(64, "0");
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function balance() {
+    if (!addr) return;
+    const b = await fetch(BASE + "/v1/x402/balance?address=" + addr).then((r) => r.json()).catch(() => null);
+    $("w-st").innerHTML = `Wallet <b>${esc(addr)}</b><br>Credit <b>$${b ? b.balanceUsd.toFixed(4) : "?"}</b>${b && b.spentUsd ? ` · spent so far $${b.spentUsd.toFixed(4)}` : ""}`;
+  }
+  async function connect() {
+    const eth = window.ethereum;
+    if (!eth) { $("w-st").textContent = "No wallet found in this browser. Install MetaMask or Rabby, then reload."; return false; }
+    try {
+      [addr] = await eth.request({ method: "eth_requestAccounts" }); addr = addr.toLowerCase();
+      try { await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN }] }); }
+      catch (e) {
+        if (e && e.code === 4902) await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: CHAIN, chainName: "Robinhood Chain", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://rpc.mainnet.chain.robinhood.com"], blockExplorerUrls: ["https://robinhoodchain.blockscout.com"] }] });
+        else throw e;
+      }
+      $("w-con").textContent = "Connected"; await balance(); return true;
+    } catch (e) { $("w-st").textContent = (e && e.message) || "Could not connect the wallet."; addr = null; return false; }
+  }
+  $("w-con").onclick = connect;
+
+  /** Send the payment described by one x402 `accepts` entry, sign it, remember it. */
+  async function pay(a, out) {
+    const eth = window.ethereum;
+    const tx = /^0x0+$/.test(a.asset)
+      ? { from: addr, to: a.payTo, value: "0x" + hex(a.amount) }
+      : { from: addr, to: a.asset, data: "0xa9059cbb" + pad(a.payTo) + pad(hex(a.amount)) }; // ERC-20 transfer(to, amount)
+    out(`<span class="mu">Confirm the ${esc(a.extra.name)} ${a.extra.burn ? "burn" : "payment"} in your wallet…</span>`);
+    const txHash = await eth.request({ method: "eth_sendTransaction", params: [tx] });
+    out(`<span class="mu">Sent. Waiting for the transaction to be mined…</span>`);
+    for (let i = 0; i < 60; i++) { const r = await eth.request({ method: "eth_getTransactionReceipt", params: [txHash] }).catch(() => null); if (r) { if (r.status !== "0x1") throw new Error("The transaction failed on-chain."); break; } await sleep(2000); }
+    out(`<span class="mu">Mined. Now sign the message that ties this payment to you (free, not a transaction)…</span>`);
+    const msg = "FLOPX payment " + txHash.toLowerCase();
+    const hexMsg = "0x" + [...new TextEncoder().encode(msg)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const signature = await eth.request({ method: "personal_sign", params: [hexMsg, addr] });
+    localStorage.setItem(KEY, JSON.stringify({ payer: addr, txHash: txHash.toLowerCase(), signature }));
+  }
+
+  /** Call a paid endpoint; on 402 show the ways to pay, then retry. @returns {Promise<Response|null>} */
+  async function paid(path, outEl) {
+    const out = (h) => { outEl.innerHTML = h; };
+    if (!addr && !(await connect())) { out(`<span class="mu">Connect a wallet first.</span>`); return null; }
+    out(`<span class="mu">Checking your credit…</span>`);
+    const r = await fetch(BASE + path, { headers: header() });
+    if (r.status !== 402) return r;
+    const q = await r.json();
+    const opts = q.accepts.filter((a) => a.scheme === "flopx-transfer");
+    const label = (a) => a.extra.burn ? `Burn ${Math.ceil(Number(BigInt(a.amount) / 10n ** 15n) / 1000).toLocaleString("en-US")} XFLOP · $${a.extra.priceUsd} (25% off)` : a.extra.name === "ETH" ? `Pay ${(Number(a.amount) / 1e18).toFixed(6)} ETH · $${a.extra.priceUsd}` : `Pay $${a.extra.priceUsd} in USDG`;
+    opts.sort((a, b) => (b.extra.burn ? 1 : 0) - (a.extra.burn ? 1 : 0));
+    return new Promise((resolve) => {
+      out(`<span class="mu">${esc(q.error)}</span><br>` + opts.map((a, i) => `<button class="btn ${a.extra.burn ? "solid" : "ghost"}" data-i="${i}">${esc(label(a))}</button>`).join(""));
+      outEl.onclick = async (e) => {
+        const i = e.target.dataset && e.target.dataset.i; if (i == null) return;
+        outEl.onclick = null;
+        try { await pay(opts[+i], out); out(`<span class="mu">Paid. Getting your result…</span>`); const r2 = await fetch(BASE + path, { headers: header() }); balance(); resolve(r2); }
+        catch (err) { out(`<span class="mu">${esc((err && err.message) || "Payment was not completed.")}</span>`); resolve(null); }
+      };
+    });
+  }
+
+  // prices
+  fetch(BASE + "/v1/paid").then((r) => r.json()).then((d) => {
+    const t = Object.fromEntries(d.tools.map((x) => [x.id, x]));
+    $("p-basket").innerHTML = `<b>$${t["custom-basket"].priceUsd.toFixed(2)}</b> per build · <b>$${t["custom-basket"].priceUsdInXflop}</b> by burning XFLOP`;
+    $("p-export").innerHTML = `One GPU <b>$${t["export-gpu"].priceUsd.toFixed(2)}</b> (<b>$${t["export-gpu"].priceUsdInXflop}</b> in XFLOP) · all GPUs <b>$${t["export-all"].priceUsd.toFixed(2)}</b> (<b>$${t["export-all"].priceUsdInXflop.toFixed(2)}</b> in XFLOP)`;
+  }).catch(() => {});
+  fetch(BASE + "/v1/gpus").then((r) => r.json()).then((d) => {
+    const pre = ["H100_SXM", "H200", "B200"];
+    $("b-gpus").innerHTML = d.gpus.map((g) => `<label><input type="checkbox" value="${esc(g.id)}"${pre.includes(g.id) ? " checked" : ""}>${esc(g.label)}</label>`).join("");
+    $("e-gpu").innerHTML = `<option value="all">All GPUs · hourly · 90 days</option>` + d.gpus.map((g) => `<option value="${esc(g.id)}"${g.id === "H100_SXM" ? " selected" : ""}>${esc(g.label)} · 5 min · 30 days</option>`).join("");
+  });
+
+  $("b-go").onclick = async () => {
+    const gpus = [...document.querySelectorAll("#b-gpus input:checked")].map((x) => x.value);
+    if (gpus.length < 2 || gpus.length > 12) { $("b-out").innerHTML = `<span class="mu">Pick 2 to 12 GPUs.</span>`; return; }
+    const r = await paid("/v1/baskets/custom?gpus=" + gpus.join(","), $("b-out"));
+    if (!r) return;
+    const j = await r.json();
+    if (!r.ok) { $("b-out").innerHTML = `<span class="mu">${esc(j.error || "Something went wrong.")}</span>`; return; }
+    const b = j.basket, s = b.series, lo = Math.min(...s.map((p) => p[1])), hi = Math.max(...s.map((p) => p[1]));
+    const pts = s.map((p, i) => `${(i / Math.max(1, s.length - 1)) * 600},${70 - ((p[1] - lo) / (hi - lo || 1)) * 60}`).join(" ");
+    $("b-out").innerHTML = `<div class="lvl">${b.level.toFixed(2)}</div><div class="mu">${(b.level >= 100 ? "+" : "") + (b.level - 100).toFixed(2)}% since base (${esc(j.base.at.slice(0, 16).replace("T", " "))} UTC) · high ${b.high} · low ${b.low} · ${s.length} hours</div>
+      <svg viewBox="0 -5 600 85" style="width:100%;max-width:600px;margin-top:10px;color:var(--text)"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <div class="mu">${esc(b.gpus.join(", "))} · the same link works for agents: <code>/v1/baskets/custom?gpus=${esc(b.gpus.join(","))}</code></div>`;
+  };
+
+  const download = async (r, name) => { const u = URL.createObjectURL(await r.blob()); const a = document.createElement("a"); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
+  $("e-prev").onclick = async () => {
+    const r = await fetch(BASE + "/v1/export?gpu=" + $("e-gpu").value + "&preview");
+    $("e-out").innerHTML = r.ok ? `<span class="mu">First rows:</span><pre class="code" style="margin:8px 0 0;padding:14px;overflow-x:auto">${esc(await r.text())}</pre>` : `<span class="mu">Could not load the sample.</span>`;
+  };
+  $("e-go").onclick = async () => {
+    const g = $("e-gpu").value, r = await paid("/v1/export?gpu=" + g, $("e-out"));
+    if (!r) return;
+    if (!r.ok) { const j = await r.json().catch(() => ({})); $("e-out").innerHTML = `<span class="mu">${esc(j.error || "Something went wrong.")}</span>`; return; }
+    await download(r, `flopx-${g}.csv`);
+    $("e-out").innerHTML = `<span class="mu">Downloaded flopx-${esc(g)}.csv.</span>`;
+  };
+})();
+</script>
+</body>
+</html>

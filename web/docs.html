@@ -26,7 +26,7 @@
   <aside class="toc">
     <b>On this page</b>
     <a href="#quick">Quick start</a><a href="#api">API reference</a><a href="#objects">Objects</a><a href="#gpus">GPU ids</a>
-    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#verify">Verify the index</a><a href="#tokens">Price of 1M tokens</a><a href="#quality">Data quality</a><a href="#alerts">Alerts</a><a href="#x402">Pay per answer (x402)</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
+    <a href="#method">Index method</a><a href="#sources">Data sources</a><a href="#agents">For AI agents</a><a href="#widget">Widget</a><a href="#oracle">On-chain oracle</a><a href="#contracts">Contracts &amp; links</a><a href="#access">API keys</a><a href="#verify">Verify the index</a><a href="#tokens">Price of 1M tokens</a><a href="#quality">Data quality</a><a href="#alerts">Alerts</a><a href="#x402">Pay per answer (x402)</a><a href="#paid">Paid tools</a><a href="#limits">Limits & caching</a><a href="#errors">Errors</a>
   </aside>
   <div>
     <h2 id="quick">Quick start</h2>
@@ -147,6 +147,15 @@ curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limi
     <h2 id="quality">Data quality</h2>
     <p><code>GET /v1/quality</code> reports how far each GPU price can be trusted: sources now, the range of kept offers (max/min), offers dropped as outliers in the latest run with sample prices, the share of runs with a single source and the number of index moves over 10% in the last 24 hours, plus each source's uptime. Flags: <code>single source</code>, <code>jumpy</code>, <code>wide range</code>, <code>none rentable</code>. Page: <a class="acc" href="quality.html">flopx.xyz/quality</a>.</p>
 
+    <h2 id="paid">Paid tools</h2>
+    <p>Beyond the free index there are a few pay-per-use tools, paid with the same x402 flow as AI answers (see <a class="acc" href="#x402">Pay per answer</a>): call the URL, get a 402 with the price in USDG, ETH and XFLOP, pay, retry with the <code>PAYMENT-SIGNATURE</code> header. Burning XFLOP is 25% cheaper. Credit left over stays on the paying wallet. In a browser: <a class="acc" href="pro.html">flopx.xyz/pro</a>. <code>GET /v1/paid</code> lists tools and prices.</p>
+    <table><thead><tr><th>Tool</th><th>Price</th><th>In XFLOP</th><th>What you get</th></tr></thead><tbody>
+      <tr><td><code>GET /v1/baskets/custom?gpus=H100_SXM,H200,B200</code></td><td>$0.10</td><td>$0.075</td><td>A basket index of your own 2 to 12 GPUs: level, high, low and hourly series, base 100, same method as <a class="acc" href="indices.html">the FLOPX indices</a>. Optional <code>&amp;name=</code>.</td></tr>
+      <tr><td><code>GET /v1/export?gpu=H100_SXM</code></td><td>$0.50</td><td>$0.375</td><td>CSV of one GPU: every 5-minute run of the last 30 days (price, min, max, sources, offers, GPUs rentable).</td></tr>
+      <tr><td><code>GET /v1/export?gpu=all</code></td><td>$2.00</td><td>$1.50</td><td>CSV of every GPU: hourly averages of the last 90 days.</td></tr>
+    </tbody></table>
+    <p>Add <code>&amp;preview</code> to an export URL for the first 12 rows, free. If a paid call fails on our side, the charge is returned to your credit.</p>
+
     <h2 id="alerts">Price and availability alerts</h2>
     <p>Get a message when a GPU's index crosses a price, or when the number of GPUs rentable right now crosses a count ("tell me when 8 B200 are free"). Set them up without code on <a class="acc" href="account.html#alerts">your account page</a>: paste a Telegram bot link, a Discord webhook or a Slack incoming webhook and alerts arrive as chat messages. Needs an API key (free, see above): 5 alerts per wallet; 15, 50 and 200 for 100k, 1M and 5M XFLOP. Alerts are checked after every collection run, about every 5 minutes. An alert fires once when its condition becomes true and fires again only after the condition has been false in between, so you get one call per crossing, not one every five minutes.</p>
 <pre class="code"># create: exactly one of "below" / "above" (USD per GPU-hour) or "availableAbove" / "availableBelow" (GPUs rentable now)
@@ -183,6 +192,7 @@ const ok = crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(req.headers["x-f
     <h3 id="burn">Pay in $XFLOP: it burns</h3>
     <p>The 402 also lists XFLOP (<code>0x82B9519671C05e39f12b67197a6A4F14eAD3116D</code>, 18 decimals) with <code>payTo</code> the dead address <code>0x000000000000000000000000000000000000dEaD</code> and <code>"burn": true</code>. Send that XFLOP to the dead address, sign <code>FLOPX payment &lt;txHash&gt;</code> and retry, exactly as above. The tokens are burned the moment the transfer is mined: FLOPX never holds them, and total supply goes down.</p>
     <ul>
+      <li><b>25% off.</b> A burn is credited at its USD value divided by 0.75, so every price is a quarter lower in XFLOP: an answer is $0.015 instead of $0.02. The XFLOP amount in the 402 already includes the discount.</li>
       <li>The burn is valued in USD at the <b>lower</b> of the last $XFLOP swap price and the median swap price of the past hour (our own log of Uniswap v4 swaps on Robinhood Chain), times the ETH price. A short pump of the pool does not buy more answers.</li>
       <li>The quote asks for 5% more XFLOP than $0.02 so a small price move still covers one answer; anything above stays as credit.</li>
       <li>Only burns mined after 4 Dec 2026 17:00 UTC count. Every burn paid this way is public: <a class="acc mono" href="/v1/token/burns">GET /v1/token/burns</a>.</li>
