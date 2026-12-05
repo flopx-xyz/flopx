@@ -95,6 +95,8 @@ async function latestIndex(db) {
         available: r.available ?? null,
         byProvider: JSON.parse(r.by_provider),
         rawByProvider: JSON.parse(r.raw_provider || r.by_provider),
+        // method v3: providers priced this run but left out of the index for sitting far from all the others
+        excluded: Object.keys(JSON.parse(r.raw_provider || "{}")).filter((p) => !(p in JSON.parse(r.by_provider))),
         // Only compare like with like: if a source joined or dropped out, the move is the method, not the market.
         change24h: ago[r.gpu] && ago[r.gpu].src === sourceKey(r.by_provider) ? Math.round(((r.idx - ago[r.gpu].idx) / ago[r.gpu].idx) * 1e4) / 100 : null,
         sourcesChanged24h: !!ago[r.gpu] && ago[r.gpu].src !== sourceKey(r.by_provider),

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="premium.css">
 <link rel="stylesheet" href="extras.css">
-<link rel="stylesheet" href="lux.css?v=8">
+<link rel="stylesheet" href="lux.css?v=11">
 <script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <style>
 .pv{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--text);border-bottom:1px solid var(--border)}
@@ -31,6 +31,7 @@
 .mx td.lo{position:relative;font-weight:700;color:var(--text)}
 .mx td.lo::after{content:"";position:absolute;right:10px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--text)}
 .mx td.na{color:var(--hair,#bdbdb9)}
+.mx td.xo{color:var(--hair,#bdbdb9);text-decoration:line-through}
 .mx td.gp{color:var(--text)}
 .mx tbody tr{cursor:pointer}
 .mx tbody tr:hover td{background:var(--bg2,rgba(0,0,0,.04))}
@@ -93,8 +94,8 @@
     const ps = view.providers.filter((p) => p.gpus > 0);
     $("mx-c").innerHTML = `<col class="g"><col>${ps.map(() => "<col>").join("")}<col class="gap">`;
     $("mx-h").innerHTML = `<tr><th>GPU</th><th>Index</th>${ps.map((p) => `<th>${esc(p.name.replace(" Network", ""))}</th>`).join("")}<th>Gap</th></tr>`;
-    $("mx").innerHTML = view.gpus.map((g) => `<tr data-g="${g.gpu}" class="${g.gpu === gpu ? "on" : ""}"><td>${esc(g.label)}</td><td class="ix">${usd(g.index)}</td>${ps.map((p) => { const v = g.byProvider[p.id]; return v == null ? `<td class="na">–</td>` : `<td class="${g.cheapest === p.id ? "lo" : ""}">${usd(v)}</td>`; }).join("")}${g.spread != null ? `<td class="gp">${g.spread.toFixed(0)}%</td>` : `<td class="na">–</td>`}</tr>`).join("");
-    $("mx-meta").textContent = `● cheapest provider for that GPU. Gap = dearest provider over cheapest. Click a row to see its history. Prices as of ${view.updatedAt.slice(0, 16).replace("T", " ")} UTC.`;
+    $("mx").innerHTML = view.gpus.map((g) => `<tr data-g="${g.gpu}" class="${g.gpu === gpu ? "on" : ""}"><td>${esc(g.label)}</td><td class="ix">${usd(g.index)}</td>${ps.map((p) => { const v = g.byProvider[p.id], x = g.excluded && g.excluded[p.id]; return x != null ? `<td class="xo" title="Left out of the index: far from the other providers">${usd(x)}</td>` : v == null ? `<td class="na">–</td>` : `<td class="${g.cheapest === p.id ? "lo" : ""}">${usd(v)}</td>`; }).join("")}${g.spread != null ? `<td class="gp">${g.spread.toFixed(0)}%</td>` : `<td class="na">–</td>`}</tr>`).join("");
+    $("mx-meta").textContent = `● cheapest provider for that GPU. Gap = dearest provider over cheapest. A struck-through price was left out of the index for sitting far from the other providers. Click a row to see its history. Prices as of ${view.updatedAt.slice(0, 16).replace("T", " ")} UTC.`;
   }
   function cards() {
     $("pv").innerHTML = view.providers.map((p) => `<div><span class="n">${esc(p.name)}</span><b>${p.cheapestOn}</b><div class="c">GPUs where it is cheapest<br>${p.gpus} GPUs priced${p.vsIndex != null ? ` · ${pct(p.vsIndex)} against the index` : ""}${p.ok ? "" : " · source down"}</div></div>`).join("");

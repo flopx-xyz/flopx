@@ -13,7 +13,9 @@ export function providersView(idx) {
     const by = Object.fromEntries(Object.entries(g.byProvider ?? {}).filter(([, v]) => v > 0).map(([k, v]) => [k, r4(v)]));
     const vals = Object.values(by), lo = Math.min(...vals), hi = Math.max(...vals);
     const cheapest = vals.length > 1 ? Object.keys(by).find((k) => by[k] === lo) : null;
-    return { gpu: g.gpu, label: g.label, index: g.index, byProvider: by, cheapest, spread: vals.length > 1 ? r1((hi / lo - 1) * 100) : null };
+    // method v3: providers left out of this GPU's index for sitting far from the rest, with the price they showed
+    const excluded = Object.fromEntries((g.excluded ?? []).filter((p) => g.rawByProvider?.[p] > 0).map((p) => [p, r4(g.rawByProvider[p])]));
+    return { gpu: g.gpu, label: g.label, index: g.index, byProvider: by, cheapest, spread: vals.length > 1 ? r1((hi / lo - 1) * 100) : null, excluded };
   });
   const providers = idx.providers.map((p) => {
     const mine = rows.filter((r) => r.byProvider[p.id] != null);

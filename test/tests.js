@@ -1,7 +1,7 @@
 // Runtime-agnostic tests: run in Node (test/node.test.js) or a browser (test/run.html).
 import { normalizeGpu, GPUS } from "../src/gpus.js";
 import { median, quantile } from "../src/stats.js";
-import { computeIndex, smooth, SMOOTH_MS } from "../src/indexer.js";
+import { computeIndex, smooth, crossOutliers, SMOOTH_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
 import * as verda from "../src/adapters/pending/verda.js";
@@ -620,6 +620,27 @@ tests.push(
     const s = providerSeries([{ t: 10, idx: 3, by_provider: '{"a":2,"b":4}' }, { t: 20, idx: 5, by_provider: '{"a":4}' }, { t: H + 5, idx: 4, by_provider: "bad" }], H);
     eq(s, { index: [[0, 4], [H, 4]], providers: { a: [[0, 3]], b: [[0, 4]] } });
     eq(providerSeries([{ t: 10, idx: 3, by_provider: '{"a":2}' }], 0), { index: [[10, 3]], providers: { a: [[10, 2]] } });
+  }],
+
+  ["method v3: a provider far from all the others is left out of the index", () => {
+    eq(crossOutliers({ akash: 0.34, lium: 9, spheron: 16.48 }), ["akash"]);                 // the B300 case of 2026-12-05
+    eq(crossOutliers({ a: 2.56, b: 2.7, c: 4.29 }), []);                                    // a normal spread stays
+    eq(crossOutliers({ a: 0.34, b: 9 }), []);                                               // two providers: no way to tell which is wrong
+    eq(crossOutliers({ a: 1, b: 1.1, c: 50 }), ["c"]);                                      // too dear is left out too
+    eq(crossOutliers({ a: 1, b: 100, c: 1.2, d: 0.9 }), ["b"]);
+    const obs = [
+      { provider: "akash", gpu: "B300", price: 0.34, count: 16, available: 0 },
+      { provider: "lium", gpu: "B300", price: 9, count: 10, available: 10 },
+      { provider: "spheron", gpu: "B300", price: 16, count: 70, available: 60 }, { provider: "spheron", gpu: "B300", price: 17, count: 2, available: 2 },
+    ];
+    const [r] = smooth(computeIndex(obs), [], 1);
+    eq([r.index, r.providers, r.byProvider, r.excluded], [12.75, 2, { lium: 9, spheron: 16.5 }, [{ provider: "akash", price: 0.34 }]]);
+    eq([r.min, r.max, r.offers, r.available], [9, 17, 82, 72], "range, offers and availability come from the providers that stayed");
+    eq(r.rawByProvider, { akash: 0.34, lium: 9, spheron: 16.5 }, "the raw provider prices keep the outlier, for the record");
+    ok(!("parts" in r), "internal per-provider parts are not published");
+    const [n] = smooth(computeIndex(obs.slice(1)), [], 1);
+    eq([n.index, n.excluded, n.offers], [12.75, undefined, 82]);
+    eq(METHOD_VERSION, 3);
   }],
 
   ["basket index: base 100, geometric mean, carry forward, 5% hourly cap, 24h change", () => {

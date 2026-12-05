@@ -25,7 +25,7 @@ B300, B200, H200, H200_NVL, H100_SXM, H100_PCIE, H100_NVL, A100_SXM, A100_PCIE, 
 
 ## Method (v1)
 
-USD per single GPU per hour, on-demand only (spot and MIG slices excluded). Per GPU and provider, offers outside 0.25x to 4x of the provider median are dropped; each provider's price is the median of its run medians over the last hour (method v2, so one run with a missing or odd listing does not move the index); each provider is one vote; the index is the median of provider prices.
+USD per single GPU per hour, on-demand only (spot and MIG slices excluded). Per GPU and provider, offers outside 0.25x to 4x of the provider median are dropped; each provider's price is the median of its run medians over the last hour (method v2, so one run with a missing or odd listing does not move the index); with three or more providers, a provider priced below 0.25x or above 4x the median of all of them is left out for that GPU (method v3; it stays in rawByProvider and is listed in "excluded"); each remaining provider is one vote; the index is the median of provider prices.
 
 ## Sources
 

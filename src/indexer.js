@@ -1,18 +1,37 @@
-// FLOPX index method (v2):
+// FLOPX index method (v3):
 //  1. Every observation is a price per single GPU per hour, in USD.
 //  2. Per GPU and provider, drop offers outside [0.25x, 4x] of that provider's median
 //     (broken listings, placeholder prices), then take the provider median.
 //  3. v2: each provider's price is the median of its run medians over the last hour (smooth()).
 //     A provider missing from one run keeps its last hour of prices, so a listing that blinks out
 //     for five minutes does not move the index. After an hour without data it drops out.
-//  4. The GPU's index is the median of those provider prices: each provider gets one vote,
+//  4. v3: a provider whose price for a GPU is outside [0.25x, 4x] of the median of all providers' prices for
+//     that GPU is left out (only with three or more providers: with two there is no telling which one is off).
+//     Step 2 cannot catch a provider whose only listing is a placeholder: inside that provider there is
+//     nothing to compare it with.
+//  5. The GPU's index is the median of the remaining provider prices: each provider gets one vote,
 //     so a marketplace with thousands of listings cannot outvote a cloud with a list price.
 // See docs/methodology.md.
 
 import { GPU_BY_ID } from "./gpus.js";
 import { median, round4 } from "./stats.js";
 
-export const METHOD_VERSION = 2;
+export const METHOD_VERSION = 3;
+/** Step 4: how far a provider may sit from the other providers before it is left out. */
+export const CROSS_LOW = 0.25, CROSS_HIGH = 4;
+
+/**
+ * Step 4. Providers whose price is outside [CROSS_LOW, CROSS_HIGH] x the median of all providers' prices.
+ * The median of all of them (not "of the others"): with three providers, one wild price must not make the two
+ * sane ones look wrong. Fewer than three providers: none.
+ * @param {Record<string, number>} byProvider @returns {string[]} provider ids to leave out
+ */
+export function crossOutliers(byProvider) {
+  const ps = Object.keys(byProvider);
+  if (ps.length < 3) return [];
+  const m = median(ps.map((p) => byProvider[p]));
+  return ps.filter((p) => byProvider[p] < m * CROSS_LOW || byProvider[p] > m * CROSS_HIGH);
+}
 /** How far back smooth() looks. */
 export const SMOOTH_MS = 3_600_000;
 
@@ -45,6 +64,8 @@ export function computeIndex(observations) {
   for (const [gpu, byP] of groups) {
     /** @type {Record<string, number>} */
     const byProvider = {};
+    /** @type {Record<string, {min:number, max:number, offers:number, available:number|null}>} */
+    const parts = {};
     let offers = 0, min = Infinity, max = -Infinity, dropped = 0;
     /** @type {{provider:string, price:number}[]} */
     const droppedSample = [];
@@ -56,7 +77,11 @@ export function computeIndex(observations) {
       for (const o of obs) if (!kept.includes(o)) { dropped++; if (droppedSample.length < 5) droppedSample.push({ provider, price: round4(o.price) }); }
       if (!kept.length) continue;
       byProvider[provider] = round4(median(kept.map((o) => o.price)));
+      const part = (parts[provider] = { min: Infinity, max: -Infinity, offers: 0, available: null });
       for (const o of kept) {
+        part.offers += o.count ?? 1;
+        if (Number.isFinite(o.available)) part.available = (part.available ?? 0) + Math.min(o.available, o.count ?? o.available);
+        part.min = Math.min(part.min, o.price); part.max = Math.max(part.max, o.price);
         offers += o.count ?? 1;
         if (Number.isFinite(o.available)) available = (available ?? 0) + Math.min(o.available, o.count ?? o.available);
         min = Math.min(min, o.price);
@@ -69,7 +94,7 @@ export function computeIndex(observations) {
     rows.push({
       gpu, label: g.label, vram: g.vram, tier: g.tier,
       index: round4(median(meds)), min: round4(min), max: round4(max),
-      providers: meds.length, offers, available, byProvider, dropped, droppedSample,
+      providers: meds.length, offers, available, byProvider, dropped, droppedSample, parts,
     });
   }
   const order = Object.keys(GPU_BY_ID);
@@ -105,10 +130,26 @@ export function smooth(rows, history, at) {
       const xs = [...(byP.get(p) ?? []), ...(r.byProvider[p] != null ? [r.byProvider[p]] : [])];
       if (xs.length) sm[p] = round4(median(xs));
     }
+    // step 4: leave out a provider that sits far from the rest
+    const out = crossOutliers(sm);
+    const excluded = out.map((p) => ({ provider: p, price: sm[p] }));
+    for (const p of out) delete sm[p];
     const meds = Object.values(sm);
+    let { min, max, offers, available } = r;
+    if (out.length && r.parts) {
+      // range, offers and availability again, from the providers that stayed
+      min = Infinity; max = -Infinity; offers = 0; available = null;
+      for (const [p, x] of Object.entries(r.parts)) {
+        if (out.includes(p)) continue;
+        min = Math.min(min, x.min); max = Math.max(max, x.max); offers += x.offers;
+        if (x.available != null) available = (available ?? 0) + x.available;
+      }
+    }
+    const { parts, ...rest } = r;
     return {
-      ...r, index: round4(median(meds)), providers: meds.length, byProvider: sm, rawByProvider: r.byProvider,
-      min: round4(Math.min(r.min, ...meds)), max: round4(Math.max(r.max, ...meds)),
+      ...rest, index: round4(median(meds)), providers: meds.length, byProvider: sm, rawByProvider: r.byProvider,
+      min: round4(Math.min(min, ...meds)), max: round4(Math.max(max, ...meds)), offers, available,
+      ...(excluded.length ? { excluded } : {}),
     };
   });
 }
