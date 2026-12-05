@@ -4,6 +4,7 @@ import { median, quantile } from "../src/stats.js";
 import { parseGeckoPool, tokenStats, tokenStatsSafe, ownStats, STATS_MAX_AGE } from "../src/token.js";
 import { ethUsdFromSlot0, ethUsdOnChain } from "../src/swaps.js";
 import { burnSummary } from "../src/x402.js";
+import { badgeSvg, badgeGpu, badgePrice } from "../src/badge.js";
 import { computeIndex, smooth, crossOutliers, SMOOTH_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
@@ -306,6 +307,19 @@ export const tests = [
     const mixed = async (u, init) => String(u).includes("dexscreener") || String(u).includes("geckoterminal") ? new Response("no", { status: 429 }) : chain(u, init);
     const safe = await tokenStatsSafe({ prepare: (sql) => ({ ...db.prepare(sql), first: async () => (sql.includes("token_stats") ? null : db.prepare(sql).first()), run: async () => ({}) }) }, mixed, 1e12);
     eq([safe.source, safe.stale], ["flopx-chain", undefined]);
+  }],
+
+  ["price badge: readable SVG, safe text, no price when there is none", () => {
+    eq([badgePrice(2.7), badgePrice(0.168), badgePrice(0.4), badgePrice(12.7378)], ["$2.70/h", "$0.168/h", "$0.40/h", "$12.74/h"]);
+    eq([badgeGpu("/badge/H100_SXM.svg"), badgeGpu("/badge/h200.svg"), badgeGpu("/badge/../x.svg"), badgeGpu("/badge/H100_SXM")], ["H100_SXM", "H200", null, null]);
+    const s = badgeSvg({ label: "H100 SXM", price: 2.7, change24h: -1.26 });
+    ok(s.startsWith("<svg ") && s.includes("FLOPX · H100 SXM") && s.includes("$2.70/h") && s.includes("▼ 1.3%"), "label, price and 24h change");
+    ok(!badgeSvg({ label: "H100 SXM", price: 2.7, change24h: 0.01 }).includes("%"), "a flat day shows no change");
+    const none = badgeSvg({ label: "B300", price: null }, { theme: "dark" });
+    ok(none.includes("no price") && !none.includes("$"), "no fresh price is said, not faked");
+    ok(!badgeSvg({ label: '<script>"x"' }).includes("<script>"), "the label is escaped");
+    const w = Number(/width="([0-9]+)"/.exec(s)[1]);
+    ok(w > 200 && w < 340, "width follows the text");
   }],
 
   ["burns made as payment: exact total, value versus credit, newest first", () => {
