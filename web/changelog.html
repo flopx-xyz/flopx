@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog · FLOPX</title>
+<meta name="description" content="Every FLOPX release: what changed in the GPU price index, its method, the API and the on-chain oracle, with the commit for each version.">
+<link rel="alternate" type="application/rss+xml" title="FLOPX changelog" href="/changelog.xml">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
@@ -11,24 +13,29 @@
 <link rel="stylesheet" href="extras.css">
 <link rel="stylesheet" href="lux.css?v=11">
 <script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.log h2{margin:0;padding:0;border:0;font:inherit;letter-spacing:0;text-transform:none;display:flex;flex-wrap:wrap;align-items:baseline;scroll-margin-top:90px}
+.log .cm{margin-left:14px;font:13px var(--mono);color:var(--muted);text-decoration:none;border-bottom:1px solid var(--border)}
+.log .cm:hover{color:var(--text);border-color:var(--text)}
+</style>
 </head>
 <body data-page="Changelog">
 <header id="site-header"></header>
 <section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
   <div class="eyebrow">&gt; cat CHANGELOG</div>
   <h1>Changelog</h1>
-  <p class="lede">Every change to the index, the method and the API, newest first.</p>
+  <p class="lede">Every change to the index, the method and the API, newest first. <a class="acc" href="/changelog.xml">RSS feed</a></p>
 </div></section>
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <div><span class="ver">v0.29.0</span><span class="date">2026-12-05</span></div>
+    <h2 id="v0.29.0"><span class="ver">v0.29.0</span><time class="date" datetime="2026-12-05">2026-12-05</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/4171ebb7cd344199af0e4f5e6ad23c0edcd3ad5b" target="_blank" rel="noopener">commit 4171ebb</a></h2>
     <ul>
       <li><b>A live GPU price for any site.</b> <a class="acc" href="widget.html">Widget and badge</a>: a card you embed with one line of HTML (price, 24h change, three days of history), and an image badge that works in a README, <code>/badge/H100_SXM.svg</code>. Free, no key, light and dark. When there is no fresh price the badge says so instead of showing an old one.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.28.2</span><span class="date">2026-12-05</span></div>
+    <h2 id="v0.28.2"><span class="ver">v0.28.2</span><time class="date" datetime="2026-12-05">2026-12-05</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/ee19033f91c0e91785b7933ffc2b595354c6e602" target="_blank" rel="noopener">commit ee19033</a></h2>
     <ul>
       <li><b>First burn through a payment, and a public list of them.</b> 2,373 XFLOP were burned to pay for one custom index: our own test from the project wallet, not a customer. The token page now lists every such burn with its transaction. <code>/v1/token/burns</code> sums amounts exactly (it showed 2,372 for 2,373) and separates <code>valueUsd</code>, what the tokens were worth, from <code>creditUsd</code>, what the payer got to spend.</li>
       <li><b>Paid tools page rebuilt.</b> A three-step "how it works", your wallet balances, the price on the button, three clear ways to pay with the exact amount, and a checklist while the payment goes through.</li>
@@ -37,7 +44,7 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.28.1</span><span class="date">2026-12-05</span></div>
+    <h2 id="v0.28.1"><span class="ver">v0.28.1</span><time class="date" datetime="2026-12-05">2026-12-05</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/ad170eb11736d77825be65809f2ab3215261db26" target="_blank" rel="noopener">commit ad170eb</a></h2>
     <ul>
       <li><b>The token page no longer depends on market-data sites.</b> Both sites we read pair stats from started refusing our server, so the page showed no price and paying by burning XFLOP could not be priced. Stats now fall back to our own log of on-chain swaps: price, 24h change, volume and trade counts. Liquidity is shown as a dash in that mode, because it cannot be read reliably from pool state. <code>/v1/token/stats</code> names where the numbers came from in <code>source</code>.</li>
       <li>The ETH price used for candles in USD and for pricing XFLOP payments is read from the ETH/USDG pool on Robinhood Chain, one call, no third-party price API.</li>
@@ -45,7 +52,7 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.28.0</span><span class="date">2026-12-05</span></div>
+    <h2 id="v0.28.0"><span class="ver">v0.28.0</span><time class="date" datetime="2026-12-05">2026-12-05</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/bc5e4c53c67e25b12e8a816ab5d485072c3d5c8f" target="_blank" rel="noopener">commit bc5e4c5</a></h2>
     <ul>
       <li><b>Index method v3: providers are checked against each other.</b> One marketplace listed a B300 at $0.34 an hour while the others had it at $9 and $16. The existing filter only compares offers inside one provider, so a provider with a single placeholder listing passed, and the B300 index fell from $12.66 to $9.00 with no change in the market. Now, with three or more providers for a GPU, a provider priced below 0.25× or above 4× the median of all of them is left out of that GPU's index. On the run it was introduced it changed two GPUs: B300 back to $12.74, and A100 40GB from $0.57 to $0.55 (one provider at $2.39). The left-out price stays in <code>rawByProvider</code> and is named in <code>excluded</code>.</li>
       <li>Pushes made between the bad listing appearing and this release carry the old B300 price; the verify script recomputes with the current method, so check those with the code of that time.</li>
@@ -53,7 +60,7 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.27.0</span><span class="date">2026-12-05</span></div>
+    <h2 id="v0.27.0"><span class="ver">v0.27.0</span><time class="date" datetime="2026-12-05">2026-12-05</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/f99c5ac71fb1473d1bbe984872942fe5fae8b10e" target="_blank" rel="noopener">commit f99c5ac</a></h2>
     <ul>
       <li><b>New look.</b> Cards with a surface, larger and darker text, and one marker colour (lime, the first FLOPX colour) for what matters: live, cheapest, up. Light and dark themes.</li>
       <li><b>Live on every page.</b> A ticker of GPU prices under the header and the FLOPX Compute index in the page header; numbers count up, charts draw in. All of it stops with the "reduce motion" setting.</li>
@@ -61,21 +68,21 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.26.0</span><span class="date">2026-12-05</span></div>
+    <h2 id="v0.26.0"><span class="ver">v0.26.0</span><time class="date" datetime="2026-12-05">2026-12-05</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/eeefb2a688ad42e28978a6b65d1a2e79926846c9" target="_blank" rel="noopener">commit eeefb2a</a></h2>
     <ul>
       <li><b>FLOPX, counted.</b> New page <a class="acc" href="numbers.html">Numbers</a>: what the index has done since the first run (runs, prices, offers read, raw runs published, roots on-chain), the last 24 hours run by run, and where each main GPU sits between its lowest and highest price. Every number names the endpoint to recount it. API: <code>GET /v1/stats</code>.</li>
       <li><b>Agent skill.</b> <a class="acc" href="/skill.md">flopx.xyz/skill.md</a>: one file that teaches a coding agent to answer GPU price questions from the live index. <a class="acc" href="docs.html#agents">How to install</a>.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.25.0</span><span class="date">2026-12-05</span></div>
+    <h2 id="v0.25.0"><span class="ver">v0.25.0</span><time class="date" datetime="2026-12-05">2026-12-05</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/d251bc039f68b2c0d5920b50e78bd6b2488574ad" target="_blank" rel="noopener">commit d251bc0</a></h2>
     <ul>
       <li><b>Prices by provider.</b> New page <a class="acc" href="providers.html">Providers</a>: the same GPU on each marketplace next to the index, the cheapest one marked, the gap between dearest and cheapest, and the history per provider. API: <code>GET /v1/providers</code>, <code>GET /v1/providers/history</code>.</li>
       <li><b>Oracle v2, in the repository.</b> <code>contracts/FlopxOracleV2.sol</code> keeps the same latest-price interface and adds a final fixing per GPU per hour (<code>getFixing</code>, <code>fixingAtOrBefore</code>, <code>averageFixing</code>), so a contract can settle a compute deal against a past price. Written and simulated on Robinhood Chain; not deployed yet, the live oracle is still v1.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.24.0</span><span class="date">2026-12-05</span></div>
+    <h2 id="v0.24.0"><span class="ver">v0.24.0</span><time class="date" datetime="2026-12-05">2026-12-05</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/efd2e45be1f83973fcfd4653bb15715227a3890c" target="_blank" rel="noopener">commit efd2e45</a></h2>
     <ul>
       <li><b>Paid tools.</b> New page <a class="acc" href="pro.html">Paid tools</a>, pay per use with no subscription: your own basket index of 2 to 12 GPUs ($0.10) and CSV exports of the price history ($0.50 for one GPU, $2.00 for all). Free 12-row sample for every export. For agents: <code>GET /v1/paid</code>, <code>/v1/baskets/custom</code>, <code>/v1/export</code>.</li>
       <li><b>25% off when you burn $XFLOP.</b> A burn is now credited at its USD value divided by 0.75, for AI answers too: $0.015 instead of $0.02. The index, the API and everything that was free stay free.</li>
@@ -83,7 +90,7 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.23.0</span><span class="date">2026-12-05</span></div>
+    <h2 id="v0.23.0"><span class="ver">v0.23.0</span><time class="date" datetime="2026-12-05">2026-12-05</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/cba78e70b521f06b2720392343a04c00ad66e580" target="_blank" rel="noopener">commit cba78e7</a></h2>
     <ul>
       <li><b>Cost calculator.</b> New page <a class="acc" href="calc.html">Calculator</a>: pick a model and hours, or a number of output tokens, and get the cost on every GPU setup at live prices.</li>
       <li><b>Basket indices on-chain.</b> The oracle now also carries <code>IDX_COMPUTE</code>, <code>IDX_DATACENTER</code> and <code>IDX_CONSUMER</code> (level, 6 decimals), pushed with the GPU prices.</li>
@@ -94,13 +101,13 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.22.0</span><span class="date">2026-12-05</span></div>
+    <h2 id="v0.22.0"><span class="ver">v0.22.0</span><time class="date" datetime="2026-12-05">2026-12-05</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/ee309b6a905e1e1bef977bf59e9abb4e830d8758" target="_blank" rel="noopener">commit ee309b6</a></h2>
     <ul>
       <li><b>Basket indices.</b> New page <a class="acc" href="indices.html">Indices</a>: FLOPX Compute, Datacenter and Consumer, the GPU rental market in one number. Equal-weight geometric mean of hourly price changes, base 100 on 4 December 2026, 13:00 UTC. New endpoint <code>GET /v1/baskets</code> with levels, hourly series and base prices.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.21.0</span><span class="date">2026-12-05</span></div>
+    <h2 id="v0.21.0"><span class="ver">v0.21.0</span><time class="date" datetime="2026-12-05">2026-12-05</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/b5d92f8c48de6d50bd0aa4430b0cb77011e1429a" target="_blank" rel="noopener">commit b5d92f8</a></h2>
     <ul>
       <li><b>Availability alerts.</b> Besides price, an alert can now watch how many GPUs are rentable right now: <code>availableAbove</code> ("8 B200 free again") or <code>availableBelow</code> ("H100 supply is drying up").</li>
       <li><b>Alerts in Telegram, Discord and Slack.</b> Paste a Telegram bot link, a Discord webhook or a Slack incoming webhook and alerts arrive as one-line chat messages; other webhooks still get signed JSON.</li>
@@ -108,7 +115,7 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.20.0</span><span class="date">2026-12-04</span></div>
+    <h2 id="v0.20.0"><span class="ver">v0.20.0</span><time class="date" datetime="2026-12-04">2026-12-04</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/6136b24bd0d1dd7ae33595f872fddc048eb8e714" target="_blank" rel="noopener">commit 6136b24</a></h2>
     <ul>
       <li><a class="acc" href="ask.html#examples">Example answers</a> on Ask FLOPX: four common questions answered by FLOPX AI once a day from the live index, so you can see what it does before asking. New endpoint <code>GET /v1/ask/examples</code>.</li>
       <li>New <a class="acc" href="daily">GPU price of the day</a> card: one GPU up close and the live board, 1600x900.</li>
@@ -116,13 +123,13 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.19.1</span><span class="date">2026-12-04</span></div>
+    <h2 id="v0.19.1"><span class="ver">v0.19.1</span><time class="date" datetime="2026-12-04">2026-12-04</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/5f1a32fe2eba4548a7be25ca7f71fcfb7c91d638" target="_blank" rel="noopener">commit 5f1a32f</a></h2>
     <ul>
       <li>New page <a class="acc" href="why.html">Why FLOPX</a>: the questions to ask any GPU price source (can you rebuild the price, is it on-chain, is the code open, is every source allowed) and how FLOPX answers each, with links to check.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.19.0</span><span class="date">2026-12-04</span></div>
+    <h2 id="v0.19.0"><span class="ver">v0.19.0</span><time class="date" datetime="2026-12-04">2026-12-04</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/2c94fa121a4a5ee2f96f8d810188b22a2a717604" target="_blank" rel="noopener">commit 2c94fa1</a></h2>
     <ul>
       <li>Holder tiers. Three levels by $XFLOP balance instead of one: <b>supporter</b> (100,000+): 300 requests/min, 50 AI questions a day, 15 alerts; <b>holder</b> (1,000,000+): 600, 100, 50; <b>pro</b> (5,000,000+): 1,200, 300, 200. Holding is enough: no staking, no lock. <a class="acc" href="account.html">Account</a>.</li>
       <li>Oracle: pushes on a 2% move instead of 1%, still at least hourly. Rental prices move in small steps all day, so 1% pushed about ten times an hour; 2% keeps the on-chain prices fresh at a fraction of the gas.</li>
@@ -130,46 +137,46 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.18.0</span><span class="date">2026-12-04</span></div>
+    <h2 id="v0.18.0"><span class="ver">v0.18.0</span><time class="date" datetime="2026-12-04">2026-12-04</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/4b56129953aa70de3f690601b562d02c26148214" target="_blank" rel="noopener">commit 4b56129</a></h2>
     <ul>
       <li>Pay in $XFLOP, and it burns. Past the free daily limit, the x402 quote for FLOPX AI now also lists XFLOP sent to the dead address <code class="acc">0x…dEaD</code>. The tokens burn the moment the transfer is mined; FLOPX never holds them. A burn is valued at the lower of the last swap price and the hour's median, so a short pump does not buy more answers. <a class="acc" href="docs.html#burn">Docs</a>.</li>
       <li>New <code class="acc">GET /v1/token/burns</code>: every XFLOP burn paid this way, with its transaction. The token page shows the total burned by use.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.17.0</span><span class="date">2026-12-04</span></div>
+    <h2 id="v0.17.0"><span class="ver">v0.17.0</span><time class="date" datetime="2026-12-04">2026-12-04</time></h2>
     <ul>
       <li>x402: support for the standard <code class="acc">exact</code> scheme. USDG on Robinhood Chain does support EIP-3009 (EIP-712 domain "Global Dollar", version "1"); our earlier docs said it did not, which was wrong. When the relayer is switched on, the 402 lists <code class="acc">exact</code> first: a standard x402 client signs one gas-free <code class="acc">TransferWithAuthorization</code> and FLOPX settles it. The <code class="acc">flopx-transfer</code> scheme stays.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.16.0</span><span class="date">2026-12-04</span></div>
+    <h2 id="v0.16.0"><span class="ver">v0.16.0</span><time class="date" datetime="2026-12-04">2026-12-04</time></h2>
     <ul>
       <li>Verifiable index. Every run's raw offers are now published (<code class="acc">/v1/raw</code>) with their SHA-256, and each oracle transaction on Robinhood Chain carries a root over the runs since the previous push, appended after the <code class="acc">push()</code> arguments (the contract is unchanged and ignores them). <code class="acc">node scripts/verify.mjs</code> reads the root from the chain, checks every hash and recomputes the pushed prices from the raw offers. <a class="acc" href="verify.html">How it works</a>.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.15.0</span><span class="date">2026-12-04</span></div>
+    <h2 id="v0.15.0"><span class="ver">v0.15.0</span><time class="date" datetime="2026-12-04">2026-12-04</time></h2>
     <ul>
       <li>Price of 1M tokens: <a class="acc" href="tokens.html">tokens</a> and <code class="acc">GET /v1/tokens</code> divide the live GPU price by MLPerf Inference throughput (MLCommons v5.0 and v5.1, Offline, best published result per GPU) for Llama 2 70B and Llama 3.1 8B. A best case at full load; every row links to the MLPerf result it uses and shows the weight precision.</li>
       <li>Data quality: <a class="acc" href="quality.html">quality</a> and <code class="acc">GET /v1/quality</code> show, per GPU, the sources, the range of kept offers, offers dropped as outliers, single-source share and index moves over 10% in the last 24 hours, and each source's uptime. The collector now records dropped offers.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.14.0</span><span class="date">2026-12-04</span></div>
+    <h2 id="v0.14.0"><span class="ver">v0.14.0</span><time class="date" datetime="2026-12-04">2026-12-04</time></h2>
     <ul>
       <li>Price alerts: <code class="acc">POST /v1/alerts</code> with an API key and FLOPX calls your webhook when a GPU's index goes below or above a price. One call per crossing, signed with HMAC-SHA256 (<code class="acc">X-FLOPX-Signature</code>). 5 alerts per wallet, 50 for holders. <a class="acc" href="docs.html#alerts">Docs</a>.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.13.0</span><span class="date">2026-12-04</span></div>
+    <h2 id="v0.13.0"><span class="ver">v0.13.0</span><time class="date" datetime="2026-12-04">2026-12-04</time></h2>
     <ul>
       <li>Index method v2. A provider's price is now the median of its run medians over the last hour, and a provider missing from one run keeps its last hour of prices. Why: with two or three sources, a few listings appearing and disappearing every five minutes moved the index by 10 to 40% between runs (H200 swung between $4.84 and $6.49 on 4 December, A100 SXM between $1.49 and $2.37) without any real change in the market. On 4 December data this cuts moves over 10% between runs from 9 to 2 on H200 and from 11 to 1 on A100 SXM. The index now lags the market by about half an hour. History before this point was computed with v1 and is not rewritten.</li>
       <li><code class="acc">/v1/index</code> adds <code class="acc">rawByProvider</code>, each provider's median in this run; <code class="acc">byProvider</code> holds the smoothed prices the index is the median of. <code class="acc">method</code> is 2.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.12.0</span><span class="date">2026-12-04</span></div>
+    <h2 id="v0.12.0"><span class="ver">v0.12.0</span><time class="date" datetime="2026-12-04">2026-12-04</time></h2>
     <ul>
       <li>New look across the site: light grey paper, black ink and greys only, Barlow Condensed headings, Barlow text and IBM Plex Mono for data. Flat hairline panels instead of glass.</li>
       <li>Calmer motion: headings rise word by word, a fine line field behind each hero, hairlines draw in as sections scroll into view.</li>
@@ -178,33 +185,33 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.11.0</span><span class="date">2026-12-04</span></div>
+    <h2 id="v0.11.0"><span class="ver">v0.11.0</span><time class="date" datetime="2026-12-04">2026-12-04</time></h2>
     <ul>
       <li>Pay per answer with x402: past the free daily limit, FLOPX AI answers <code class="acc">402</code> with an x402 v2 quote instead of <code class="acc">429</code>. An agent pays $0.02 per answer in USDG or ETH on Robinhood Chain, signs the transfer hash with the paying wallet and retries; extra payment stays as credit. <code class="acc">GET /v1/x402/balance</code> shows it. How it works: <a class="acc" href="docs.html#x402">docs</a>.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.10.0</span><span class="date">2026-12-04</span></div>
+    <h2 id="v0.10.0"><span class="ver">v0.10.0</span><time class="date" datetime="2026-12-04">2026-12-04</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/f23fe58d6262c0fbaf0172f63ab64fa29c023eb4" target="_blank" rel="noopener">commit f23fe58</a></h2>
     <ul>
       <li>New source: Spheron, a GPU marketplace that lists datacenter clouds. Dedicated (on-demand) offers only, priced per GPU. The index now covers datacenter clouds as well as open marketplaces, so several prices moved up where only two sources existed (B300, B200, H200, L40S, L40, A40). H100 PCIe and A100 PCIe 80GB are indexed for the first time.</li>
       <li>$XFLOP swap log: falls back to a second public Robinhood Chain RPC when the official one refuses requests, so the token chart stays current.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.9.0</span><span class="date">2026-12-03</span></div>
+    <h2 id="v0.9.0"><span class="ver">v0.9.0</span><time class="date" datetime="2026-12-03">2026-12-03</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/981880ae2db771d01fef058a09c5df77151ab23a" target="_blank" rel="noopener">commit 981880a</a></h2>
     <ul>
       <li>Ask FLOPX: ask what to rent in plain language at <a class="acc" href="ask.html">/ask</a> or <code class="acc">POST /v1/ask</code>. A language model (DeepSeek) answers using only the live index, model-fit setups and quantum list prices, so every number can be checked. 5 questions a day free, 20 with an API key, 100 for holders of 1,000,000 $XFLOP.</li>
       <li>Daily market brief: once a day the model writes a short summary of the biggest moves and what is scarce, from the index alone. <code class="acc">GET /v1/brief</code>.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.8.0</span><span class="date">2026-12-03</span></div>
+    <h2 id="v0.8.0"><span class="ver">v0.8.0</span><time class="date" datetime="2026-12-03">2026-12-03</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/eecda21bdb5ef245040e9a36451ae0c3bcd9c7df" target="_blank" rel="noopener">commit eecda21</a></h2>
     <ul>
       <li>Quantum compute prices: per-task, per-shot and hourly list prices of cloud quantum computers on AWS Braket, IBM Quantum and Azure Quantum, next to the H100 index for scale. Page <a class="acc" href="quantum.html">Quantum prices</a>, API <code class="acc">GET /v1/quantum</code>. AWS rows refresh twice a day from the official AWS Price List API; the rest are checked by hand with a source link. Reference only: not part of the GPU index or the oracle.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.7.0</span><span class="date">2026-12-03</span></div>
+    <h2 id="v0.7.0"><span class="ver">v0.7.0</span><time class="date" datetime="2026-12-03">2026-12-03</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/7a06565c47d82394728951dc36c9e25ec1629da2" target="_blank" rel="noopener">commit 7a06565</a></h2>
     <ul>
       <li>Holder access: sign in with your wallet at <a class="acc" href="account.html">/account</a> (a signed message, no transaction) to get an API key. Wallets with 1,000,000+ $XFLOP get 600 requests per minute; any key gets 120; no key 60 per IP. <code class="acc">GET /v1/account</code> shows your tier.</li>
       <li>FlopxOracle is live on Robinhood Chain at <code class="acc">0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5</code>, pushing the index on a 1% move or hourly. <code class="acc">GET /v1/oracle</code> now shows the last push.</li>
@@ -213,7 +220,7 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.6.0</span><span class="date">2026-12-02</span></div>
+    <h2 id="v0.6.0"><span class="ver">v0.6.0</span><time class="date" datetime="2026-12-02">2026-12-02</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/c405e6f24795f2548d7acb4d69384f19f2b97929" target="_blank" rel="noopener">commit c405e6f</a></h2>
     <ul>
       <li>Model fit: pick a model, precision, context and load, get the cheapest 1/2/4/8-GPU setup that can serve it at live prices, rentable setups first. Page <a class="acc" href="fit.html">Model fit</a>, API <code class="acc">GET /v1/fit</code> and <code class="acc">GET /v1/models</code>.</li>
       <li>MCP server <code class="acc">flopx-mcp</code>: five tools (prices, one GPU, history, model fit, models) for Claude, Cursor and any MCP agent. No key, no dependencies. Source in <code class="acc">mcp/</code>.</li>
@@ -223,7 +230,7 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.5.0</span><span class="date">2026-12-02</span></div>
+    <h2 id="v0.5.0"><span class="ver">v0.5.0</span><time class="date" datetime="2026-12-02">2026-12-02</time></h2>
     <ul>
       <li>Availability: every GPU now reports how many units are rentable right now next to how many are listed. New <code class="acc">available</code> field in <code class="acc">/v1/index</code>.</li>
       <li>“Available now” column on the board, Markets and GPU pages; new <code class="acc">available</code> command in the terminal.</li>
@@ -231,7 +238,7 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.4.0</span><span class="date">2026-12-01</span></div>
+    <h2 id="v0.4.0"><span class="ver">v0.4.0</span><time class="date" datetime="2026-12-01">2026-12-01</time></h2>
     <ul>
       <li>Markets: a trading-terminal view with candlesticks (5m, 1h, 4h, 1d), provider depth, index tape, movers and source status. Arrow keys switch GPUs.</li>
       <li>New API: <code class="acc">GET /v1/candles/{gpu}?interval=</code> returns OHLC candles from index history.</li>
@@ -240,14 +247,14 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.3.0</span><span class="date">2026-12-01</span></div>
+    <h2 id="v0.3.0"><span class="ver">v0.3.0</span><time class="date" datetime="2026-12-01">2026-12-01</time></h2>
     <ul>
       <li>New look: Geist typography, glass panels, live index card in the hero with GPU switcher.</li>
       <li>Motion: animated core matrix, text decode, count-ups, scroll reveals; respects reduced-motion settings.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.2.0</span><span class="date">2026-12-01</span></div>
+    <h2 id="v0.2.0"><span class="ver">v0.2.0</span><time class="date" datetime="2026-12-01">2026-12-01</time></h2>
     <ul>
       <li>Index terminal on the homepage: <code class="acc">price</code>, <code class="acc">cheapest</code>, <code class="acc">compare</code>, <code class="acc">cost</code> and more.</li>
       <li>Cost calculator, GPU × provider heatmap, $/GB·hr column.</li>
@@ -256,14 +263,14 @@
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.1.1</span><span class="date">2026-12-01</span></div>
+    <h2 id="v0.1.1"><span class="ver">v0.1.1</span><time class="date" datetime="2026-12-01">2026-12-01</time></h2>
     <ul>
       <li>Sources limited to feeds whose terms allow index use: Akash Network and Lium.</li>
       <li>Spot (interruptible) offers excluded from the index.</li>
     </ul>
   </div>
   <div class="log">
-    <div><span class="ver">v0.1.0</span><span class="date">2026-12-01</span></div>
+    <h2 id="v0.1.0"><span class="ver">v0.1.0</span><time class="date" datetime="2026-12-01">2026-12-01</time></h2>
     <ul>
       <li>First release: collector every 5 minutes, method v1 (median of provider medians), public API, D1 history.</li>
     </ul>
