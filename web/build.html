@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build on the oracle · FLOPX</title>
+<meta name="description" content="How to use the FLOPX GPU-hour price in your own contract on Robinhood Chain: read it in five lines, and a worked example, a contract that keeps the prices it has seen and gives other contracts the average over an hour or a day. Open source, simulated against the live oracle.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.bd-live{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+.bd-live .panel{padding:20px 22px}
+.bd-k{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.bd-v{margin-top:10px;font:700 34px/1.1 var(--head);font-variant-numeric:tabular-nums}
+.bd-v.sm{font:500 14px/1.5 var(--mono);word-break:break-all}
+.bd-s{margin-top:8px;font:13px var(--mono);color:var(--muted)}
+pre.code{overflow-x:auto;max-width:100%}
+.bd-steps{padding:8px 22px}
+.bd-steps p{margin:0;padding:14px 0;line-height:1.6;border-bottom:1px solid var(--border)}
+.bd-steps p:last-child{border-bottom:0}
+.bd-two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.bd-two .panel{padding:20px 22px}
+.bd-two ul{margin:12px 0 0;padding-left:18px;line-height:1.7}
+@media (max-width:900px){.bd-live,.bd-two{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-page="Build">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx build</div>
+  <h1>Build on<br>the oracle</h1>
+  <p class="lede">The price of a GPU-hour is on Robinhood Chain, updated on every 2% move and at least once an hour. Any contract can read it. Here is how, and a worked example: a contract that gives other contracts the average price over an hour or a day.</p>
+</div></section>
+
+<main class="wrap">
+  <section class="sec">
+    <div class="num-eb">01 / Read the price</div>
+    <div class="bd-live">
+      <div class="panel"><div class="bd-k">Oracle contract</div><div class="bd-v sm"><a class="acc" id="bd-addr" href="contracts.html" target="_blank" rel="noopener">…</a></div><div class="bd-s">Robinhood Chain, id 4663 · source verified</div></div>
+      <div class="panel"><div class="bd-k">H100 SXM index now</div><div class="bd-v" id="bd-price">…</div><div class="bd-s">USD per GPU-hour · the oracle follows within 2%</div></div>
+      <div class="panel"><div class="bd-k">Format</div><div class="bd-v sm">uint64, 6 decimals<br>2_880000 = $2.88</div><div class="bd-s">GPU id: bytes32("H100_SXM")</div></div>
+    </div>
+<pre class="code">interface IFlopxOracle {
+    function getPrice(bytes32 gpu) external view returns (uint64 price, uint32 updatedAt);
+}
+
+(uint64 price, uint32 updatedAt) = IFlopxOracle(ORACLE).getPrice(bytes32("H100_SXM"));
+require(block.timestamp - updatedAt &lt;= 2 hours, "stale price");   // pick your own limit
+uint256 cost = uint256(price) * gpus * hours_;                      // USD, 6 decimals</pre>
+    <p class="mu small" style="margin-top:14px;max-width:860px;line-height:1.6"><code>getPrice</code> reverts for a GPU the oracle does not have. <code>updatedAt</code> is the time of the index run, in unix seconds, not of the transaction: always check it. <code>getRecord</code> also returns the lowest and highest marketplace, how many marketplaces priced the GPU and how many units could be rented. Every id: <a class="acc" href="/v1/gpus">/v1/gpus</a>. Every address: <a class="acc" href="contracts.html">contracts</a>.</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / Example: the average price, on-chain</div>
+    <div class="panel bd-steps">
+      <p><b>The problem.</b> The oracle holds one number per GPU: the latest price. A contract that settles on a single reading can be unlucky, or be timed. An average over an hour or a day is steadier, but the chain does not remember yesterday's price unless somebody keeps it.</p>
+      <p><b>Record.</b> Anyone calls <code>record("H100_SXM")</code>. The contract reads the oracle and, if the price is newer than the last one it kept, stores it together with a running sum of price × seconds.</p>
+      <p><b>Ask.</b> Another contract calls <code>average(gpu, 1 hours)</code> or <code>averageBetween(gpu, from, to)</code> and gets the time-weighted average: each price counts from the index run it belongs to until the next recorded one.</p>
+      <p><b>How much to trust the answer.</b> It comes with the number of prices it rests on, so the caller can refuse a thin one. An average ending now is refused while the newest recorded price is older than two hours.</p>
+    </div>
+<pre class="code" style="margin-top:16px">function record(bytes32 gpu) public returns (bool added) {
+    (uint64 price, uint32 t) = oracle.getPrice(gpu);
+    Observation[] storage a = _obs[gpu];
+    uint256 n = a.length;
+    if (n == 0) {
+        a.push(Observation(t, price, 0));
+    } else {
+        Observation storage last = a[n - 1];
+        if (t &lt;= last.t) return false;                       // nothing newer in the oracle
+        a.push(Observation(t, price, last.sum + uint160(last.price) * (t - last.t)));
+    }
+    emit Recorded(gpu, price, t);
+    return true;
+}
+
+// in your contract
+(uint64 avg, uint32 observations) = FlopxAverage(AVERAGE).average(bytes32("H100_SXM"), 1 hours);
+require(observations &gt;= 3, "thin average");</pre>
+    <div class="bd-two">
+      <div class="panel"><div class="bd-k">Run it against the live oracle</div>
+<pre class="code" style="margin-top:12px">git clone https://github.com/flopx-xyz/flopx && cd flopx && npm install
+node scripts/simulate-average.js</pre>
+        <p class="mu small" style="margin-top:12px;line-height:1.6">The script deploys two copies inside a simulation of Robinhood Chain. One records the real oracle. The other reads a test oracle set to $2, $3 and $4 an hour apart, so the averages can be compared with numbers worked out by hand. Twelve checks, nothing sent, no key needed.</p>
+      </div>
+      <div class="panel"><div class="bd-k">What this example is not</div>
+        <ul class="mu">
+          <li>Not audited and not deployed by FLOPX. It is under 120 lines to read and change.</li>
+          <li>Somebody has to call <code>record</code>, and it costs gas. A price nobody recorded is not in the average: the one before it counts for longer.</li>
+          <li>Off-chain the same kind of number, with the raw data behind every run, is the <a class="acc" href="settlement.html">settlement price</a>.</li>
+          <li>Not a product, an offer or financial advice.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="mu small" style="margin-top:16px;max-width:860px;line-height:1.6">Source: <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxAverage.sol" target="_blank" rel="noopener">FlopxAverage.sol</a>, <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/scripts/simulate-average.js" target="_blank" rel="noopener">simulate-average.js</a>. MIT.</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">03 / More to build with</div>
+    <div class="panel bd-steps">
+      <p><b>FlopxQuote</b>, already on-chain: prices a job (<code>quote("H100_SXM", 8, 24)</code>) and picks the cheapest of several GPUs. Try it from the explorer's Read tab: <a class="acc" href="contracts.html">contracts</a>.</p>
+      <p><b>Settlement price</b>, for anything that settles after the fact: the index at a past moment or its mean over a window, with the hashes and transactions to check it. <a class="acc" href="settlement.html">Settlement</a>.</p>
+      <p><b>Off-chain</b>: the same prices over HTTP with no key, a TypeScript and a Python client, an MCP server for agents. <a class="acc" href="docs.html">Docs</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  fetch("/v1/oracle").then((r) => r.json()).then((d) => {
+    if (!d.address) return;
+    $("bd-addr").textContent = d.address;
+    $("bd-addr").href = "https://robinhoodchain.blockscout.com/address/" + d.address;
+  }).catch(() => {});
+  fetch("/v1/index").then((r) => r.json()).then((i) => {
+    const h = (i.gpus || []).find((x) => x.gpu === "H100_SXM");
+    if (h) $("bd-price").textContent = "$" + h.index.toFixed(2);
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>

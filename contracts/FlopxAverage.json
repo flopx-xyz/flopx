@@ -1,0 +1,312 @@
+{
+  "compiler": "0.8.28+commit.7893614a.Emscripten.clang",
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "contract IFlopxOracle",
+          "name": "oracle_",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "BadInput",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "gpu",
+          "type": "bytes32"
+        }
+      ],
+      "name": "NoData",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "gpu",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "since",
+          "type": "uint32"
+        }
+      ],
+      "name": "NotEnoughHistory",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "gpu",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "updatedAt",
+          "type": "uint32"
+        }
+      ],
+      "name": "StalePrice",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "gpu",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "price",
+          "type": "uint64"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "updatedAt",
+          "type": "uint32"
+        }
+      ],
+      "name": "Recorded",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_AGE",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "gpu",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "window",
+          "type": "uint32"
+        }
+      ],
+      "name": "average",
+      "outputs": [
+        {
+          "internalType": "uint64",
+          "name": "price",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint32",
+          "name": "observations",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "gpu",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "from",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "to",
+          "type": "uint32"
+        }
+      ],
+      "name": "averageBetween",
+      "outputs": [
+        {
+          "internalType": "uint64",
+          "name": "price",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint32",
+          "name": "observations",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "gpu",
+          "type": "bytes32"
+        }
+      ],
+      "name": "latest",
+      "outputs": [
+        {
+          "internalType": "uint64",
+          "name": "price",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint32",
+          "name": "updatedAt",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint256",
+          "name": "kept",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "gpu",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint256",
+          "name": "i",
+          "type": "uint256"
+        }
+      ],
+      "name": "observation",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "t",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "price",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint160",
+              "name": "sum",
+              "type": "uint160"
+            }
+          ],
+          "internalType": "struct FlopxAverage.Observation",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "oracle",
+      "outputs": [
+        {
+          "internalType": "contract IFlopxOracle",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "gpu",
+          "type": "bytes32"
+        }
+      ],
+      "name": "record",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "added",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32[]",
+          "name": "gpus",
+          "type": "bytes32[]"
+        }
+      ],
+      "name": "recordMany",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "added",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60a0604052348015600e575f5ffd5b50604051610d87380380610d87833981016040819052602b91603b565b6001600160a01b03166080526066565b5f60208284031215604a575f5ffd5b81516001600160a01b0381168114605f575f5ffd5b9392505050565b608051610d026100855f395f818161013601526103a40152610d025ff3fe608060405234801561000f575f5ffd5b5060043610610085575f3560e01c8063b44e73e711610058578063b44e73e714610170578063b5c645bd146101a8578063d43ed20d146101cb578063f435e55e146101de575f5ffd5b80630dcaeaf21461008957806324ab7c51146100a557806379feb107146100f35780637dc0d1d014610131575b5f5ffd5b610092611c2081565b6040519081526020015b60405180910390f35b6100b86100b3366004610a3f565b6101f1565b60408051825163ffffffff16815260208084015167ffffffffffffffff1690820152918101516001600160a01b03169082015260600161009c565b610106610101366004610a5f565b610285565b6040805167ffffffffffffffff909416845263ffffffff90921660208401529082015260600161009c565b6101587f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b03909116815260200161009c565b61018361017e366004610a8a565b610314565b6040805167ffffffffffffffff909316835263ffffffff90911660208301520161009c565b6101bb6101b6366004610a5f565b61039f565b604051901515815260200161009c565b6101836101d9366004610ac9565b61067f565b6100926101ec366004610af7565b6107a5565b604080516060810182525f80825260208083018290528284018290528582528190529190912080548390811061022957610229610b68565b5f91825260209182902060408051606081018252919092015463ffffffff8116825267ffffffffffffffff640100000000820416938201939093526001600160a01b03600160601b909304929092169082015290505b92915050565b5f81815260208190526040812080548291829182036102bf57604051631018ee8d60e01b8152600481018690526024015b60405180910390fd5b80545f9082906102d190600190610b90565b815481106102e1576102e1610b68565b5f918252602090912001549154640100000000830467ffffffffffffffff169763ffffffff909316965094509092505050565b5f8381526020819052604081208054829190820361034857604051631018ee8d60e01b8152600481018790526024016102b6565b8463ffffffff168463ffffffff161115806103685750428463ffffffff16115b1561038657604051632bb9acf760e01b815260040160405180910390fd5b610392868287876107f1565b9250925050935093915050565b5f5f5f7f00000000000000000000000000000000000000000000000000000000000000006001600160a01b03166331d98b3f856040518263ffffffff1660e01b81526004016103f091815260200190565b6040805180830381865afa15801561040a573d5f5f3e3d5ffd5b505050506040513d601f19601f8201168201806040525081019061042e9190610ba3565b5f86815260208190526040812080549395509193509091908190036104e5576040805160608101825263ffffffff808616825267ffffffffffffffff80881660208085019182525f9585018681528854600181018a5589885291909620945194018054915195516001600160a01b0316600160601b026bffffffffffffffffffffffff96909316640100000000026bffffffffffffffffffffffff1990921694909316939093179290921792909216179055610629565b5f826104f2600184610b90565b8154811061050257610502610b68565b5f918252602090912001805490915063ffffffff9081169085161161052d57505f9695505050505050565b6040805160608101825263ffffffff808716825267ffffffffffffffff8816602083015283548693830191610563911688610bdc565b84546105879163ffffffff1690640100000000900467ffffffffffffffff16610bf8565b84546105a39190600160601b90046001600160a01b0316610c37565b6001600160a01b0390811690915282546001810184555f93845260209384902083519101805494840151604090940151909216600160601b026bffffffffffffffffffffffff67ffffffffffffffff909416640100000000026bffffffffffffffffffffffff1990951663ffffffff909216919091179390931791909116919091179055505b6040805167ffffffffffffffff8616815263ffffffff8516602082015287917f61bef449e797083101e56b7d68634c290cfc5134ad4a8fc8441493e1617f7c34910160405180910390a250600195945050505050565b5f828152602081905260408120805482919082036106b357604051631018ee8d60e01b8152600481018690526024016102b6565b80545f9082906106c590600190610b90565b815481106106d5576106d5610b68565b5f9182526020909120015463ffffffff16905042811080156107075750611c2061070563ffffffff831642610b90565b115b1561074d576040517f9ffbfc180000000000000000000000000000000000000000000000000000000081526004810187905263ffffffff821660248201526044016102b6565b63ffffffff851615806107655750428563ffffffff16115b1561078357604051632bb9acf760e01b815260040160405180910390fd5b61079886836107928842610bdc565b426107f1565b9350935050509250929050565b5f5f5b828110156107ea576107d18484838181106107c5576107c5610b68565b9050602002013561039f565b156107e2576107df82610c56565b91505b6001016107a8565b5092915050565b5f5f845f8154811061080557610805610b68565b5f9182526020909120015463ffffffff90811690851610156108805785855f8154811061083457610834610b68565b5f918252602090912001546040517f6315c0c2000000000000000000000000000000000000000000000000000000008152600481019290925263ffffffff1660248201526044016102b6565b5f5f61088c8787610931565b915091505f5f61089c8988610931565b9150915082811180156108d657508663ffffffff168982815481106108c3576108c3610b68565b5f9182526020909120015463ffffffff16145b156108e7576108e481610c6e565b90505b6108f18888610bdc565b63ffffffff166109018584610b90565b61090b9190610c83565b6109158483610b90565b610920906001610ca2565b955095505050505094509492505050565b5f5f5f5f600186805490506109469190610b90565b90505b808210156109c0575f600261095e8385610ca2565b610969906001610ca2565b6109739190610c83565b90508563ffffffff1687828154811061098e5761098e610b68565b5f9182526020909120015463ffffffff16116109ac578092506109ba565b6109b7600182610b90565b91505b50610949565b5f8683815481106109d3576109d3610b68565b5f91825260209091200180549091506109f29063ffffffff1687610bdc565b8154610a169163ffffffff1690640100000000900467ffffffffffffffff16610cb5565b8154610a329190600160601b90046001600160a01b0316610ca2565b9792965091945050505050565b5f5f60408385031215610a50575f5ffd5b50508035926020909101359150565b5f60208284031215610a6f575f5ffd5b5035919050565b63ffffffff81168114610a87575f5ffd5b50565b5f5f5f60608486031215610a9c575f5ffd5b833592506020840135610aae81610a76565b91506040840135610abe81610a76565b809150509250925092565b5f5f60408385031215610ada575f5ffd5b823591506020830135610aec81610a76565b809150509250929050565b5f5f60208385031215610b08575f5ffd5b823567ffffffffffffffff811115610b1e575f5ffd5b8301601f81018513610b2e575f5ffd5b803567ffffffffffffffff811115610b44575f5ffd5b8560208260051b8401011115610b58575f5ffd5b6020919091019590945092505050565b634e487b7160e01b5f52603260045260245ffd5b634e487b7160e01b5f52601160045260245ffd5b8181038181111561027f5761027f610b7c565b5f5f60408385031215610bb4575f5ffd5b825167ffffffffffffffff81168114610bcb575f5ffd5b6020840151909250610aec81610a76565b63ffffffff828116828216039081111561027f5761027f610b7c565b5f6001600160a01b0382166001600160a01b0384166001600160a01b038183021692508183048114821517610c2f57610c2f610b7c565b505092915050565b6001600160a01b03818116838216019081111561027f5761027f610b7c565b5f60018201610c6757610c67610b7c565b5060010190565b5f81610c7c57610c7c610b7c565b505f190190565b5f82610c9d57634e487b7160e01b5f52601260045260245ffd5b500490565b8082018082111561027f5761027f610b7c565b808202811582820484141761027f5761027f610b7c56fea2646970667358221220c17fd0b77c74053d38d05417fa18d1ed9e2b157f5055f782c66407b5e258feb564736f6c634300081c0033",
+  "deployedBytecode": "0x608060405234801561000f575f5ffd5b5060043610610085575f3560e01c8063b44e73e711610058578063b44e73e714610170578063b5c645bd146101a8578063d43ed20d146101cb578063f435e55e146101de575f5ffd5b80630dcaeaf21461008957806324ab7c51146100a557806379feb107146100f35780637dc0d1d014610131575b5f5ffd5b610092611c2081565b6040519081526020015b60405180910390f35b6100b86100b3366004610a3f565b6101f1565b60408051825163ffffffff16815260208084015167ffffffffffffffff1690820152918101516001600160a01b03169082015260600161009c565b610106610101366004610a5f565b610285565b6040805167ffffffffffffffff909416845263ffffffff90921660208401529082015260600161009c565b6101587f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b03909116815260200161009c565b61018361017e366004610a8a565b610314565b6040805167ffffffffffffffff909316835263ffffffff90911660208301520161009c565b6101bb6101b6366004610a5f565b61039f565b604051901515815260200161009c565b6101836101d9366004610ac9565b61067f565b6100926101ec366004610af7565b6107a5565b604080516060810182525f80825260208083018290528284018290528582528190529190912080548390811061022957610229610b68565b5f91825260209182902060408051606081018252919092015463ffffffff8116825267ffffffffffffffff640100000000820416938201939093526001600160a01b03600160601b909304929092169082015290505b92915050565b5f81815260208190526040812080548291829182036102bf57604051631018ee8d60e01b8152600481018690526024015b60405180910390fd5b80545f9082906102d190600190610b90565b815481106102e1576102e1610b68565b5f918252602090912001549154640100000000830467ffffffffffffffff169763ffffffff909316965094509092505050565b5f8381526020819052604081208054829190820361034857604051631018ee8d60e01b8152600481018790526024016102b6565b8463ffffffff168463ffffffff161115806103685750428463ffffffff16115b1561038657604051632bb9acf760e01b815260040160405180910390fd5b610392868287876107f1565b9250925050935093915050565b5f5f5f7f00000000000000000000000000000000000000000000000000000000000000006001600160a01b03166331d98b3f856040518263ffffffff1660e01b81526004016103f091815260200190565b6040805180830381865afa15801561040a573d5f5f3e3d5ffd5b505050506040513d601f19601f8201168201806040525081019061042e9190610ba3565b5f86815260208190526040812080549395509193509091908190036104e5576040805160608101825263ffffffff808616825267ffffffffffffffff80881660208085019182525f9585018681528854600181018a5589885291909620945194018054915195516001600160a01b0316600160601b026bffffffffffffffffffffffff96909316640100000000026bffffffffffffffffffffffff1990921694909316939093179290921792909216179055610629565b5f826104f2600184610b90565b8154811061050257610502610b68565b5f918252602090912001805490915063ffffffff9081169085161161052d57505f9695505050505050565b6040805160608101825263ffffffff808716825267ffffffffffffffff8816602083015283548693830191610563911688610bdc565b84546105879163ffffffff1690640100000000900467ffffffffffffffff16610bf8565b84546105a39190600160601b90046001600160a01b0316610c37565b6001600160a01b0390811690915282546001810184555f93845260209384902083519101805494840151604090940151909216600160601b026bffffffffffffffffffffffff67ffffffffffffffff909416640100000000026bffffffffffffffffffffffff1990951663ffffffff909216919091179390931791909116919091179055505b6040805167ffffffffffffffff8616815263ffffffff8516602082015287917f61bef449e797083101e56b7d68634c290cfc5134ad4a8fc8441493e1617f7c34910160405180910390a250600195945050505050565b5f828152602081905260408120805482919082036106b357604051631018ee8d60e01b8152600481018690526024016102b6565b80545f9082906106c590600190610b90565b815481106106d5576106d5610b68565b5f9182526020909120015463ffffffff16905042811080156107075750611c2061070563ffffffff831642610b90565b115b1561074d576040517f9ffbfc180000000000000000000000000000000000000000000000000000000081526004810187905263ffffffff821660248201526044016102b6565b63ffffffff851615806107655750428563ffffffff16115b1561078357604051632bb9acf760e01b815260040160405180910390fd5b61079886836107928842610bdc565b426107f1565b9350935050509250929050565b5f5f5b828110156107ea576107d18484838181106107c5576107c5610b68565b9050602002013561039f565b156107e2576107df82610c56565b91505b6001016107a8565b5092915050565b5f5f845f8154811061080557610805610b68565b5f9182526020909120015463ffffffff90811690851610156108805785855f8154811061083457610834610b68565b5f918252602090912001546040517f6315c0c2000000000000000000000000000000000000000000000000000000008152600481019290925263ffffffff1660248201526044016102b6565b5f5f61088c8787610931565b915091505f5f61089c8988610931565b9150915082811180156108d657508663ffffffff168982815481106108c3576108c3610b68565b5f9182526020909120015463ffffffff16145b156108e7576108e481610c6e565b90505b6108f18888610bdc565b63ffffffff166109018584610b90565b61090b9190610c83565b6109158483610b90565b610920906001610ca2565b955095505050505094509492505050565b5f5f5f5f600186805490506109469190610b90565b90505b808210156109c0575f600261095e8385610ca2565b610969906001610ca2565b6109739190610c83565b90508563ffffffff1687828154811061098e5761098e610b68565b5f9182526020909120015463ffffffff16116109ac578092506109ba565b6109b7600182610b90565b91505b50610949565b5f8683815481106109d3576109d3610b68565b5f91825260209091200180549091506109f29063ffffffff1687610bdc565b8154610a169163ffffffff1690640100000000900467ffffffffffffffff16610cb5565b8154610a329190600160601b90046001600160a01b0316610ca2565b9792965091945050505050565b5f5f60408385031215610a50575f5ffd5b50508035926020909101359150565b5f60208284031215610a6f575f5ffd5b5035919050565b63ffffffff81168114610a87575f5ffd5b50565b5f5f5f60608486031215610a9c575f5ffd5b833592506020840135610aae81610a76565b91506040840135610abe81610a76565b809150509250925092565b5f5f60408385031215610ada575f5ffd5b823591506020830135610aec81610a76565b809150509250929050565b5f5f60208385031215610b08575f5ffd5b823567ffffffffffffffff811115610b1e575f5ffd5b8301601f81018513610b2e575f5ffd5b803567ffffffffffffffff811115610b44575f5ffd5b8560208260051b8401011115610b58575f5ffd5b6020919091019590945092505050565b634e487b7160e01b5f52603260045260245ffd5b634e487b7160e01b5f52601160045260245ffd5b8181038181111561027f5761027f610b7c565b5f5f60408385031215610bb4575f5ffd5b825167ffffffffffffffff81168114610bcb575f5ffd5b6020840151909250610aec81610a76565b63ffffffff828116828216039081111561027f5761027f610b7c565b5f6001600160a01b0382166001600160a01b0384166001600160a01b038183021692508183048114821517610c2f57610c2f610b7c565b505092915050565b6001600160a01b03818116838216019081111561027f5761027f610b7c565b5f60018201610c6757610c67610b7c565b5060010190565b5f81610c7c57610c7c610b7c565b505f190190565b5f82610c9d57634e487b7160e01b5f52601260045260245ffd5b500490565b8082018082111561027f5761027f610b7c565b808202811582820484141761027f5761027f610b7c56fea2646970667358221220c17fd0b77c74053d38d05417fa18d1ed9e2b157f5055f782c66407b5e258feb564736f6c634300081c0033",
+  "input": {
+    "language": "Solidity",
+    "sources": {
+      "FlopxAverage.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\n/// @notice The part of FlopxOracle this contract reads (https://flopx.xyz/docs#oracle).\ninterface IFlopxOracle {\n    function getPrice(bytes32 gpu) external view returns (uint64 price, uint32 updatedAt);\n}\n\n/// @title FLOPX average price (example)\n/// @notice The oracle holds only the latest price of a GPU-hour. This contract keeps what it has seen, so another\n///         contract can ask for the time-weighted average over the last hour or day, or between two past moments,\n///         without leaving the chain. A price counts from the index run it belongs to until the next recorded one.\n/// @dev An example of building on the oracle, not audited and not deployed by FLOPX. Read before use:\n///      - Somebody has to call record(). Anyone can; it costs gas and earns nothing. A price nobody recorded is\n///        not in the average: the one before it is counted for longer. `observations` tells how many prices an\n///        answer rests on, so the caller can refuse a thin one.\n///      - average() reverts while the newest recorded price is older than MAX_AGE.\n///      - Off-chain the same number, with the raw data behind every run, is at https://flopx.xyz/settlement\ncontract FlopxAverage {\n    struct Observation {\n        uint32 t;        // unix seconds of the index run the price belongs to\n        uint64 price;    // USD per GPU-hour, 6 decimals, in force from t\n        uint160 sum;     // price x seconds accumulated up to t\n    }\n\n    IFlopxOracle public immutable oracle;\n    uint256 public constant MAX_AGE = 2 hours;\n\n    mapping(bytes32 => Observation[]) private _obs;\n\n    event Recorded(bytes32 indexed gpu, uint64 price, uint32 updatedAt);\n\n    error NoData(bytes32 gpu);\n    error NotEnoughHistory(bytes32 gpu, uint32 since);\n    error StalePrice(bytes32 gpu, uint32 updatedAt);\n    error BadInput();\n\n    constructor(IFlopxOracle oracle_) {\n        oracle = oracle_;\n    }\n\n    /// @notice Read the oracle and keep the price if it is newer than the last one kept. Anyone can call.\n    /// @return added false when the oracle has nothing newer\n    function record(bytes32 gpu) public returns (bool added) {\n        (uint64 price, uint32 t) = oracle.getPrice(gpu); // reverts for a GPU the oracle does not have\n        Observation[] storage a = _obs[gpu];\n        uint256 n = a.length;\n        if (n == 0) {\n            a.push(Observation(t, price, 0));\n        } else {\n            Observation storage last = a[n - 1];\n            if (t <= last.t) return false;\n            a.push(Observation(t, price, last.sum + uint160(last.price) * (t - last.t)));\n        }\n        emit Recorded(gpu, price, t);\n        return true;\n    }\n\n    /// @notice record() for several GPUs in one transaction.\n    function recordMany(bytes32[] calldata gpus) external returns (uint256 added) {\n        for (uint256 i; i < gpus.length; ++i) if (record(gpus[i])) ++added;\n    }\n\n    /// @notice Time-weighted average price over the last `window` seconds.\n    /// @return price USD per GPU-hour, 6 decimals\n    /// @return observations how many recorded prices the answer rests on\n    function average(bytes32 gpu, uint32 window) external view returns (uint64 price, uint32 observations) {\n        Observation[] storage a = _obs[gpu];\n        if (a.length == 0) revert NoData(gpu);\n        uint32 newest = a[a.length - 1].t;\n        if (block.timestamp > newest && block.timestamp - newest > MAX_AGE) revert StalePrice(gpu, newest);\n        if (window == 0 || window > block.timestamp) revert BadInput();\n        return _between(gpu, a, uint32(block.timestamp) - window, uint32(block.timestamp));\n    }\n\n    /// @notice Time-weighted average price between two moments (unix seconds), `to` not in the future.\n    function averageBetween(bytes32 gpu, uint32 from, uint32 to) external view returns (uint64 price, uint32 observations) {\n        Observation[] storage a = _obs[gpu];\n        if (a.length == 0) revert NoData(gpu);\n        if (to <= from || to > block.timestamp) revert BadInput();\n        return _between(gpu, a, from, to);\n    }\n\n    /// @notice The newest recorded price and how many are kept.\n    function latest(bytes32 gpu) external view returns (uint64 price, uint32 updatedAt, uint256 kept) {\n        Observation[] storage a = _obs[gpu];\n        if (a.length == 0) revert NoData(gpu);\n        Observation storage o = a[a.length - 1];\n        return (o.price, o.t, a.length);\n    }\n\n    function observation(bytes32 gpu, uint256 i) external view returns (Observation memory) {\n        return _obs[gpu][i];\n    }\n\n    function _between(bytes32 gpu, Observation[] storage a, uint32 from, uint32 to) private view returns (uint64, uint32) {\n        if (from < a[0].t) revert NotEnoughHistory(gpu, a[0].t);\n        (uint256 s0, uint256 i0) = _sumAt(a, from);\n        (uint256 s1, uint256 i1) = _sumAt(a, to);\n        // A price that starts exactly at `to` was in force for no time: it is not counted.\n        if (i1 > i0 && a[i1].t == to) --i1;\n        return (uint64((s1 - s0) / (to - from)), uint32(i1 - i0 + 1));\n    }\n\n    /// @dev price x seconds accumulated up to `t`, and the index of the observation in force at `t`.\n    function _sumAt(Observation[] storage a, uint32 t) private view returns (uint256 sum, uint256 i) {\n        uint256 lo;\n        uint256 hi = a.length - 1;\n        while (lo < hi) { // the last observation with a[i].t <= t\n            uint256 mid = (lo + hi + 1) / 2;\n            if (a[mid].t <= t) lo = mid; else hi = mid - 1;\n        }\n        Observation storage o = a[lo];\n        return (uint256(o.sum) + uint256(o.price) * (t - o.t), lo);\n    }\n}\n"
+      }
+    },
+    "settings": {
+      "optimizer": {
+        "enabled": true,
+        "runs": 1000
+      },
+      "evmVersion": "shanghai",
+      "outputSelection": {
+        "*": {
+          "*": [
+            "abi",
+            "evm.bytecode.object",
+            "evm.deployedBytecode.object"
+          ]
+        }
+      }
+    }
+  }
+}
