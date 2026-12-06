@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <div><span class="ver">v0.33.0</span><span class="date">2026-12-06</span></div>
+    <h2 id="v0.33.0"><span class="ver">v0.33.0</span><time class="date" datetime="2026-12-06">2026-12-06</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/416a0c144c53caaa4e5cf571f0d8d6c3a792df3c" target="_blank" rel="noopener">commit 416a0c1</a></h2>
     <ul>
       <li><b>Build on the oracle.</b> <a class="acc" href="build.html">A page for contract developers</a>: how to read the GPU-hour price on Robinhood Chain in five lines, what to check, and a worked example.</li>
       <li>The example is <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxAverage.sol" target="_blank" rel="noopener">FlopxAverage</a>. The oracle holds only the latest price; this contract keeps the prices it has seen, so another contract can ask for the time-weighted average over the last hour or day, or between two past moments, without leaving the chain. Anyone can call <code>record</code>. Every answer says how many prices it rests on, and an average ending now is refused while the newest price is older than two hours.</li>
