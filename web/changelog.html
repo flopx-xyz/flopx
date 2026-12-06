@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <div><span class="ver">v0.32.1</span><span class="date">2026-12-06</span></div>
+    <h2 id="v0.32.1"><span class="ver">v0.32.1</span><time class="date" datetime="2026-12-06">2026-12-06</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/2af4eeba457db0717b0ec68a700c7df5c8fc6944" target="_blank" rel="noopener">commit 2af4eeb</a></h2>
     <ul>
       <li><b>The API was down for about ten minutes</b> on 6 December, 07:35 to 07:45 UTC: the database hit its daily read limit and every <code>/v1</code> address answered with an error. One index run (07:40 UTC) is missing. The limit is lifted.</li>
       <li>The cause is fixed too. Basket indices re-read every five-minute price since their base on each run, and that grew every day. The collector now keeps hourly averages and baskets read those: the same numbers, about twelve times fewer reads.</li>
