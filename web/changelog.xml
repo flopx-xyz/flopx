@@ -8,10 +8,17 @@
 <language>en</language>
 <lastBuildDate>Sun, 06 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.31.0: Python client</title>
+<link>https://flopx.xyz/changelog#v0.31.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.31.0</guid>
+<pubDate>Sun, 06 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Python client. from flopx import Flopx, then Flopx().price("H100_SXM"): live prices, history, the cost of a job, baskets, the weekly report, model sizing, alerts. Standard library only, Python 3.9+, no API key for reads. It lives in the repository next to the TypeScript client and installs from there: pip install "git+https://github.com/flopx-xyz/flopx.git#subdirectory=python". Not on PyPI yet.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/37417652846357836c25c866bb489ed4a03cd36d"&gt;Commit 3741765&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.30.0: Weekly GPU market report</title>
 <link>https://flopx.xyz/changelog#v0.30.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.30.0</guid>
-<pubDate>Sun, 06 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Sun, 06 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;Weekly GPU market report. The report says what prices and availability did over the last seven days: which GPUs went up or down, which are hardest to rent, and every GPU in one table. A marketplace joining the index is not counted as a price move: each marketplace is compared with itself, from its first price in the period to its last. Built by fixed rules from the stored runs, no language model, so the same data always gives the same report. Same numbers at GET /v1/report, with ?to= and ?days= for other periods.&lt;/p&gt;&lt;p&gt;The changelog has an RSS feed, every version has its own link (/changelog#v0.30.0) and, where there is one, a link to its commit.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/3cbf6cceff127f1fd814c41bcc9026716f9cded4"&gt;Commit 3cbf6cc&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
