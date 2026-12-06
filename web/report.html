@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly GPU market report · FLOPX</title>
+<meta name="description" content="What GPU rental prices and availability did on open marketplaces over the last seven days: which GPUs moved, which are hard to rent, every GPU in one table. Rebuilt from the FLOPX index every day.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.rp-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px}
+.rp-nav a,.rp-nav span{border:1px solid var(--border);border-radius:999px;padding:6px 14px;font:13px var(--mono);color:var(--text);text-decoration:none}
+.rp-nav a:hover{border-color:var(--text)}
+.rp-nav span{color:var(--muted);border-style:dashed}
+.rp-sum{padding:8px 22px}
+.rp-sum p{margin:0;padding:14px 0;line-height:1.6;color:var(--text);border-bottom:1px solid var(--border)}
+.rp-sum p:last-child{border-bottom:0}
+.rp-k{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rp-k .panel{padding:20px 22px}
+.rp-k h3{margin:0;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rp-k .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:14px}
+.rp-k .row a{color:var(--text);text-decoration:none;font-weight:500}
+.rp-k .row a:hover{text-decoration:underline}
+.rp-k .row b{font:700 26px/1 var(--head);font-variant-numeric:tabular-nums}
+.rp-k .none{margin-top:14px;color:var(--muted)}
+.rp-t .r{text-align:right;font-family:var(--mono);white-space:nowrap}
+.rp-t td a{color:var(--text);text-decoration:none;font-weight:500}
+.rp-t td a:hover{text-decoration:underline}
+.rp-t .src{color:var(--muted);font-size:13px;line-height:1.5}
+.rp-t .up{background:var(--hi);color:#111;border-radius:999px;padding:2px 9px}
+.rp-t .dn{border:1px solid var(--border);border-radius:999px;padding:1px 9px}
+.rp-bar{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--border);vertical-align:middle;margin-right:8px;overflow:hidden}
+.rp-bar i{display:block;height:100%;background:var(--text)}
+@media (max-width:900px){.rp-k{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-page="Report">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow" id="rp-eb">&gt; flopx report</div>
+  <h1>GPU market,<br><span id="rp-h">this week</span></h1>
+  <p class="lede" id="rp-lede">What rental prices and availability did on open GPU marketplaces over seven days.</p>
+  <div class="rp-nav" id="rp-nav"></div>
+</div></section>
+
+<main class="wrap">
+  <section class="sec">
+    <div class="num-eb">01 / In short</div>
+    <div class="panel rp-sum" id="rp-sum"><p class="mu">Loading…</p></div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / Movers and scarcity</div>
+    <div class="rp-k">
+      <div class="panel"><h3>Went up</h3><div id="rp-up"></div></div>
+      <div class="panel"><h3>Went down</h3><div id="rp-down"></div></div>
+      <div class="panel"><h3>Hardest to rent</h3><div id="rp-scarce"></div></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">03 / Every GPU</div>
+    <div class="panel tablewrap" style="overflow-x:auto"><table class="rp-t">
+      <thead><tr><th>GPU</th><th class="r">Index, start → end</th><th class="r">Price move</th><th>Each marketplace, first → last</th><th class="r">Low–high</th><th>Free to rent</th></tr></thead>
+      <tbody id="rp-rows"></tbody>
+    </table></div>
+    <p class="mu small" style="margin-top:16px;max-width:860px;line-height:1.6">How to read this. Prices are USD per GPU-hour, on demand. The index is the median across marketplaces, so it also moves when a marketplace starts or stops listing a GPU. <b>Price move</b> leaves that out: it is the median of each marketplace's own change, from its first price in the period to its last. <b>Free to rent</b> is the share of listed units that could be rented, averaged over every run. The report is rebuilt from the stored index runs by fixed rules, with no language model, and the same numbers are at <a class="acc" id="rp-api" href="/v1/report"><code>GET /v1/report</code></a>. Method: <a class="acc" href="docs.html#method">docs</a>. Earlier: <a class="acc" href="report-2026-12-03.html">report #0, the first 44 hours</a>. Not financial advice.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (p) => "$" + (p < 1 ? p.toFixed(3).replace(/0$/, "") : p.toFixed(2));
+  const sg = (c) => (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c).toFixed(1) + "%";
+  const DAY = 86400000, day = (t) => new Date(t).toISOString().slice(0, 10);
+  const nice = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const q = new URLSearchParams(location.search), to = q.get("to");
+  const api = "/v1/report" + (to ? "?to=" + encodeURIComponent(to) : "");
+  $("rp-api").href = api;
+
+  const rows = (list, val) => list.length ? list.map((g) => `<div class="row"><a href="gpu.html?id=${esc(g.gpu)}">${esc(g.label)}</a><b>${val(g)}</b></div>`).join("") : `<p class="none">None this period.</p>`;
+
+  fetch(api).then((r) => r.json()).then((d) => {
+    if (!d.gpus) throw new Error(d.error || "no report");
+    const by = Object.fromEntries(d.gpus.map((g) => [g.gpu, g])), c = d.covered;
+    const last = d.to - DAY; // the last day inside the period
+    $("rp-eb").textContent = `> flopx report --from ${day(Math.max(d.from, c.since))} --to ${day(last)}`;
+    $("rp-h").textContent = `${nice(Math.max(d.from, c.since))} to ${nice(last)}`;
+    document.title = `GPU market, ${nice(Math.max(d.from, c.since))} to ${nice(last)} · FLOPX report`;
+    $("rp-lede").textContent = `What rental prices and availability did on open GPU marketplaces: ${d.gpus.length} GPUs, ${c.runs ?? "—"} index runs, one every 5 minutes.` +
+      (c.complete ? "" : ` The index started on ${nice(c.since)}, so this report covers ${Math.round(c.hours)} hours of the ${d.days} days.`);
+    const today = Math.floor(Date.now() / DAY) * DAY, next = d.to + 7 * DAY;
+    $("rp-nav").innerHTML = (c.since - d.from < DAY ? `<a href="?to=${day(d.to - 7 * DAY)}">← Week before</a>` : `<span>No earlier data</span>`) +
+      (d.to < today ? `<a href="?to=${day(Math.min(next, today))}">Week after →</a><a href="report.html">Latest</a>` : "") + `<a href="${esc(api)}">JSON</a>`;
+    $("rp-sum").innerHTML = d.summary.map((s) => `<p>${esc(s)}</p>`).join("");
+    $("rp-up").innerHTML = rows(d.up.map((k) => by[k]), (g) => sg(g.likeForLike));
+    $("rp-down").innerHTML = rows(d.down.map((k) => by[k]), (g) => sg(g.likeForLike));
+    $("rp-scarce").innerHTML = rows(d.scarce.map((k) => by[k]), (g) => g.rentable.toFixed(0) + "% free");
+    $("rp-rows").innerHTML = d.gpus.map((g) => {
+      const m = g.likeForLike, move = m == null ? `<span class="mu">—</span>` : Math.abs(m) < 1 ? `<span class="mu">flat</span>` : `<span class="${m > 0 ? "up" : "dn"}">${sg(m)}</span>`;
+      const src = g.sameSource.length ? g.sameSource.map((s) => `${esc(s.name)} ${s.first === s.last ? usd(s.last) : usd(s.first) + " → " + usd(s.last)}${g.joined.includes(s.name) ? ` <span title="First listed during the period">(from ${nice(s.since)})</span>` : ""}`).join("<br>") : "one reading only";
+      const rent = g.rentable == null ? `<span class="mu">not reported</span>` : `<span class="rp-bar"><i style="width:${Math.round(g.rentable)}%"></i></span>${g.rentable.toFixed(0)}%`;
+      return `<tr><td><a href="gpu.html?id=${esc(g.gpu)}">${esc(g.label)}</a></td><td class="r">${usd(g.first)} → ${usd(g.last)}</td><td class="r">${move}</td><td class="src">${src}</td><td class="r">${g.low === g.high ? usd(g.low) : usd(g.low) + "–" + usd(g.high)}</td><td style="white-space:nowrap">${rent}</td></tr>`;
+    }).join("");
+  }).catch((e) => { $("rp-sum").innerHTML = `<p class="mu">The report could not be loaded: ${esc(e.message)}</p>`; });
+})();
+</script>
+</body>
+</html>

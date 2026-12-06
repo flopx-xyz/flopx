@@ -5,6 +5,7 @@ import { parseGeckoPool, tokenStats, tokenStatsSafe, ownStats, STATS_MAX_AGE } f
 import { ethUsdFromSlot0, ethUsdOnChain } from "../src/swaps.js";
 import { burnSummary } from "../src/x402.js";
 import { badgeSvg, badgeGpu, badgePrice } from "../src/badge.js";
+import { buildReport, reportPeriod } from "../src/report.js";
 import { computeIndex, smooth, crossOutliers, SMOOTH_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
@@ -1104,5 +1105,47 @@ tests.push(
     ];
     eq(verda.parse(fx), [{ provider: "verda", gpu: "H100_SXM", price: 5, count: 8 }]);
     eq(verda.parse(null), []);
+  }],
+);
+
+tests.push(
+  ["report: period ends at a UTC midnight and never in the future", () => {
+    const now = Date.UTC(2026, 11, 6, 9, 30), D = 86_400_000;
+    eq(reportPeriod(null, null, now), { from: Date.UTC(2026, 11, 6) - 7 * D, to: Date.UTC(2026, 11, 6), days: 7 });
+    eq(reportPeriod("2026-12-04", "2", now), { from: Date.UTC(2026, 11, 2), to: Date.UTC(2026, 11, 4), days: 2 });
+    eq(reportPeriod("2027-01-01", "99", now).to, Date.UTC(2026, 11, 6), "a future day is cut to today");
+    eq(reportPeriod("2027-01-01", "99", now).days, 30);
+    eq(reportPeriod("yesterday", 7, now), null);
+  }],
+  ["report: same-marketplace move, not the index move, decides up and down", () => {
+    const o = { from: 0, to: 7 * 86_400_000, days: 7, runs: 2000, names: { akash: "Akash", lium: "Lium", spheron: "Spheron" } };
+    const agg = [
+      { gpu: "H100_SXM", n: 2000, lo: 2.5, hi: 2.9, rentable: 0.104 },
+      { gpu: "B300", n: 1900, lo: 9, hi: 12.8, rentable: 1 },
+      { gpu: "RTX4090", n: 2000, lo: 0.4, hi: 0.4, rentable: null },
+      { gpu: "NOT_A_GPU", n: 1, lo: 1, hi: 1, rentable: null },
+    ];
+    const row = (gpu, ts, idx, offers = 10, available = 5) => ({ gpu, ts, idx, offers, available });
+    const E = o.to - 1000, mid = 3 * 86_400_000, p = (gpu, provider, ts, price) => ({ gpu, provider, ts, price });
+    const first = [row("H100_SXM", 1000, 2.56), row("B300", 2000, 9), row("RTX4090", 1000, 0.4)];
+    const last = [row("H100_SXM", E, 2.88), row("B300", E, 12.74), row("RTX4090", E, 0.4, 10, null)];
+    const pFirst = [p("H100_SXM", "akash", 1000, 2.56), p("H100_SXM", "lium", mid, 2.88), p("H100_SXM", "spheron", mid, 4.5), p("B300", "lium", 2000, 9), p("B300", "spheron", E, 16.5), p("RTX4090", "akash", 1000, 0.4), p("B300", "akash", 2000, 0.35)];
+    const pLast = [p("H100_SXM", "akash", E, 2.56), p("H100_SXM", "lium", E, 2.88), p("H100_SXM", "spheron", E, 4.5), p("B300", "lium", E, 11.7), p("B300", "spheron", E, 16.5), p("RTX4090", "akash", E, 0.4), p("B300", "akash", mid, 0.34)];
+    const r = buildReport(agg, first, last, pFirst, pLast, o);
+    eq(r.gpus.map((g) => g.gpu), ["B300", "H100_SXM", "RTX4090"], "dearest first, unknown GPU dropped");
+    const h = r.gpus[1];
+    eq([h.change, h.likeForLike, h.joined], [12.5, 0, ["Lium", "Spheron"]], "index rose only because sources joined");
+    eq(h.rentable, 10.4);
+    eq([r.up, r.down, r.scarce], [["B300"], [], ["H100_SXM"]]);
+    eq(r.gpus[0].sameSource, [{ provider: "lium", name: "Lium", first: 9, last: 11.7, change: 30, since: 2000, until: E }], "a marketplace with one reading is not compared");
+    ok(r.summary[0].includes("B300 +30.0% (Lium $9.00 → $11.70)"), r.summary[0]);
+    ok(r.summary.some((s) => s.includes("H100 SXM (10% of listed units free")), "scarce line");
+    eq(r.gpus[0].left, ["Akash"], "gone before the end: named, not compared");
+    eq(r.covered.complete, true);
+    eq(buildReport([], [], [], [], [], o).summary, ["No index runs in this period."]);
+  }],
+  ["GET /v1/report rejects a bad day", async () => {
+    const r = await handle(new Request("https://flopx.xyz/v1/report?to=soon"), { DB: x402Db() }, fetch);
+    eq(r.status, 400);
   }],
 );

@@ -1649,6 +1649,22 @@
         }
       }
     },
+    "/v1/report": {
+      "get": {
+        "summary": "Market report for a period: which GPUs moved, which are hard to rent, every GPU. Built by fixed rules from the stored runs, no language model",
+        "operationId": "report",
+        "parameters": [
+          { "name": "to", "in": "query", "schema": { "type": "string", "example": "2026-12-06" }, "description": "The report ends at 00:00 UTC of this day. Default: the start of the current UTC day" },
+          { "name": "days", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 30, "default": 7 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ from, to, days, fromDate, toDate, covered: {since, until, hours, runs, complete}, summary: [sentence], up: [gpu], down: [gpu], scarce: [gpu], gpus: [{gpu, label, runs, first, last, change, low, high, likeForLike, sameSource: [{provider, name, first, last, change, since, until}], joined, left, rentable, offers, available}], note }. change is of the index in percent; likeForLike is the median of each marketplace's own change, so a marketplace joining is not counted as a price move; rentable is the percent of listed units free, averaged over runs"
+          },
+          "400": { "description": "to is not a day" }
+        }
+      }
+    },
     "/v1/stats": {
       "get": {
         "summary": "FLOPX in numbers: counts since the first run and a heartbeat of the last 288 runs",

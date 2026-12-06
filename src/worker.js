@@ -19,6 +19,7 @@ import { baskets, basketRows, customBasket } from "./baskets.js";
 import { providersView, providerSeries } from "./providers.js";
 import { stats } from "./numbers.js";
 import { badgeSvg, badgeGpu } from "./badge.js";
+import { report, reportPeriod } from "./report.js";
 import { burnSummary, paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, XFLOP_DISCOUNT, usd } from "./x402.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
@@ -338,6 +339,11 @@ export async function handle(request, env, fetchFn = fetch) {
       if (p === "/v1/brief") {
         const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'brief'").first().catch(() => null);
         return row ? json(JSON.parse(String(row.v)), 200, 300) : json({ error: "no brief yet" }, 404, 60);
+      }
+      if (p === "/v1/report") {
+        const period = reportPeriod(url.searchParams.get("to"), url.searchParams.get("days"));
+        if (!period) return json({ error: "to is a day, e.g. 2026-12-06 (the report ends at 00:00 UTC of it); days is 1 to 30, default 7" }, 400, 0);
+        return json(await report(env.DB, period), 200, 3600);
       }
       if (p === "/v1/stats") return json(await stats(env.DB), 200, 300);
       if (p === "/v1/providers") {

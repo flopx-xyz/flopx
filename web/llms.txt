@@ -67,6 +67,7 @@ https://flopx.xyz/calc?model=llama-3.1-70b&quant=int4 estimates the cost of runn
 https://flopx.xyz/skill.md is a ready SKILL.md for coding agents (recipes for price, cheapest provider, model fit, job cost, fair-price check, trend, alerts). Save it as .claude/skills/flopx/SKILL.md.
 
 ## Widget and badge
+https://flopx.xyz/report: weekly GPU market report. GET /v1/report?to=2026-12-06&days=7 (both optional): summary sentences, GPUs that went up or down, the hardest to rent, and every GPU with index first/last, low/high, likeForLike (each marketplace's own change, so a new source is not a price move) and rentable share. Fixed rules, no language model.
 https://flopx.xyz/widget: embed a live GPU price. Card: <iframe src="https://flopx.xyz/embed?gpu=H100_SXM" width="300" height="180"> (add &theme=dark). Badge image: https://flopx.xyz/badge/H100_SXM.svg (add ?theme=dark), any GPU id from /v1/gpus. Free, no key.
 
 ## Contracts and addresses
