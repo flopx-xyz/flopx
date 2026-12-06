@@ -16,7 +16,7 @@ import urllib.request
 from typing import Any, Callable, Dict, Optional, Tuple
 from urllib.parse import quote as _q, urlencode
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 __all__ = ["Flopx", "FlopxError", "__version__"]
 
 # (method, url, headers, body) -> (status, raw response body)
@@ -151,6 +151,13 @@ class Flopx:
     def report(self, to: Optional[str] = None, days: Optional[int] = None) -> dict:
         """Market report. Ends at 00:00 UTC of `to` ("2026-12-06", default today) and covers `days` (default 7)."""
         return self._req("/v1/report", params={"to": to, "days": days})
+
+    def settlement(self, gpu: str, at: str, window: str = "run") -> dict:
+        """Settlement price at a past moment ("2026-12-05T12:00Z", read as UTC), with the on-chain proof.
+
+        window: "run" (the last run at or before the time), "1h" or "24h" (the mean over the window ending there).
+        """
+        return self._req("/v1/settlement", params={"gpu": gpu, "at": at, "window": window})
 
     def fit(self, model: str, quant: str = "fp16") -> dict:
         """Cheapest GPU setups that can serve a model, e.g. fit("llama-3.1-70b", "int4")."""

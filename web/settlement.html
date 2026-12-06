@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settlement price · FLOPX</title>
+<meta name="description" content="The GPU-hour price at any past moment, with the proof: the hash of every raw run it is built from and the Robinhood Chain transactions that carry them. A number two sides can agree on in advance and check afterwards.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.st-form{display:grid;grid-template-columns:1.2fr 1fr 1fr .8fr auto;gap:14px;align-items:end;padding:22px}
+.st-form label{display:block;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.st-form select,.st-form input{width:100%;height:44px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:15px var(--mono)}
+.st-form button{height:44px;padding:0 22px;border:0;border-radius:10px;background:var(--text);color:var(--bg);font:600 15px var(--sans,inherit);cursor:pointer}
+.st-out{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-top:16px}
+.st-out .panel{padding:24px 26px}
+.st-k{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.st-big{margin-top:12px;font:700 84px/1 var(--head);font-variant-numeric:tabular-nums}
+.st-big small{font:400 16px var(--mono);color:var(--muted);margin-left:10px}
+.st-rule{margin-top:14px;line-height:1.55;color:var(--text)}
+.st-meta{margin-top:14px;font:13px/1.7 var(--mono);color:var(--muted)}
+.st-pill{display:inline-block;border-radius:999px;padding:3px 12px;font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.st-pill.ok{background:var(--hi);color:#111}
+.st-pill.wait{border:1px dashed var(--border);color:var(--muted)}
+.st-tx{margin-top:14px;font:13px/1.9 var(--mono)}
+.st-tx a{color:var(--text)}
+.st-tx span{color:var(--muted)}
+.st-cmd{margin-top:14px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font:13px/1.5 var(--mono);white-space:pre-wrap;word-break:break-all}
+.st-how{padding:8px 22px}
+.st-how p{margin:0;padding:14px 0;line-height:1.6;border-bottom:1px solid var(--border)}
+.st-how p:last-child{border-bottom:0}
+@media (max-width:900px){.st-form{grid-template-columns:1fr 1fr}.st-form button{grid-column:1/-1}.st-out{grid-template-columns:1fr}.st-big{font-size:64px}}
+</style>
+</head>
+<body data-page="Settlement">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx settlement</div>
+  <h1>One price,<br>after the fact</h1>
+  <p class="lede">The GPU-hour price at any past moment, with the proof. Two sides can name a GPU, a time and a window in advance, and both get the same number afterwards: it is built from runs whose hashes are already on Robinhood Chain.</p>
+</div></section>
+
+<main class="wrap">
+  <section class="sec">
+    <div class="num-eb">01 / Ask</div>
+    <form class="panel st-form" id="st-form">
+      <div><label for="st-gpu">GPU</label><select id="st-gpu"></select></div>
+      <div><label for="st-day">Day, UTC</label><input id="st-day" type="date" required></div>
+      <div><label for="st-time">Time, UTC</label><input id="st-time" type="time" required></div>
+      <div><label for="st-win">Window</label><select id="st-win"><option value="run">One run</option><option value="1h" selected>1 hour</option><option value="24h">24 hours</option></select></div>
+      <button type="submit">Get the price</button>
+    </form>
+    <div class="st-out" id="st-out" hidden>
+      <div class="panel">
+        <div class="st-k" id="st-title"></div>
+        <div class="st-big" id="st-price"></div>
+        <p class="st-rule" id="st-rule"></p>
+        <div class="st-meta" id="st-meta"></div>
+      </div>
+      <div class="panel">
+        <div class="st-k">Proof on Robinhood Chain <span class="st-pill" id="st-status" style="margin-left:8px"></span></div>
+        <p class="st-rule" id="st-proof"></p>
+        <div class="st-tx" id="st-tx"></div>
+        <div class="st-cmd" id="st-cmd"></div>
+      </div>
+    </div>
+    <p class="mu" id="st-err" style="margin-top:16px" hidden></p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / How it holds</div>
+    <div class="panel st-how">
+      <p><b>The rule is fixed.</b> One run: the index of the last run at or before the time. 1 hour or 24 hours: the mean of the index over every run in the window that ends at the time. Runs are five minutes apart.</p>
+      <p><b>The data is fixed.</b> Every run stores the raw offers it used and their SHA-256. Every oracle transaction carries a root over the runs since the one before, so a run cannot be changed later without the chain showing it.</p>
+      <p><b>You can check it without us.</b> <code>node scripts/verify-settlement.mjs H100_SXM 2026-12-05T12:00Z 1h</code> reads the transactions from a public RPC, checks every hash, recomputes the index from the raw offers with the open code and compares. Source: <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/scripts/verify-settlement.mjs" target="_blank" rel="noopener">verify-settlement.mjs</a>.</p>
+      <p><b>What it is not.</b> A reference number built from public offers on open marketplaces: not an offer to rent, not a market to trade on, not financial advice. The newest runs wait up to an hour for the next oracle transaction. Raw runs are kept 90 days, and runs before 4 December 2026 have no on-chain root.</p>
+    </div>
+    <p class="mu small" style="margin-top:16px;max-width:860px;line-height:1.6">Free, no key: <a class="acc" id="st-api" href="/v1/settlement?gpu=H100_SXM&at=2026-12-05T12:00Z&window=1h"><code>GET /v1/settlement</code></a>. How the proof works: <a class="acc" href="verify.html">verify</a>. The live price on-chain for contracts: <a class="acc" href="contracts.html">contracts</a>.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (p) => "$" + (p < 1 ? p.toFixed(4).replace(/0+$/, "").replace(/\.$/, ".0") : p.toFixed(p * 100 % 1 ? 4 : 2));
+  const when = (t) => new Date(t).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  const short = (h) => h.slice(0, 10) + "…" + h.slice(-6);
+  const q = new URLSearchParams(location.search);
+
+  // Default: the last full hour that is at least an hour old, so its runs are already on-chain.
+  const def = new Date(Math.floor((Date.now() - 3600000) / 3600000) * 3600000).toISOString();
+  const at0 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(q.get("at") || "") ? q.get("at") : def;
+  $("st-day").value = at0.slice(0, 10); $("st-time").value = at0.slice(11, 16);
+  $("st-day").max = new Date().toISOString().slice(0, 10);
+  if (["run", "1h", "24h"].includes(q.get("window"))) $("st-win").value = q.get("window");
+
+  function show(d, api) {
+    const p = d.proof;
+    $("st-title").textContent = `${d.label} · ${when(d.at)} · ${d.window === "run" ? "one run" : d.window}`;
+    $("st-price").innerHTML = `${usd(d.price)}<small>per GPU-hour</small>`;
+    $("st-rule").textContent = d.rule[0].toUpperCase() + d.rule.slice(1) + ".";
+    $("st-meta").innerHTML = `${d.runs} of ${d.expected} run${d.expected > 1 ? "s" : ""}${d.complete ? "" : " (incomplete window)"}<br>${esc(when(d.from))} to ${esc(when(d.to))}` + (d.runs > 1 ? `<br>low ${usd(d.low)} · high ${usd(d.high)}` : "");
+    const st = $("st-status");
+    st.textContent = { anchored: "On-chain", pending: "Waiting", partly: "Partly", none: "No root" }[p.status];
+    st.className = "st-pill " + (p.status === "anchored" ? "ok" : "wait");
+    $("st-proof").textContent = {
+      anchored: `Every one of the ${d.runs} runs is under a root written to Robinhood Chain. This number can no longer change.`,
+      pending: `${p.anchoredRuns} of ${d.runs} runs are under an on-chain root. The newest ${p.pendingRuns} wait for the next oracle transaction, within the hour.`,
+      partly: `${p.anchoredRuns} of ${d.runs} runs are under an on-chain root. The others are older than the proof or than the 90 days raw runs are kept.`,
+      none: "These runs are older than the proof (4 December 2026) or than the 90 days raw runs are kept, so there is no on-chain root to check them against.",
+    }[p.status];
+    $("st-tx").innerHTML = p.anchors.slice(0, 6).map((a) => `<a href="${esc(a.explorer)}" target="_blank" rel="noopener">${short(a.tx)}</a> <span>root ${a.root.slice(0, 10)}… · ${a.runs} runs</span>`).join("<br>") +
+      (p.anchors.length > 6 ? `<br><span>and ${p.anchors.length - 6} more in the <a href="${esc(api)}">JSON</a></span>` : "");
+    $("st-cmd").textContent = `node scripts/verify-settlement.mjs ${d.gpu} ${d.at.slice(0, 16)}Z ${d.window}`;
+    $("st-out").hidden = false; $("st-err").hidden = true;
+  }
+
+  function ask(push) {
+    const gpu = $("st-gpu").value, at = `${$("st-day").value}T${$("st-time").value}Z`, win = $("st-win").value;
+    const qs = `gpu=${encodeURIComponent(gpu)}&at=${encodeURIComponent(at)}&window=${win}`, api = "/v1/settlement?" + qs;
+    $("st-api").href = api;
+    if (push) history.replaceState(null, "", "?" + qs);
+    fetch(api).then((r) => r.json()).then((d) => {
+      if (!d.proof) throw new Error(d.error || "no answer");
+      show(d, api);
+    }).catch((e) => { $("st-out").hidden = true; $("st-err").hidden = false; $("st-err").textContent = "No settlement price: " + e.message + "."; });
+  }
+
+  fetch("/v1/gpus").then((r) => r.json()).then((d) => {
+    $("st-gpu").innerHTML = d.gpus.map((g) => `<option value="${esc(g.id)}">${esc(g.label)}</option>`).join("");
+    const want = (q.get("gpu") || "H100_SXM").toUpperCase();
+    if (d.gpus.some((g) => g.id === want)) $("st-gpu").value = want;
+    ask(false);
+  });
+  $("st-form").addEventListener("submit", (e) => { e.preventDefault(); ask(true); });
+})();
+</script>
+</body>
+</html>

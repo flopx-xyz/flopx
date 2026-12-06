@@ -1665,6 +1665,24 @@
         }
       }
     },
+    "/v1/settlement": {
+      "get": {
+        "summary": "Settlement price: the index of one GPU at a past moment, or its mean over a window ending there, with what is needed to check it against Robinhood Chain",
+        "operationId": "settlement",
+        "parameters": [
+          { "name": "gpu", "in": "query", "required": true, "schema": { "type": "string", "example": "H100_SXM" } },
+          { "name": "at", "in": "query", "required": true, "schema": { "type": "string", "example": "2026-12-05T12:00Z" }, "description": "A past moment, read as UTC: 2026-12-05T12:00Z, 2026-12-05 (00:00), or unix ms" },
+          { "name": "window", "in": "query", "schema": { "type": "string", "enum": ["run", "1h", "24h"], "default": "run" }, "description": "run: the last run at or before the time (within 15 minutes). 1h, 24h: the mean over every run in the window ending at the time" }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ gpu, label, at, window, unit, price, rule, low, high, runs, expected, complete, from, to, proof: {status: anchored|pending|partly|none, anchoredRuns, pendingRuns, anchors: [{root, tx, from, to, runs, explorer}], runs: [[ts, index, sha256 of the raw run, position in anchors]]}, verify: [step], note }. anchored: every run is under a root written to Robinhood Chain, so the answer cannot change. pending: the newest runs wait for the next oracle push, within the hour"
+          },
+          "400": { "description": "Unknown GPU, a time in the future or not a time, or an unknown window" },
+          "404": { "description": "No index run for this GPU at that time" }
+        }
+      }
+    },
     "/v1/stats": {
       "get": {
         "summary": "FLOPX in numbers: counts since the first run and a heartbeat of the last 288 runs",

@@ -18,6 +18,7 @@ flopx.quote("H100_SXM", 8, 24)          # {'usd': 552.96, 'perGpuHour': 2.88, 'r
 flopx.fit("llama-3.1-70b", "int4")      # cheapest GPU setups for a model
 flopx.baskets()                         # Compute / Datacenter / Consumer indices, base 100
 flopx.history("H100_SXM", "7d")         # {'points': [[ms, usd], ...]}
+flopx.settlement("H100_SXM", "2026-12-05T12:00Z", "1h")  # price at a past moment, with the on-chain proof
 flopx.report()                          # last 7 days: movers, hardest to rent, every GPU
 ```
 

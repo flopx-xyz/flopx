@@ -29,6 +29,14 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.32.0</span><span class="date">2026-12-06</span></div>
+    <ul>
+      <li><b>Settlement price.</b> <a class="acc" href="settlement.html">The GPU-hour price at any past moment</a>, with the proof. Name a GPU, a time and a window (one run, 1 hour or 24 hours) and get one number, the hash of every raw run it is built from and the Robinhood Chain oracle transactions that carry the root over those hashes. Two sides can agree on the rule in advance and both get the same number afterwards. <code>GET /v1/settlement?gpu=H100_SXM&amp;at=2026-12-05T12:00Z&amp;window=1h</code>, free, no key.</li>
+      <li><code>node scripts/verify-settlement.mjs H100_SXM 2026-12-05T12:00Z 1h</code> checks an answer without trusting the API: it reads the transactions from a public RPC, checks every hash, recomputes the index from the raw offers and compares.</li>
+      <li>Python client 0.1.1: <code>Flopx().settlement("H100_SXM", "2026-12-05T12:00Z", "1h")</code>.</li>
+    </ul>
+  </div>
+  <div class="log">
     <h2 id="v0.31.0"><span class="ver">v0.31.0</span><time class="date" datetime="2026-12-06">2026-12-06</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/37417652846357836c25c866bb489ed4a03cd36d" target="_blank" rel="noopener">commit 3741765</a></h2>
     <ul>
       <li><b>Python client.</b> <code>from flopx import Flopx</code>, then <code>Flopx().price("H100_SXM")</code>: live prices, history, the cost of a job, baskets, the weekly report, model sizing, alerts. Standard library only, Python 3.9+, no API key for reads. It lives in <a class="acc" href="https://github.com/flopx-xyz/flopx/tree/main/python" target="_blank" rel="noopener">the repository</a> next to the TypeScript client and installs from there: <code>pip install "git+https://github.com/flopx-xyz/flopx.git#subdirectory=python"</code>. Not on PyPI yet.</li>

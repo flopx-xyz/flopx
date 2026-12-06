@@ -6,6 +6,7 @@ import { ethUsdFromSlot0, ethUsdOnChain } from "../src/swaps.js";
 import { burnSummary } from "../src/x402.js";
 import { badgeSvg, badgeGpu, badgePrice } from "../src/badge.js";
 import { buildReport, reportPeriod } from "../src/report.js";
+import { buildSettlement, settlementTime } from "../src/settlement.js";
 import { computeIndex, smooth, crossOutliers, SMOOTH_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
@@ -1147,5 +1148,46 @@ tests.push(
   ["GET /v1/report rejects a bad day", async () => {
     const r = await handle(new Request("https://flopx.xyz/v1/report?to=soon"), { DB: x402Db() }, fetch);
     eq(r.status, 400);
+  }],
+  ["settlement: time is read as UTC and never in the future", () => {
+    const now = Date.UTC(2026, 11, 6, 12);
+    eq(settlementTime("2026-12-05T12:00Z", now), Date.UTC(2026, 11, 5, 12));
+    eq(settlementTime("2026-12-05T12:00", now), Date.UTC(2026, 11, 5, 12), "no zone means UTC");
+    eq(settlementTime("2026-12-05T15:00:00+03:00", now), Date.UTC(2026, 11, 5, 12));
+    eq(settlementTime("2026-12-05", now), Date.UTC(2026, 11, 5));
+    eq(settlementTime(String(Date.UTC(2026, 11, 5, 12)), now), Date.UTC(2026, 11, 5, 12));
+    eq(settlementTime("2026-12-07", now), null, "the future has no settlement price");
+    eq(settlementTime("noon", now), null);
+    eq(settlementTime(null, now), null);
+  }],
+  ["settlement: mean over the window, each run tied to its hash and its anchor", () => {
+    const t = Date.UTC(2026, 11, 5, 12), M = 300000;
+    const points = [{ ts: t - 3 * M, idx: 2.8 }, { ts: t - 2 * M, idx: 2.9 }, { ts: t - M, idx: 3.0 }, { ts: t, idx: 3.1 }];
+    const raws = points.map((p, i) => ({ ts: p.ts, hash: "h" + i }));
+    const anchors = [
+      { root: "r0", from_ts: t - 9 * M, to_ts: t - 4 * M, runs: 6, tx: "0xa" }, // overlaps the query range but holds none of the runs
+      { root: "r1", from_ts: t - 3 * M, to_ts: t - 2 * M, runs: 2, tx: "0xb" },
+      { root: "r2", from_ts: t - M, to_ts: t - M, runs: 1, tx: "0xc" },
+    ];
+    const s = buildSettlement(points, raws, anchors, { gpu: "H100_SXM", at: t, window: "1h" });
+    eq(s.price, 2.95);
+    eq([s.low, s.high, s.runs, s.expected, s.complete], [2.8, 3.1, 4, 12, false]);
+    eq(s.proof.anchors.map((a) => a.root), ["r1", "r2"], "only anchors that hold a run are cited");
+    eq(s.proof.runs.map((r) => r[3]), [0, 0, 1, null]);
+    eq(s.proof.runs[0], [t - 3 * M, 2.8, "h0", 0]);
+    eq([s.proof.status, s.proof.anchoredRuns, s.proof.pendingRuns], ["pending", 3, 1], "the newest run waits for the next push");
+
+    const one = buildSettlement(points, raws, anchors.concat({ root: "r3", from_ts: t, to_ts: t, runs: 1, tx: "0xd" }), { gpu: "H100_SXM", at: t, window: "run" });
+    eq([one.price, one.runs, one.expected, one.complete, one.proof.status], [3.1, 1, 1, true, "anchored"]);
+    eq(one.proof.anchors.map((a) => a.tx), ["0xd"]);
+    eq(buildSettlement(points, [], [], { gpu: "H100_SXM", at: t, window: "1h" }).proof.status, "none", "runs from before the proof have no hash");
+    eq(buildSettlement(points, raws, anchors.slice(2), { gpu: "H100_SXM", at: t - M, window: "1h" }).proof.status, "partly");
+    eq(buildSettlement([], [], [], { gpu: "H100_SXM", at: t, window: "run" }), null);
+  }],
+  ["GET /v1/settlement rejects an unknown GPU, a bad time and a bad window", async () => {
+    const get = (q) => handle(new Request("https://flopx.xyz/v1/settlement?" + q), { DB: x402Db() }, fetch);
+    eq((await get("gpu=NOPE&at=2026-12-05")).status, 400);
+    eq((await get("gpu=H100_SXM&at=2999-01-01")).status, 400);
+    eq((await get("gpu=H100_SXM&at=2026-12-05&window=7d")).status, 400);
   }],
 );

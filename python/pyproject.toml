@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flopx"
-version = "0.1.0"
+version = "0.1.1"
 description = "Client for the FLOPX GPU-hour price index: live GPU rental prices, history, basket indices, weekly report, model sizing and alerts."
 readme = "README.md"
 license = { text = "MIT" }

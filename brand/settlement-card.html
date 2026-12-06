@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>FLOPX · settlement price</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f3ef;--card:#fff;--ink:#111;--mu:#55554f;--line:rgba(0,0,0,.09);--hi:#d2f53c}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1600px;height:900px;background:var(--bg);color:var(--ink);overflow:hidden;font-family:"Barlow",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{display:grid;grid-template-columns:560px 1fr;gap:48px;height:900px;padding:64px 72px 56px 80px}
+.l{display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:14px;font:700 40px "Barlow Condensed",sans-serif}
+.eb{margin-top:52px;display:flex;align-items:center;gap:12px;font:500 16px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase}
+.eb em{width:11px;height:11px;border-radius:3px;background:var(--hi);box-shadow:0 0 0 2px var(--ink)}
+h1{margin-top:20px;font:700 124px/.92 "Barlow Condensed",sans-serif;text-transform:uppercase}
+h1 u{text-decoration:none;background:linear-gradient(transparent 58%,var(--hi) 58%)}
+.lede{margin-top:40px;font-size:27px;line-height:1.4;color:#34342f}
+.foot{margin-top:auto;font:500 16px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.r{display:flex;flex-direction:column;gap:22px;justify-content:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 2px 3px rgba(0,0,0,.04),0 24px 50px -22px rgba(0,0,0,.2);padding:28px 34px}
+.k{display:flex;justify-content:space-between;align-items:center;font:500 14px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.k b{color:var(--ink);font-weight:500;background:var(--hi);padding:3px 12px;border-radius:99px}
+.big{margin-top:14px;font:700 168px/.95 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.big small{font:400 22px "IBM Plex Mono",monospace;color:var(--mu);margin-left:14px}
+.sub{margin-top:12px;font-size:22px;line-height:1.4;color:#34342f}
+.tx{display:grid;grid-template-columns:auto 1fr auto;gap:8px 26px;margin-top:18px;font:400 19px/1.5 "IBM Plex Mono",monospace}
+.tx span{color:var(--mu)}
+.tx i{font-style:normal;color:var(--mu);text-align:right}
+pre{margin-top:18px;padding:13px 16px;border:1px solid var(--line);border-radius:12px;font:400 17px/1.5 "IBM Plex Mono",monospace}
+</style></head><body><div class="wrap">
+<div class="l">
+  <div class="brand"><svg width="44" height="44" viewBox="0 0 40 40"><rect width="40" height="40" fill="#000"/><rect x="9.5" y="9.5" width="21" height="21" rx="2.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M13.5 15.5h13M13.5 20h9.5M13.5 24.5h6" stroke="#fff" stroke-width="2"/></svg>FLOPX</div>
+  <div class="eb"><em></em>New · free · no key</div>
+  <h1>One price,<br><u>after the fact.</u></h1>
+  <p class="lede">The GPU-hour price at any past moment, with the proof. Agree on the rule in advance, get the same number afterwards.</p>
+  <div class="foot">flopx.xyz/settlement</div>
+</div>
+<div class="r">
+  <div class="card">
+    <div class="k"><span>H100 SXM · 5 Dec 2026, 12:00 UTC · 1 hour</span><b>On-chain</b></div>
+    <div class="big">$2.60<small>per GPU-hour</small></div>
+    <p class="sub">Mean of the index over the 12 runs of that hour. Every run is under a root written to Robinhood Chain.</p>
+  </div>
+  <div class="card">
+    <div class="k"><span>Oracle transactions that carry the roots</span></div>
+    <div class="tx">
+      <b>0x7717cbf6…fb3e78</b><span>root c68d5e9eb9…</span><i>4 runs</i>
+      <b>0xc76f11b8…851367</b><span>root 73bbc21673…</span><i>2 runs</i>
+      <b>0x4d01d2a5…6322cd</b><span>root 56d4fb7c4a…</span><i>3 runs</i>
+      <b>0xcd77cafa…b8cbbc</b><span>root 089d55b469…</span><i>6 runs</i>
+    </div>
+    <pre>node scripts/verify-settlement.mjs H100_SXM 2026-12-05T12:00Z 1h</pre>
+  </div>
+</div></div></body></html>
