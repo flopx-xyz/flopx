@@ -62,6 +62,8 @@ export async function store(db, run) {
       db.prepare("INSERT OR REPLACE INTO points (gpu, ts, idx, min, max, providers, offers, available, by_provider, raw_provider) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(r.gpu, run.at, r.index, r.min, r.max, r.providers, r.offers, r.available ?? null, JSON.stringify(r.byProvider), JSON.stringify(r.rawByProvider ?? r.byProvider)),
     ),
+    // Hourly average of every GPU for the running hour, recomputed from its runs: baskets read this table instead of every point.
+    db.prepare("INSERT OR REPLACE INTO hourly (gpu, t, v, n) SELECT gpu, ?1, AVG(idx), COUNT(*) FROM points WHERE ts >= ?1 AND ts < ?2 GROUP BY gpu").bind(Math.floor(run.at / HOUR) * HOUR, Math.floor(run.at / HOUR) * HOUR + HOUR),
     db.prepare("DELETE FROM points WHERE ts < ?").bind(run.at - RETENTION),
     db.prepare("DELETE FROM runs WHERE ts < ?").bind(run.at - RETENTION),
   ];
@@ -505,9 +507,26 @@ export async function handle(request, env, fetchFn = fetch) {
   return env.ASSETS ? env.ASSETS.fetch(request) : new Response("not found", { status: 404 });
 }
 
+/**
+ * Public GET answers of the API are kept in Cloudflare's cache for as long as their max-age says, so a page many
+ * people open reads the database once, not once per visitor. Nothing tied to a key, a wallet or a payment is cached.
+ */
+async function cached(request, env, ctx) {
+  const url = new URL(request.url);
+  const shared = request.method === "GET" && url.pathname.startsWith("/v1/") && typeof caches !== "undefined"
+    && !keyFrom(request, url) && !request.headers.get("payment-signature") && !request.headers.get("x-payment");
+  if (!shared) return handle(request, env);
+  const cache = caches.default, hit = await cache.match(request).catch(() => null);
+  if (hit) return hit;
+  const res = await handle(request, env);
+  const age = Number(/max-age=(d+)/.exec(res.headers.get("cache-control") || "")?.[1] || 0);
+  if (res.status === 200 && age > 0 && !res.headers.get("payment-response")) ctx.waitUntil(cache.put(request, res.clone()).catch(() => {}));
+  return res;
+}
+
 export default {
   /** @param {Request} request @param {any} env */
-  fetch: (request, env) => handle(request, env),
+  fetch: (request, env, ctx) => cached(request, env, ctx),
 
   /** @param {ScheduledController} _c @param {any} env @param {ExecutionContext} ctx */
   async scheduled(_c, env, ctx) {

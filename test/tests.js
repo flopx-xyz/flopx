@@ -225,10 +225,10 @@ export const tests = [
     ok(run.rows.every((r) => r.index > 0.05 && r.index < 30), "implausible index value");
   }],
 
-  ["store writes one statement per GPU plus run and cleanup", async () => {
+  ["store writes one statement per GPU plus run, the hourly average and cleanup", async () => {
     const db = stubDb();
     await store(db, { at: 1, providers: [], rows: computeIndex([{ provider: "p", gpu: "L40S", price: 1 }, { provider: "p", gpu: "A40", price: 0.5 }]) });
-    eq(db.calls.batch, 1 + 2 + 2);
+    eq(db.calls.batch, 1 + 2 + 1 + 2);
   }],
 
   ["API routes", async () => {

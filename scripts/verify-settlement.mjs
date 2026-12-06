@@ -14,7 +14,15 @@ import { decodeAnchor, anchorRoot, sha256, recompute } from "../src/proof.js";
 import { SMOOTH_MS } from "../src/indexer.js";
 
 const API = process.env.FLOPX_API || "https://flopx.xyz";
-const get = async (path) => { const r = await fetch(API + path); if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`); return r; };
+// A 24h window is a few hundred requests: when the API says slow down (429), wait and go on.
+const get = async (path) => {
+  for (let i = 0; ; i++) {
+    const r = await fetch(API + path);
+    if (r.status === 429 && i < 12) { await new Promise((ok) => setTimeout(ok, Math.min(60, Number(r.headers.get("retry-after")) || 10) * 1000)); continue; }
+    if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+    return r;
+  }
+};
 const chain = async (method, params) => { const r = await rpc(fetch, { jsonrpc: "2.0", id: 1, method, params }, 5); if (r.error) throw new Error(r.error.message); return r.result; };
 let failed = 0;
 const check = (ok, msg) => { console.log(`${ok ? "ok  " : "FAIL"} ${msg}`); if (!ok) failed++; };

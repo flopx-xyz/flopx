@@ -64,7 +64,7 @@ export function basketRows(result) {
 /** A basket of the caller's own GPUs (2 to 12), same method and base as the built-in ones. @param {D1Database} db @param {string[]} gpus */
 export async function customBasket(db, gpus, label = "Custom", now = Date.now()) {
   const q = gpus.map(() => "?").join(",");
-  const { results } = await db.prepare(`SELECT gpu, (ts / ${HOUR}) * ${HOUR} AS t, AVG(idx) AS v FROM points WHERE ts >= ? AND gpu IN (${q}) GROUP BY gpu, t`).bind(BASE_TS, ...gpus).all();
+  const { results } = await db.prepare(`SELECT gpu, t, v FROM hourly WHERE t >= ? AND gpu IN (${q})`).bind(BASE_TS, ...gpus).all();
   const r = buildBaskets(results ?? [], [{ id: "CUSTOM", label, note: gpus.join(", "), gpus }]);
   return { updatedAt: new Date(now).toISOString(), method: "equal-weight geometric mean of hourly price relatives, base 100; a component moves at most 5% per hour", base: r.base, basket: r.baskets[0] };
 }
@@ -72,7 +72,7 @@ export async function customBasket(db, gpus, label = "Custom", now = Date.now())
 /** @param {D1Database} db */
 export async function baskets(db, now = Date.now()) {
   const q = BASKET_GPUS.map(() => "?").join(",");
-  const { results } = await db.prepare(`SELECT gpu, (ts / ${HOUR}) * ${HOUR} AS t, AVG(idx) AS v FROM points WHERE ts >= ? AND gpu IN (${q}) GROUP BY gpu, t`).bind(BASE_TS, ...BASKET_GPUS).all();
+  const { results } = await db.prepare(`SELECT gpu, t, v FROM hourly WHERE t >= ? AND gpu IN (${q})`).bind(BASE_TS, ...BASKET_GPUS).all();
   // the running hour is partial: keep it, it is the live level
   return { updatedAt: new Date(now).toISOString(), method: "equal-weight geometric mean of hourly price relatives, base 100; a component moves at most 5% per hour", ...buildBaskets(results ?? []) };
 }

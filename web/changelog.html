@@ -29,6 +29,15 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.32.1</span><span class="date">2026-12-06</span></div>
+    <ul>
+      <li><b>The API was down for about ten minutes</b> on 6 December, 07:35 to 07:45 UTC: the database hit its daily read limit and every <code>/v1</code> address answered with an error. One index run (07:40 UTC) is missing. The limit is lifted.</li>
+      <li>The cause is fixed too. Basket indices re-read every five-minute price since their base on each run, and that grew every day. The collector now keeps hourly averages and baskets read those: the same numbers, about twelve times fewer reads.</li>
+      <li>Public answers of the API are kept in a shared cache for as long as each one says, so a page many people open reads the database once. Nothing tied to a key, a wallet or a payment is cached.</li>
+      <li><code>verify-settlement.mjs</code> waits and goes on when the API asks it to slow down, so a 24-hour window can be checked in one go.</li>
+    </ul>
+  </div>
+  <div class="log">
     <h2 id="v0.32.0"><span class="ver">v0.32.0</span><time class="date" datetime="2026-12-06">2026-12-06</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/b5ff8b648b09a0e9d64160a3f1f0865f66ba490e" target="_blank" rel="noopener">commit b5ff8b6</a></h2>
     <ul>
       <li><b>Settlement price.</b> <a class="acc" href="settlement.html">The GPU-hour price at any past moment</a>, with the proof. Name a GPU, a time and a window (one run, 1 hour or 24 hours) and get one number, the hash of every raw run it is built from and the Robinhood Chain oracle transactions that carry the root over those hashes. Two sides can agree on the rule in advance and both get the same number afterwards. <code>GET /v1/settlement?gpu=H100_SXM&amp;at=2026-12-05T12:00Z&amp;window=1h</code>, free, no key.</li>

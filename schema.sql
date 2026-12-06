@@ -23,3 +23,12 @@ CREATE TABLE IF NOT EXISTS points (
 );
 
 CREATE INDEX IF NOT EXISTS points_ts ON points (ts);
+
+-- Hourly average of the index per GPU, kept by the collector (see store): what baskets are built from.
+CREATE TABLE IF NOT EXISTS hourly (
+  gpu TEXT    NOT NULL,
+  t   INTEGER NOT NULL,   -- start of the hour, unix ms
+  v   REAL    NOT NULL,   -- mean idx over the runs of the hour
+  n   INTEGER NOT NULL,   -- runs in the hour
+  PRIMARY KEY (gpu, t)
+);
