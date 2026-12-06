@@ -33,3 +33,9 @@ video/public/track-lunar.mp3
 # local design drafts and screenshots
 brand/draft/
 sdk/dist/
+
+# Python
+__pycache__/
+*.egg-info/
+python/build/
+python/dist/

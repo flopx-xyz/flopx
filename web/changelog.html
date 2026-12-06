@@ -29,6 +29,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.31.0</span><span class="date">2026-12-06</span></div>
+    <ul>
+      <li><b>Python client.</b> <code>from flopx import Flopx</code>, then <code>Flopx().price("H100_SXM")</code>: live prices, history, the cost of a job, baskets, the weekly report, model sizing, alerts. Standard library only, Python 3.9+, no API key for reads. It lives in <a class="acc" href="https://github.com/flopx-xyz/flopx/tree/main/python" target="_blank" rel="noopener">the repository</a> next to the TypeScript client and installs from there: <code>pip install "git+https://github.com/flopx-xyz/flopx.git#subdirectory=python"</code>. Not on PyPI yet.</li>
+    </ul>
+  </div>
+  <div class="log">
     <h2 id="v0.30.0"><span class="ver">v0.30.0</span><time class="date" datetime="2026-12-06">2026-12-06</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/3cbf6cceff127f1fd814c41bcc9026716f9cded4" target="_blank" rel="noopener">commit 3cbf6cc</a></h2>
     <ul>
       <li><b>Weekly GPU market report.</b> <a class="acc" href="report.html">The report</a> says what prices and availability did over the last seven days: which GPUs went up or down, which are hardest to rent, and every GPU in one table. A marketplace joining the index is not counted as a price move: each marketplace is compared with itself, from its first price in the period to its last. Built by fixed rules from the stored runs, no language model, so the same data always gives the same report. Same numbers at <code>GET /v1/report</code>, with <code>?to=</code> and <code>?days=</code> for other periods.</li>
