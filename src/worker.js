@@ -519,7 +519,7 @@ async function cached(request, env, ctx) {
   const cache = caches.default, hit = await cache.match(request).catch(() => null);
   if (hit) return hit;
   const res = await handle(request, env);
-  const age = Number(/max-age=(d+)/.exec(res.headers.get("cache-control") || "")?.[1] || 0);
+  const age = Number(/max-age=(\d+)/.exec(res.headers.get("cache-control") || "")?.[1] || 0);
   if (res.status === 200 && age > 0 && !res.headers.get("payment-response")) ctx.waitUntil(cache.put(request, res.clone()).catch(() => {}));
   return res;
 }
