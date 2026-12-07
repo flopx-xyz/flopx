@@ -9,7 +9,7 @@ import { buildReport, reportPeriod } from "../src/report.js";
 import { buildSettlement, settlementTime } from "../src/settlement.js";
 import { buildHistory } from "../src/uptime.js";
 import { buildVolatility, METHOD_SINCE } from "../src/volatility.js";
-import { computeIndex, smooth, crossOutliers, SMOOTH_MS, METHOD_VERSION } from "../src/indexer.js";
+import { computeIndex, smooth, crossOutliers, SMOOTH_MS, HOLD_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
 import * as verda from "../src/adapters/pending/verda.js";
@@ -135,6 +135,48 @@ export const tests = [
     eq(Object.keys(gone.byProvider), ["a", "b"]);
   }],
 
+  ["method v4: a provider with no data keeps its last smoothed price for 24 hours, marked as held", () => {
+    const H = 3_600_000, m = 60_000, at = 100 * H;
+    // The A100 SXM case of 5 Dec 2026: c lists the GPU on and off; a and b are always there.
+    const rows = computeIndex([{ provider: "a", gpu: "A100_SXM", price: 1.49 }, { provider: "b", gpu: "A100_SXM", price: 3.2652 }]);
+    const last = at - 2 * H; // c's last run with data; its last hour: 0.87, 0.87, 0.9
+    const history = [
+      { gpu: "A100_SXM", ts: last, raw: { a: 1.49, b: 3.2652, c: 0.9 } },
+      { gpu: "A100_SXM", ts: last - 5 * m, raw: { a: 1.49, b: 3.2652, c: 0.87 } },
+      { gpu: "A100_SXM", ts: last - 10 * m, raw: { a: 1.49, b: 3.2652, c: 0.87 } },
+      { gpu: "A100_SXM", ts: last - 90 * m, raw: { c: 5 } },   // more than an hour before c's last run: not in its price
+      { gpu: "A100_SXM", ts: at - 5 * m, raw: { a: 1.49, b: 3.2652 } },
+      { gpu: "L40S", ts: last, raw: { c: 7 } },                // another GPU: not this one's business
+    ];
+    const [v3] = smooth(rows, history, at);
+    eq([v3.index, v3.byProvider, v3.held], [2.3776, { a: 1.49, b: 3.2652 }, undefined], "without hold: the median of two, the +59.6% jump");
+    const [r] = smooth(rows, history, at, HOLD_MS);
+    eq([r.index, r.providers, r.byProvider], [1.49, 3, { a: 1.49, b: 3.2652, c: 0.87 }], "with hold: c's last smoothed price stays, the index does not move");
+    eq(r.held, [{ provider: "c", price: 0.87, since: last }]);
+    eq(r.rawByProvider, { a: 1.49, b: 3.2652 }, "the raw run still shows that c had no data");
+    eq([r.min, r.max], [0.87, 3.2652]);
+    const [edge] = smooth(rows, history.map((h) => ({ ...h, ts: h.ts - (HOLD_MS - 2 * H) })), at, HOLD_MS);
+    eq(edge.held?.[0]?.since, at - HOLD_MS, "exactly 24 hours: still held");
+    const [gone] = smooth(rows, history.map((h) => ({ ...h, ts: h.ts - (HOLD_MS - 2 * H) - m })), at, HOLD_MS);
+    eq([gone.index, gone.held, Object.keys(gone.byProvider)], [2.3776, undefined, ["a", "b"]], "a minute past 24 hours: c drops out");
+    // A held price that sits far from the others is left out like any other (step 4), and is then not reported as held.
+    const three = computeIndex([{ provider: "a", gpu: "B300", price: 9 }, { provider: "b", gpu: "B300", price: 16 }]);
+    const [x] = smooth(three, [{ gpu: "B300", ts: at - 3 * H, raw: { c: 0.34 } }], at, HOLD_MS);
+    eq([x.index, x.excluded, x.held], [12.5, [{ provider: "c", price: 0.34 }], undefined]);
+    // A GPU nobody lists in this run gets no row: a held price alone does not make an index.
+    eq(smooth(rows, [{ gpu: "H200", ts: at - 3 * H, raw: { c: 4 } }], at, HOLD_MS).length, 1);
+  }],
+  ["method v4: a run is recomputed from raw runs alone, with the method it names", () => {
+    const H = 3_600_000, at = 200 * H;
+    const run = (ts, method, obs) => rawRecord(ts, method, obs.map(([provider, price]) => ({ provider, gpu: "A100_SXM", price })));
+    const earlier = [run(at - 3 * H, 4, [["a", 1.49], ["b", 3.2652], ["c", 0.87]]), run(at - 30 * H, 4, [["d", 99]])];
+    const now = [["a", 1.49], ["b", 3.2652]];
+    eq([lookback(3), lookback(4)], [SMOOTH_MS, HOLD_MS + SMOOTH_MS]);
+    const [v4] = recompute(run(at, 4, now), earlier);
+    eq([v4.index, v4.held], [1.49, [{ provider: "c", price: 0.87, since: at - 3 * H }]], "v4 run: the held price is found in the raw runs; a run 30 hours old is ignored");
+    const [v3] = recompute(run(at, 3, now), earlier);
+    eq([v3.index, v3.held], [2.3776, undefined], "a run made with v3 is still recomputed the v3 way");
+  }],
   ["smooth with no history equals the raw run", () => {
     const rows = computeIndex([{ provider: "a", gpu: "L40S", price: 1 }, { provider: "b", gpu: "L40S", price: 2 }]);
     const [r] = smooth(rows, [], 1);
@@ -715,7 +757,7 @@ tests.push(
     ok(!("parts" in r), "internal per-provider parts are not published");
     const [n] = smooth(computeIndex(obs.slice(1)), [], 1);
     eq([n.index, n.excluded, n.offers], [12.75, undefined, 82]);
-    eq(METHOD_VERSION, 3);
+    eq(METHOD_VERSION, 4);
   }],
 
   ["basket index: base 100, geometric mean, carry forward, 5% hourly cap, 24h change", () => {
@@ -907,7 +949,7 @@ tests.push(
   }],
 );
 
-import { rawRecord, parseRaw, encodeAnchor, decodeAnchor, anchorRoot, sha256 as sha256hex, recompute } from "../src/proof.js";
+import { rawRecord, parseRaw, encodeAnchor, decodeAnchor, anchorRoot, sha256 as sha256hex, recompute, lookback } from "../src/proof.js";
 import { encodeFunctionData } from "viem";
 import { ORACLE_ABI } from "../src/oracle.js";
 

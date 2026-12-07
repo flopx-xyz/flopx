@@ -1,7 +1,7 @@
 // Cloudflare Worker: cron collector + read-only public API + static site.
 import { collect } from "./collect.js";
 import { GPUS, GPU_BY_ID, HEADLINE } from "./gpus.js";
-import { METHOD_VERSION, SMOOTH_MS, smooth } from "./indexer.js";
+import { METHOD_VERSION, SMOOTH_MS, HOLD_MS, smooth } from "./indexer.js";
 import { buildQuality, qualitySnapshot } from "./quality.js";
 import { tokenPrices } from "./tokens.js";
 import { rawRecord, sha256, anchorRoot, encodeAnchor, RAW_RETENTION } from "./proof.js";
@@ -47,13 +47,14 @@ function json(body, status = 200, maxAge = 30) {
 
 /**
  * Method v2: smooth a fresh run with the last hour of stored raw provider medians.
+ * Method v4: the query reaches back 25 hours, so a provider with no data can keep its last price for 24 (see smooth()).
  * Points stored before v2 have no raw_provider; their by_provider was the raw median then.
  * @param {D1Database} db @param {Awaited<ReturnType<typeof collect>>} run
  */
 export async function smoothRun(db, run) {
-  const { results } = await db.prepare("SELECT gpu, ts, by_provider, raw_provider FROM points WHERE ts > ?").bind(run.at - SMOOTH_MS).all();
+  const { results } = await db.prepare("SELECT gpu, ts, by_provider, raw_provider FROM points WHERE ts > ?").bind(run.at - SMOOTH_MS - HOLD_MS).all();
   const history = (results ?? []).map((r) => ({ gpu: r.gpu, ts: r.ts, raw: JSON.parse(r.raw_provider || r.by_provider) }));
-  return { ...run, rows: smooth(run.rows, history, run.at) };
+  return { ...run, rows: smooth(run.rows, history, run.at, HOLD_MS) };
 }
 
 /** Store one collection run. @param {D1Database} db @param {Awaited<ReturnType<typeof collect>>} run */
@@ -61,8 +62,9 @@ export async function store(db, run) {
   const stmts = [
     db.prepare("INSERT OR REPLACE INTO runs (ts, method, providers) VALUES (?, ?, ?)").bind(run.at, METHOD_VERSION, JSON.stringify(run.providers)),
     ...run.rows.map((r) =>
-      db.prepare("INSERT OR REPLACE INTO points (gpu, ts, idx, min, max, providers, offers, available, by_provider, raw_provider) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(r.gpu, run.at, r.index, r.min, r.max, r.providers, r.offers, r.available ?? null, JSON.stringify(r.byProvider), JSON.stringify(r.rawByProvider ?? r.byProvider)),
+      db.prepare("INSERT OR REPLACE INTO points (gpu, ts, idx, min, max, providers, offers, available, by_provider, raw_provider, held) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(r.gpu, run.at, r.index, r.min, r.max, r.providers, r.offers, r.available ?? null, JSON.stringify(r.byProvider), JSON.stringify(r.rawByProvider ?? r.byProvider),
+          r.held?.length ? JSON.stringify(Object.fromEntries(r.held.map((h) => [h.provider, h.since]))) : null),
     ),
     // Hourly average of every GPU for the running hour, recomputed from its runs: baskets read this table instead of every point.
     db.prepare("INSERT OR REPLACE INTO hourly (gpu, t, v, n) SELECT gpu, ?1, AVG(idx), COUNT(*) FROM points WHERE ts >= ?1 AND ts < ?2 GROUP BY gpu").bind(Math.floor(run.at / HOUR) * HOUR, Math.floor(run.at / HOUR) * HOUR + HOUR),
@@ -104,6 +106,8 @@ async function latestIndex(db) {
         rawByProvider: JSON.parse(r.raw_provider || r.by_provider),
         // method v3: providers priced this run but left out of the index for sitting far from all the others
         excluded: Object.keys(JSON.parse(r.raw_provider || "{}")).filter((p) => !(p in JSON.parse(r.by_provider))),
+        // method v4: providers with no data for over an hour whose last price is still in the median, and since when
+        held: Object.entries(JSON.parse(r.held || "{}")).map(([provider, since]) => ({ provider, price: JSON.parse(r.by_provider)[provider], since: new Date(Number(since)).toISOString() })),
         // Only compare like with like: if a source joined or dropped out, the move is the method, not the market.
         change24h: ago[r.gpu] && ago[r.gpu].src === sourceKey(r.by_provider) ? Math.round(((r.idx - ago[r.gpu].idx) / ago[r.gpu].idx) * 1e4) / 100 : null,
         sourcesChanged24h: !!ago[r.gpu] && ago[r.gpu].src !== sourceKey(r.by_provider),

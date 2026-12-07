@@ -11,11 +11,18 @@
 import { decodeFunctionData } from "viem";
 import { ORACLE_ABI, gpuName } from "../src/oracle.js";
 import { rpc } from "../src/swaps.js";
-import { decodeAnchor, anchorRoot, sha256, recompute } from "../src/proof.js";
-import { SMOOTH_MS } from "../src/indexer.js";
+import { decodeAnchor, anchorRoot, sha256, recompute, lookback } from "../src/proof.js";
 
 const API = process.env.FLOPX_API || "https://flopx.xyz";
-const get = async (path) => { const r = await fetch(API + path); if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`); return r; };
+// From method v4 a run reaches back 25 hours (a few hundred raw runs): when the API says slow down (429), wait and go on.
+const get = async (path) => {
+  for (let i = 0; ; i++) {
+    const r = await fetch(API + path);
+    if (r.status === 429 && i < 12) { await new Promise((ok) => setTimeout(ok, Math.min(60, Number(r.headers.get("retry-after")) || 10) * 1000)); continue; }
+    if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+    return r;
+  }
+};
 const chain = async (method, params) => { const r = await rpc(fetch, { jsonrpc: "2.0", id: 1, method, params }, 5); if (r.error) throw new Error(r.error.message); return r.result; };
 let failed = 0;
 const check = (ok, msg) => { console.log(`${ok ? "ok  " : "FAIL"} ${msg}`); if (!ok) failed++; };
@@ -57,9 +64,22 @@ const runTs = [...raw.keys()].find((ts) => Math.floor(ts / 1000) === sec)
   ?? (await (await get(`/v1/raw?from=${sec * 1000}&to=${sec * 1000 + 999}`)).json()).runs[0]?.[0];
 if (!runTs) { check(false, `raw run for the pushed time ${new Date(sec * 1000).toISOString()} is published`); process.exit(1); }
 if (!raw.has(runTs)) raw.set(runTs, await (await get(`/v1/raw/${runTs}`)).text());
-const hourBefore = (await (await get(`/v1/raw?from=${runTs - SMOOTH_MS + 1}&to=${runTs - 1}`)).json()).runs;
+// The runs the index of this one rests on: the hour before it, and from method v4 the 24 hours a price can be held.
+const back = lookback(JSON.parse(raw.get(runTs)).method);
+const before = [];
+for (let from = runTs - back; from < runTs; ) { // the list is paged by 300
+  const page = (await (await get(`/v1/raw?from=${from}&to=${runTs - 1}`)).json()).runs;
+  before.push(...page);
+  if (page.length < 300) break;
+  from = page.at(-1)[0] + 1;
+}
 const earlier = [];
-for (const [ts] of hourBefore) earlier.push(raw.get(ts) ?? await (await get(`/v1/raw/${ts}`)).text());
+let badEarlier = 0;
+for (const [ts, hash] of before) {
+  const s = raw.get(ts) ?? await (await get(`/v1/raw/${ts}`)).text();
+  if ((await sha256(s)) === hash) earlier.push(s); else badEarlier++;
+}
+check(badEarlier === 0, `the ${before.length} earlier runs the index rests on (${Math.round(back / 3_600_000)} h back) match their hashes`);
 const rows = Object.fromEntries(recompute(raw.get(runTs), earlier).map((r) => [r.gpu, r]));
 const e6 = (x) => BigInt(Math.round(x * 1e6));
 let same = 0, baskets = 0;

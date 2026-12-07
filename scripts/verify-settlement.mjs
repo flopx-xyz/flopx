@@ -10,8 +10,7 @@
 // 4. Apply the rule (last run, or the mean over the window) and compare with the price.
 import { readFileSync } from "node:fs";
 import { rpc } from "../src/swaps.js";
-import { decodeAnchor, anchorRoot, sha256, recompute } from "../src/proof.js";
-import { SMOOTH_MS } from "../src/indexer.js";
+import { decodeAnchor, anchorRoot, sha256, recompute, lookback } from "../src/proof.js";
 
 const API = process.env.FLOPX_API || "https://flopx.xyz";
 // A 24h window is a few hundred requests: when the API says slow down (429), wait and go on.
@@ -61,10 +60,13 @@ for (const [ts, , hash, i] of s.proof.runs) {
 check(hashed === s.proof.runs.length, `raw run matches its hash for ${hashed}/${s.proof.runs.length} runs`);
 check(under === s.proof.anchoredRuns, `${under} runs are under an on-chain root (the answer says ${s.proof.anchoredRuns}${s.proof.pendingRuns ? `, ${s.proof.pendingRuns} wait for the next oracle push` : ""})`);
 
-// 3. recompute every run. The index is smoothed over the hour before, so those runs are needed as well.
+// 3. recompute every run. The index is smoothed over the hour before, and from method v4 a price can be held
+//    for 24 hours on top of that, so those runs are needed as well.
 const first = s.proof.runs[0][0], last = s.proof.runs.at(-1)[0];
+const back = Math.max(...await Promise.all([first, last].map(async (ts) => lookback(JSON.parse(await load(ts)).method))));
 const around = [];
-for (let from = first - SMOOTH_MS; from <= last; ) { // the list is paged by 300
+const good = new Map(); // ts -> raw run, hash checked once
+for (let from = first - back; from <= last; ) { // the list is paged by 300
   const page = (await (await get(`/v1/raw?from=${from}&to=${last}`)).json()).runs;
   around.push(...page);
   if (page.length < 300) break;
@@ -74,12 +76,16 @@ let same = 0, smoothing = 0;
 for (const [ts, idx, hash] of s.proof.runs) {
   if (!hash) continue;
   const earlier = [];
-  for (const [t, h] of around) if (t < ts && ts - t < SMOOTH_MS) { const d = await load(t); if ((await sha256(d)) === h) earlier.push(d); }
+  for (const [t, h] of around) {
+    if (!(t < ts && ts - t <= back)) continue;
+    if (!good.has(t)) { const d = await load(t); good.set(t, (await sha256(d)) === h ? d : null); }
+    if (good.get(t)) earlier.push(good.get(t));
+  }
   smoothing = Math.max(smoothing, earlier.length);
   const row = recompute(await load(ts), earlier).find((r) => r.gpu === s.gpu);
   if (row && r4(row.index) === idx) same++; else console.log(`     ${new Date(ts).toISOString()}: answer $${idx}, recomputed ${row ? "$" + r4(row.index) : "missing"}`);
 }
-check(same === s.proof.runs.length, `index recomputed from raw offers equals the answer for ${same}/${s.proof.runs.length} runs (up to ${smoothing} earlier runs each for smoothing)`);
+check(same === s.proof.runs.length, `index recomputed from raw offers equals the answer for ${same}/${s.proof.runs.length} runs (up to ${smoothing} earlier runs each, ${Math.round(back / 3_600_000)} h back)`);
 
 // 4. the rule
 const vals = s.proof.runs.map((r) => r[1]);

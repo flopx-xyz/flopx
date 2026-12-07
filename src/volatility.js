@@ -4,8 +4,8 @@
 
 export const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-/** First full hour of index method v3 (2026-12-05 16:00 UTC). */
-export const METHOD_SINCE = Date.UTC(2026, 11, 5, 16);
+/** First full hour of index method v4 (2026-12-07 09:00 UTC). Method v3 ran from 2026-12-05 16:00 UTC. */
+export const METHOD_SINCE = Date.UTC(2026, 11, 7, 9);
 export const MAX_DAYS = 30;
 /** Fewer hours than this in a window: the numbers are left out rather than guessed. */
 export const MIN_HOURS = 6;
@@ -80,7 +80,7 @@ export function buildVolatility(rows, gpus, now, days = 7) {
     notes: [
       "Hourly values are the mean of the index over the runs of the hour, so moves inside an hour are averaged out; the raw 5-minute series is at /v1/history/{gpu}.",
       "Only hours of the current index method are used. The history is short: read these numbers as a description of the last days, not as a property of the GPU.",
-      "A source joining or dropping out moves the index of a GPU with few sources. That move is real for anyone who settles on the index, so it is counted.",
+      "A source joining or dropping out can move the index of a GPU with few sources. Since method v4 a source with no data keeps its last price for 24 hours, which removed most of those moves; what remains is real for anyone who settles on the index, so it is counted.",
       "Nothing here is a forecast or advice.",
     ],
   };

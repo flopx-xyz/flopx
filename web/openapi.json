@@ -1838,7 +1838,12 @@
             "additionalProperties": {
               "type": "number"
             },
-            "description": "Provider prices the index is the median of. Method v2: each is the median of that provider's run medians over the last hour."
+            "description": "Provider prices the index is the median of. Method v2: each is the median of that provider's run medians over the last hour. Method v4: a provider with no data for over an hour keeps its last smoothed price here for up to 24 hours; those are listed in held."
+          },
+          "held": {
+            "type": "array",
+            "items": { "type": "object", "properties": { "provider": { "type": "string" }, "price": { "type": "number" }, "since": { "type": "string", "format": "date-time", "description": "The provider's last run with data" } } },
+            "description": "Method v4: providers with no data for over an hour whose last price is still in the median. Empty when nothing is held."
           },
           "rawByProvider": {
             "type": "object",

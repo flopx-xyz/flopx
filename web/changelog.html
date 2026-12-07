@@ -29,6 +29,16 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.36.0</span><span class="date">2026-12-07</span></div>
+    <ul>
+      <li><b>Index method v4: a price is held for 24 hours.</b> The volatility page released earlier today showed the index of some GPUs jumping by half in five minutes. We checked the raw data: no price had changed. A marketplace that lists a GPU on and off dropped out of the median after an hour without data and came back when it listed again, and the index flipped between "the median of three prices" and "the median of two". For the A100 SXM that was $1.49 and $2.38, ten times in a day and a half.</li>
+      <li>From v4 a marketplace with no data for more than an hour keeps its last smoothed price in the median for up to 24 hours, then drops out. A held price is listed in <code>held</code> in <code>/v1/index</code> with the time of that marketplace's last run with data.</li>
+      <li><a class="acc" href="method-v4.html">The same history computed both ways</a>: every run since method v3 began, replayed from the stored raw prices. The replay of the old method equals the published index at every point. Jumps of 8% or more between two runs: 36 before, 4 after. The page lists every GPU that changes and how often its index rests on a held price.</li>
+      <li>The cost, stated on the page: a marketplace that stopped listing a GPU for good stays in that GPU's index for a day.</li>
+      <li>Verification follows: <code>scripts/verify.mjs</code> and <code>scripts/verify-settlement.mjs</code> read 25 hours of raw runs for a v4 run instead of one, and check each against its hash. Runs made before v4 are recomputed the old way. Volatility is counted for the current method only and starts again from the first hour of v4.</li>
+    </ul>
+  </div>
+  <div class="log">
     <h2 id="v0.35.0"><span class="ver">v0.35.0</span><time class="date" datetime="2026-12-07">2026-12-07</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/be7920c0eee3e37e9497e5f626aa98ed08e33c66" target="_blank" rel="noopener">commit be7920c</a></h2>
     <ul>
       <li><b>Volatility.</b> One number per GPU says what an hour costs now, not how far that number travelled today. <a class="acc" href="volatility.html">A new page</a> shows, for every GPU, the range of its index over the last 24 hours and over the whole period, the size of its hourly moves and the biggest one, with its time.</li>

@@ -88,7 +88,7 @@
       <p><b>Input.</b> The index of each GPU, averaged over the runs of each hour. Moves inside an hour are averaged out; the raw 5-minute series is at <code>/v1/history/{gpu}</code>.</p>
       <p><b>Hourly move.</b> The change from one hour to the next, in percent, between consecutive hours only. "9 hours in 10 moved under 3%" is the 90th percentile of those changes, sign dropped.</p>
       <p><b>Short history.</b> Only hours of the current index method are used, because a change of method moves the index without the market moving. That is a matter of days so far: read the numbers as a description of those days, not as a property of the GPU.</p>
-      <p><b>Thin markets.</b> A GPU priced by one or two marketplaces jumps when one of them drops out or comes back. That jump is real for anyone who settles on the index, so it is counted, and <a class="acc" href="quality.html">data quality</a> shows which GPUs are thin.</p>
+      <p><b>Thin markets.</b> A GPU priced by one or two marketplaces can jump when one of them drops out or comes back. Since method v4 a marketplace with no data keeps its last price for 24 hours, which removed most of those jumps (<a class="acc" href="method-v4.html">before and after</a>); what remains is counted, and <a class="acc" href="quality.html">data quality</a> shows which GPUs are thin.</p>
       <p><b>Not a forecast.</b> Nothing here says what a price will do next, and none of it is advice.</p>
     </div>
   </section>
@@ -112,6 +112,12 @@
       $("v-calm").textContent = s.calm; $("v-moving").textContent = s.moving; $("v-jumpy").textContent = s.jumpy;
       $("v-hours").textContent = v.hours + " h";
       $("v-since").textContent = "since " + when(v.from) + " UTC";
+      if (v.hours < 6) {
+        $("v-rows").innerHTML = `<div class="vl-empty">The index method changed on ${when(v.methodSince)} UTC (<a class="acc" href="method-v4.html">what changed</a>). Volatility is counted for the current method only: numbers return after six hours of it.</div>`;
+        $("v-calm-head").textContent = ""; $("v-calm-list").innerHTML = "";
+        for (const id of ["v-calm", "v-moving", "v-jumpy"]) $(id).textContent = "–";
+        return;
+      }
       const top = Math.max(10, ...v.gpus.map((g) => g.day?.rangePct ?? 0));
       const live = v.gpus.filter((g) => g.state && g.state !== "calm"), calm = v.gpus.filter((g) => g.state === "calm"), fresh = v.gpus.filter((g) => !g.state);
       const link = (g) => `<a href="gpu.html?id=${encodeURIComponent(g.gpu)}">${esc(g.label)}</a>`;

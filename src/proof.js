@@ -9,7 +9,7 @@
 //
 // Anyone can take an oracle tx, read the root, download the runs, check every hash, recompute the index with the
 // open code (computeIndex + smooth) and compare it with the prices the same tx wrote on-chain: scripts/verify.mjs.
-import { computeIndex, smooth, SMOOTH_MS } from "./indexer.js";
+import { computeIndex, smooth, SMOOTH_MS, HOLD_MS } from "./indexer.js";
 
 export const RAW_VERSION = 1;
 export const MAGIC = "464c505801"; // "FLPX" + version 1
@@ -56,18 +56,25 @@ export function decodeAnchor(input) {
 }
 
 /**
- * Recompute the index of one run from raw records, exactly as the collector does (method v2).
+ * How far back before a run its index reaches, by the method the run was made with:
+ * the smoothing hour, and from v4 the 24 hours a price can be held on top of it.
+ * @param {number} method
+ */
+export const lookback = (method) => (method >= 4 ? HOLD_MS + SMOOTH_MS : SMOOTH_MS);
+
+/**
+ * Recompute the index of one run from raw records, exactly as the collector does, with the method the run names.
  * @param {string} target  raw record of the run
- * @param {string[]} earlier  raw records of the runs in the hour before it (any order)
+ * @param {string[]} earlier  raw records of the runs before it, back to lookback(method) (any order, extra ones are ignored)
  */
 export function recompute(target, earlier = []) {
   const t = parseRaw(target);
   const history = [];
   for (const s of earlier) {
     const r = parseRaw(s);
-    if (!(r.ts < t.ts && t.ts - r.ts < SMOOTH_MS)) continue;
+    if (!(r.ts < t.ts && t.ts - r.ts <= lookback(t.method))) continue;
     for (const row of computeIndex(r.observations)) history.push({ gpu: row.gpu, ts: r.ts, raw: row.byProvider });
   }
   const rows = computeIndex(t.observations);
-  return t.method >= 2 ? smooth(rows, history, t.ts) : rows;
+  return t.method >= 2 ? smooth(rows, history, t.ts, t.method >= 4 ? HOLD_MS : 0) : rows;
 }

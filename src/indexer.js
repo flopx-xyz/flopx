@@ -1,10 +1,14 @@
-// FLOPX index method (v3):
+// FLOPX index method (v4):
 //  1. Every observation is a price per single GPU per hour, in USD.
 //  2. Per GPU and provider, drop offers outside [0.25x, 4x] of that provider's median
 //     (broken listings, placeholder prices), then take the provider median.
 //  3. v2: each provider's price is the median of its run medians over the last hour (smooth()).
 //     A provider missing from one run keeps its last hour of prices, so a listing that blinks out
-//     for five minutes does not move the index. After an hour without data it drops out.
+//     for five minutes does not move the index.
+//     v4: after that hour the provider's price is held: its smoothed price at its last run with data stays in
+//     the median for up to HOLD_MS (24 hours), marked as held with the time of that run. A marketplace that
+//     lists a GPU on and off no longer swings the index between "median of three" and "median of two".
+//     After 24 hours without data it drops out.
 //  4. v3: a provider whose price for a GPU is outside [0.25x, 4x] of the median of all providers' prices for
 //     that GPU is left out (only with three or more providers: with two there is no telling which one is off).
 //     Step 2 cannot catch a provider whose only listing is a placeholder: inside that provider there is
@@ -16,7 +20,9 @@
 import { GPU_BY_ID } from "./gpus.js";
 import { median, round4 } from "./stats.js";
 
-export const METHOD_VERSION = 3;
+export const METHOD_VERSION = 4;
+/** Step 3, v4: how long a provider with no data keeps its last smoothed price in the median. */
+export const HOLD_MS = 24 * 3_600_000;
 /** Step 4: how far a provider may sit from the other providers before it is left out. */
 export const CROSS_LOW = 0.25, CROSS_HIGH = 4;
 
@@ -103,22 +109,39 @@ export function computeIndex(observations) {
 
 /**
  * Method v2: smooth each provider's price over the last hour of runs.
+ * Method v4 (hold > 0): a provider with no data in that hour keeps the smoothed price of its last run with data
+ * for up to `hold` ms. That price is the median of its run medians over the hour ending at that run, so it can
+ * be recomputed from raw runs alone: `history` must then reach back hold + SMOOTH_MS.
  * @param {IndexRow[]} rows  this run, from computeIndex()
  * @param {Array<{gpu:string, ts:number, raw:Record<string,number>}>} history  earlier runs' raw provider medians
  * @param {number} at  this run's time (unix ms)
- * @returns {IndexRow[]}  byProvider holds the smoothed prices, rawByProvider this run's medians
+ * @param {number} [hold]  0 = methods v2 and v3 (no hold)
+ * @returns {IndexRow[]}  byProvider holds the prices the index is the median of, rawByProvider this run's medians,
+ *   held = [{provider, price, since}] for the prices that are held
  */
-export function smooth(rows, history, at) {
+export function smooth(rows, history, at, hold = 0) {
   /** @type {Map<string, Map<string, number[]>>} */
   const past = new Map();
+  /** gpu -> provider -> [ts, price] of every earlier run inside the hold window, for step 3 of v4 */
+  /** @type {Map<string, Map<string, Array<[number, number]>>>} */
+  const older = new Map();
   for (const h of history) {
-    if (!(h.ts < at && at - h.ts < SMOOTH_MS) || !h.raw) continue;
-    if (!past.has(h.gpu)) past.set(h.gpu, new Map());
-    const byP = past.get(h.gpu);
+    if (!(h.ts < at) || !h.raw) continue;
+    const recent = at - h.ts < SMOOTH_MS;
+    if (!recent && !(hold > 0 && at - h.ts <= hold + SMOOTH_MS)) continue;
     for (const [p, v] of Object.entries(h.raw)) {
       if (!(v > 0)) continue;
-      if (!byP.has(p)) byP.set(p, []);
-      byP.get(p).push(v);
+      if (recent) {
+        if (!past.has(h.gpu)) past.set(h.gpu, new Map());
+        const byP = past.get(h.gpu);
+        if (!byP.has(p)) byP.set(p, []);
+        byP.get(p).push(v);
+      } else {
+        if (!older.has(h.gpu)) older.set(h.gpu, new Map());
+        const byP = older.get(h.gpu);
+        if (!byP.has(p)) byP.set(p, []);
+        byP.get(p).push([h.ts, v]);
+      }
     }
   }
   return rows.map((r) => {
@@ -129,6 +152,17 @@ export function smooth(rows, history, at) {
     for (const p of [...names].sort()) {
       const xs = [...(byP.get(p) ?? []), ...(r.byProvider[p] != null ? [r.byProvider[p]] : [])];
       if (xs.length) sm[p] = round4(median(xs));
+    }
+    // step 3, v4: a provider with no data for an hour keeps the smoothed price of its last run with data
+    /** @type {{provider:string, price:number, since:number}[]} */
+    const held = [];
+    for (const [p, list] of [...(older.get(r.gpu) ?? new Map())].sort(([a], [b]) => (a < b ? -1 : 1))) {
+      if (sm[p] != null) continue;
+      const last = Math.max(...list.map(([ts]) => ts));
+      if (at - last > hold) continue;
+      const price = round4(median(list.filter(([ts]) => last - ts < SMOOTH_MS).map(([, v]) => v)));
+      sm[p] = price;
+      held.push({ provider: p, price, since: last });
     }
     // step 4: leave out a provider that sits far from the rest
     const out = crossOutliers(sm);
@@ -150,6 +184,7 @@ export function smooth(rows, history, at) {
       ...rest, index: round4(median(meds)), providers: meds.length, byProvider: sm, rawByProvider: r.byProvider,
       min: round4(Math.min(min, ...meds)), max: round4(Math.max(max, ...meds)), offers, available,
       ...(excluded.length ? { excluded } : {}),
+      ...(held.some((h) => !out.includes(h.provider)) ? { held: held.filter((h) => !out.includes(h.provider)) } : {}),
     };
   });
 }
