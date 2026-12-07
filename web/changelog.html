@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <div><span class="ver">v0.37.1</span><span class="date">2026-12-07</span></div>
+    <h2 id="v0.37.1"><span class="ver">v0.37.1</span><time class="date" datetime="2026-12-07">2026-12-07</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/d7d0106aa62e217a18d9cf1bcae90ac6d76d11f7" target="_blank" rel="noopener">commit d7d0106</a></h2>
     <ul>
       <li><b>The API counts its own use.</b> Until now we did not know whether anyone reads it. Every request to <code>/v1/</code> and to a badge now adds one to a counter kept per day, per endpoint and per kind of caller: a page of this site, a browser elsewhere, a bot that names itself, or a program.</li>
       <li>Nothing about the caller is stored: no address, no user agent, no key. The user agent is looked at once to pick one of those words and then dropped. The code is <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/src/usage.js" target="_blank" rel="noopener">src/usage.js</a>.</li>
