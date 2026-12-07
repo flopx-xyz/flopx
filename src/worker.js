@@ -421,7 +421,7 @@ export async function handle(request, env, fetchFn = fetch) {
         if (!idx) return json({ error: "no data yet" }, 503, 0);
         const since = Date.parse(idx.updatedAt) - DAY;
         const [{ results: points }, { results: runs }, snap] = await Promise.all([
-          env.DB.prepare("SELECT gpu, ts, idx, providers FROM points WHERE ts > ? ORDER BY ts").bind(since).all(),
+          env.DB.prepare("SELECT gpu, ts, idx, providers, held FROM points WHERE ts > ? ORDER BY ts").bind(since).all(),
           env.DB.prepare("SELECT ts, providers FROM runs WHERE ts > ?").bind(since).all(),
           env.DB.prepare("SELECT v FROM kv WHERE k = 'quality'").first().catch(() => null),
         ]);

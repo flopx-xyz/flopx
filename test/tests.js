@@ -926,6 +926,12 @@ tests.push(
     const [h200, nvl] = q.gpus;
     eq([h200.movesOver10pct24h, h200.maxMovePct24h, h200.singleSourceShare24h, h200.droppedNow, h200.spread], [2, 20, 20, 1, 1.5]);
     eq(nvl.flags, ["single source", "none rentable"]);
+    eq([h200.heldNow, h200.heldShare24h, nvl.heldShare24h, q.summary.heldNow], [[], 0, null, []]);
+    const held = buildQuality({ ...idx, gpus: [{ ...idx.gpus[0], held: [{ provider: "b", price: 6, since: "x" }] }, idx.gpus[1]] },
+      points.map((p, i) => ({ ...p, held: i < 3 ? '{"b":1}' : i === 3 ? "{}" : null })), runs, null, 0);
+    eq([held.gpus[0].heldNow, held.gpus[0].heldShare24h, held.gpus[0].flags, held.summary.heldNow], [["b"], 60, ["held price"], ["H200"]]);
+    const often = buildQuality(idx, points.map((p, i) => ({ ...p, held: i < 3 ? '{"b":1}' : null })), runs, null, 0);
+    eq(often.gpus[0].flags, ["often held"], "not held now, but held in most of the last 24 hours");
     eq(q.summary.singleSource, ["H100_NVL"]);
     eq(q.sources.map((s) => [s.id, s.uptime24h]), [["a", 100], ["b", 0]]);
   }],
@@ -1270,6 +1276,11 @@ tests.push(
     eq(buildSettlement(points, [], [], { gpu: "H100_SXM", at: t, window: "1h" }).proof.status, "none", "runs from before the proof have no hash");
     eq(buildSettlement(points, raws, anchors.slice(2), { gpu: "H100_SXM", at: t - M, window: "1h" }).proof.status, "partly");
     eq(buildSettlement([], [], [], { gpu: "H100_SXM", at: t, window: "run" }), null);
+    // method v4: the answer says how much of it rests on a held price
+    eq(s.held, { runs: 0, share: 0, providers: [] });
+    const h = buildSettlement(points.map((p, i) => ({ ...p, held: i === 1 ? '{"lium":1}' : i === 2 ? '{"lium":1,"akash":2}' : i === 3 ? "{}" : null })), raws, anchors, { gpu: "H100_SXM", at: t, window: "1h" });
+    eq(h.held, { runs: 2, share: 50, providers: ["akash", "lium"] }, "an empty or missing held is not a held price");
+    eq(h.price, 2.95, "the price itself is the same");
   }],
   ["GET /v1/settlement rejects an unknown GPU, a bad time and a bad window", async () => {
     const get = (q) => handle(new Request("https://flopx.xyz/v1/settlement?" + q), { DB: x402Db() }, fetch);

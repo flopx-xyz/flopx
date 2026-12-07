@@ -29,6 +29,16 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.36.1</span><span class="date">2026-12-07</span></div>
+    <ul>
+      <li><b>Held prices are shown wherever they count.</b> Method v4 keeps the last price of a marketplace with no listing for up to 24 hours. That is now visible beyond <code>/v1/index</code>.</li>
+      <li>On the site: the GPU page, the markets page and the index board mark a held price with the time of that marketplace's last run with data.</li>
+      <li><a class="acc" href="settlement.html">Settlement price</a>: every answer carries <code>held</code>, how many runs of the window include a held price and from which marketplaces, and the page says so under the price.</li>
+      <li><a class="acc" href="quality.html">Data quality</a>: per GPU, which sources are held now and the share of the last 24 hours' runs that included a held price, with the flags "held price" and "often held". The page lists GPUs as rows instead of a table that did not fit the screen.</li>
+      <li>The four jumps that remain after v4 were checked one by one: in each, a marketplace changed its own price.</li>
+    </ul>
+  </div>
+  <div class="log">
     <h2 id="v0.36.0"><span class="ver">v0.36.0</span><time class="date" datetime="2026-12-07">2026-12-07</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/9935f784bab92d741d16d4d1f481340ac27a0f27" target="_blank" rel="noopener">commit 9935f78</a></h2>
     <ul>
       <li><b>Index method v4: a price is held for 24 hours.</b> The volatility page released earlier today showed the index of some GPUs jumping by half in five minutes. We checked the raw data: no price had changed. A marketplace that lists a GPU on and off dropped out of the median after an hour without data and came back when it listed again, and the index flipped between "the median of three prices" and "the median of two". For the A100 SXM that was $1.49 and $2.38, ten times in a day and a half.</li>

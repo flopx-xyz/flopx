@@ -1676,7 +1676,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{ gpu, label, at, window, unit, price, rule, low, high, runs, expected, complete, from, to, proof: {status: anchored|pending|partly|none, anchoredRuns, pendingRuns, anchors: [{root, tx, from, to, runs, explorer}], runs: [[ts, index, sha256 of the raw run, position in anchors]]}, verify: [step], note }. anchored: every run is under a root written to Robinhood Chain, so the answer cannot change. pending: the newest runs wait for the next oracle push, within the hour"
+            "description": "{ gpu, label, at, window, unit, price, rule, low, high, runs, expected, complete, from, to, held: {runs, share (percent), providers} (runs of the window whose index includes a price held from an earlier run, method v4), proof: {status: anchored|pending|partly|none, anchoredRuns, pendingRuns, anchors: [{root, tx, from, to, runs, explorer}], runs: [[ts, index, sha256 of the raw run, position in anchors]]}, verify: [step], note }. anchored: every run is under a root written to Robinhood Chain, so the answer cannot change. pending: the newest runs wait for the next oracle push, within the hour"
           },
           "400": { "description": "Unknown GPU, a time in the future or not a time, or an unknown window" },
           "404": { "description": "No index run for this GPU at that time" }

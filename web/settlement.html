@@ -108,7 +108,8 @@
     $("st-title").textContent = `${d.label} · ${when(d.at)} · ${d.window === "run" ? "one run" : d.window}`;
     $("st-price").innerHTML = `${usd(d.price)}<small>per GPU-hour</small>`;
     $("st-rule").textContent = d.rule[0].toUpperCase() + d.rule.slice(1) + ".";
-    $("st-meta").innerHTML = `${d.runs} of ${d.expected} run${d.expected > 1 ? "s" : ""}${d.complete ? "" : " (incomplete window)"}<br>${esc(when(d.from))} to ${esc(when(d.to))}` + (d.runs > 1 ? `<br>low ${usd(d.low)} · high ${usd(d.high)}` : "");
+    $("st-meta").innerHTML = `${d.runs} of ${d.expected} run${d.expected > 1 ? "s" : ""}${d.complete ? "" : " (incomplete window)"}<br>${esc(when(d.from))} to ${esc(when(d.to))}` + (d.runs > 1 ? `<br>low ${usd(d.low)} · high ${usd(d.high)}` : "")
+      + (d.held && d.held.runs ? `<br>${d.held.runs === d.runs ? (d.runs > 1 ? "every run includes" : "includes") : `${d.held.runs} of ${d.runs} runs include`} a <a class="acc" href="method-v4.html">held price</a>: ${esc(d.held.providers.join(", "))} had no listing` : "");
     const st = $("st-status");
     st.textContent = { anchored: "On-chain", pending: "Waiting", partly: "Partly", none: "No root" }[p.status];
     st.className = "st-pill " + (p.status === "anchored" ? "ok" : "wait");

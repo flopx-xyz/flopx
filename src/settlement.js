@@ -30,7 +30,8 @@ export function settlementTime(at, now = Date.now()) {
 }
 
 /**
- * @param {{ts:number, idx:number}[]} points  runs of the GPU in (at - span, at], in time order
+ * @param {{ts:number, idx:number, held?:string|null}[]} points  runs of the GPU in (at - span, at], in time order;
+ *   held = JSON {provider: unix ms of its last run with data} when the index of that run includes a held price (method v4)
  * @param {{ts:number, hash:string}[]} raws   raw runs in the same range
  * @param {{root:string, from_ts:number, to_ts:number, runs:number, tx:string}[]} anchors  anchors that overlap the range, in time order
  * @param {{gpu:string, at:number, window:string}} o
@@ -53,6 +54,14 @@ export function buildSettlement(points, raws, anchors, o) {
   // Runs after the newest anchor wait for the next oracle push (within the hour).
   const pending = runs.filter((r) => r[2] && r[3] == null && r[0] > lastAnchor).length;
   const vals = runs.map((r) => r[1]), expected = span ? Math.round(span / STEP) : 1;
+  // Method v4: runs whose index includes a price held from an earlier run, and which marketplaces those were.
+  const heldBy = new Set();
+  let heldRuns = 0;
+  for (const p of used) {
+    let h = null;
+    try { h = p.held ? JSON.parse(String(p.held)) : null; } catch {}
+    if (h && Object.keys(h).length) { heldRuns++; for (const k of Object.keys(h)) heldBy.add(k); }
+  }
   return {
     gpu: o.gpu, label: GPU_BY_ID[o.gpu]?.label ?? o.gpu, at: iso(o.at), window: o.window, unit: "USD per GPU-hour",
     // The mean of the published (4-decimal) run values, so anyone adding them up gets the same number.
@@ -61,6 +70,8 @@ export function buildSettlement(points, raws, anchors, o) {
     low: Math.min(...vals), high: Math.max(...vals),
     runs: runs.length, expected, complete: runs.length >= expected * 0.9,
     from: iso(runs[0][0]), to: iso(runs[runs.length - 1][0]),
+    // How much of this price rests on a marketplace that had no listing at the time (its last price is kept for up to 24 hours).
+    held: { runs: heldRuns, share: Math.round((heldRuns / runs.length) * 100), providers: [...heldBy].sort() },
     proof: {
       status: anchored === runs.length ? "anchored" : pending && anchored + pending === runs.length ? "pending" : anchored ? "partly" : "none",
       anchoredRuns: anchored, pendingRuns: pending,
@@ -81,7 +92,7 @@ export function buildSettlement(points, raws, anchors, o) {
 /** Reads the runs around `at` from D1 and builds the settlement price. */
 export async function settlement(db, gpu, at, window) {
   const from = at - (WINDOWS[window] || MAX_GAP);
-  const { results: points } = await db.prepare("SELECT ts, idx FROM points WHERE gpu = ?1 AND ts > ?2 AND ts <= ?3 ORDER BY ts").bind(gpu, from, at).all();
+  const { results: points } = await db.prepare("SELECT ts, idx, held FROM points WHERE gpu = ?1 AND ts > ?2 AND ts <= ?3 ORDER BY ts").bind(gpu, from, at).all();
   if (!points?.length) return null;
   const a = Number(WINDOWS[window] ? points[0].ts : points[points.length - 1].ts), b = Number(points[points.length - 1].ts);
   const [raws, anchors] = await db.batch([
