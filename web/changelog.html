@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <div><span class="ver">v0.37.0</span><span class="date">2026-12-07</span></div>
+    <h2 id="v0.37.0"><span class="ver">v0.37.0</span><time class="date" datetime="2026-12-07">2026-12-07</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/9fa3cfc6c03471024414246ed576d04bed175614" target="_blank" rel="noopener">commit 9fa3cfc</a></h2>
     <ul>
       <li><b>Open market vs cloud list price.</b> <a class="acc" href="cloud.html">A new page</a> puts two prices for one hour of the same GPU model side by side: the FLOPX index, and the on-demand list price of that GPU inside an Azure virtual machine, read from Azure's public Retail Prices API.</li>
       <li>The cloud number is the pay-as-you-go Linux price of one VM size in East US divided by its GPUs. Each GPU is matched to the size whose GPUs are that exact model on Microsoft's own size pages; spot, low-priority and Windows prices are not used. A GPU with no such size, or one the API does not price, is not listed.</li>
