@@ -29,6 +29,15 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.38.0</span><span class="date">2026-12-07</span></div>
+    <ul>
+      <li><b>Does the oracle keep its promise?</b> The contract is meant to stay within 2% of the index and to be updated at least once an hour. <a class="acc" href="oracle.html">A new page</a> holds it to that: every index run of the last 24 hours is compared with the price the contract held at that moment, GPU by GPU.</li>
+      <li>What it shows on its first day: within 2% in about 97 of 100 samples, the hourly update kept, and stretches of 15 to 20 minutes outside the limit for a few GPUs.</li>
+      <li>Building it turned up a fault. After a 5% move in one GPU's index on 6 December no transaction followed for seven minutes; we checked the chain and there is none. An attempt to push had failed, and a failed attempt left no trace once the next one succeeded. Failed attempts are logged from this release and counted on the page.</li>
+      <li>The contract's price is rebuilt from the index runs and the log of pushes; the pushes themselves are on Robinhood Chain. The same over the API: <a class="acc" href="/v1/oracle/tracking">/v1/oracle/tracking</a>.</li>
+    </ul>
+  </div>
+  <div class="log">
     <h2 id="v0.37.1"><span class="ver">v0.37.1</span><time class="date" datetime="2026-12-07">2026-12-07</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/d7d0106aa62e217a18d9cf1bcae90ac6d76d11f7" target="_blank" rel="noopener">commit d7d0106</a></h2>
     <ul>
       <li><b>The API counts its own use.</b> Until now we did not know whether anyone reads it. Every request to <code>/v1/</code> and to a badge now adds one to a counter kept per day, per endpoint and per kind of caller: a page of this site, a browser elsewhere, a bot that names itself, or a program.</li>

@@ -1683,6 +1683,14 @@
         }
       }
     },
+    "/v1/oracle/tracking": {
+      "get": {
+        "summary": "Does the oracle keep its promise: for every index run, the price the contract held at that moment against the index of that run",
+        "operationId": "oracleTracking",
+        "parameters": [{ "name": "days", "in": "query", "required": false, "description": "Days back, 1 to 7, default 1", "schema": { "type": "integer", "minimum": 1, "maximum": 7, "default": 1 } }],
+        "responses": { "200": { "description": "{ oracle, from, days, promise: {deviationPct, heartbeatMinutes}, summary: {runs, withinPct, pushes, longestWaitMinutes, heartbeatKept, worst: {gpu, label, pct, at}, lastPush}, gpus: [{gpu, label, runs, withinPct, worstPct, worstAt, longestOverMinutes}] lowest first, failedAttempts: {loggedSince, count (null before the log existed), last}, notes }. The contract's price is rebuilt from the log of pushes, not read from the chain." } }
+      }
+    },
     "/v1/cloud": {
       "get": {
         "summary": "Open market against a cloud list price: the FLOPX index of a GPU next to the on-demand price of the same GPU model inside an Azure virtual machine. A comparison of prices, not of services",

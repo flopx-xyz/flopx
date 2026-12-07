@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does the oracle keep its promise? · FLOPX</title>
+<meta name="description" content="The FLOPX oracle promises to follow the index within 2% and to update at least once an hour. This page checks that promise against every index run of the last 24 hours, GPU by GPU, including the times it was not kept.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.or-top{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.or-top .panel{padding:20px 22px}
+.or-k{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.or-v{margin-top:10px;font:700 40px/1.05 var(--head);font-variant-numeric:tabular-nums}
+.or-s{margin-top:8px;font:13px/1.5 var(--mono);color:var(--muted)}
+.or-list{padding:6px 28px}
+.or-row{display:grid;grid-template-columns:200px minmax(180px,1fr) 150px 300px;gap:32px;align-items:center;padding:22px 0;border-bottom:1px solid var(--border)}
+.or-row:last-child{border-bottom:0}
+.or-name a{color:var(--text);text-decoration:none;font:700 26px/1 var(--head);text-transform:uppercase}
+.or-bar{height:14px;border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--text);overflow:hidden;background:var(--text)}
+.or-bar i{display:block;height:100%;background:var(--hi);box-shadow:inset 0 0 0 1.5px var(--text)}
+.or-leg{margin-top:9px;font:12px var(--mono);color:var(--muted)}
+.or-pct{font:700 46px/1 var(--head);text-align:right;font-variant-numeric:tabular-nums}
+.or-pct small{display:block;margin-top:8px;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.or-more{display:flex;flex-direction:column;gap:6px;font:13px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.or-more b{color:var(--text);font-weight:500}
+.or-empty{padding:22px 0;color:var(--muted);font:13px var(--mono)}
+.or-how{padding:8px 22px}
+.or-how p{margin:0;padding:14px 0;line-height:1.6;border-bottom:1px solid var(--border)}
+.or-how p:last-child{border-bottom:0}
+@media (max-width:1100px){.or-top{grid-template-columns:1fr 1fr}.or-row{grid-template-columns:1fr auto;gap:16px 20px}.or-pct{grid-column:2;grid-row:1;font-size:40px}.or-track,.or-more{grid-column:1/-1}.or-more{flex-direction:row;flex-wrap:wrap;gap:6px 22px}}
+</style>
+</head>
+<body data-page="Oracle">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx oracle</div>
+  <h1>Does the oracle<br>keep its promise?</h1>
+  <p class="lede">The contract on Robinhood Chain is meant to stay within 2% of the index and to be updated at least once an hour. This page holds it to that, run by run, and shows the times it fell short.</p>
+</div></section>
+
+<main class="wrap">
+  <section class="sec">
+    <div class="num-eb">01 / The last 24 hours</div>
+    <div class="or-top">
+      <div class="panel"><div class="or-k">Within 2% of the index</div><div class="or-v" id="o-within">…</div><div class="or-s" id="o-within-s">&nbsp;</div></div>
+      <div class="panel"><div class="or-k">Longest wait between pushes</div><div class="or-v" id="o-wait">…</div><div class="or-s" id="o-wait-s">&nbsp;</div></div>
+      <div class="panel"><div class="or-k">Furthest from the index</div><div class="or-v" id="o-worst">…</div><div class="or-s" id="o-worst-s">&nbsp;</div></div>
+      <div class="panel"><div class="or-k">Failed push attempts</div><div class="or-v" id="o-fail">…</div><div class="or-s" id="o-fail-s">&nbsp;</div></div>
+    </div>
+    <div class="panel or-list" id="o-rows"><div class="or-empty">Loading…</div></div>
+    <p class="mu small" style="margin-top:16px;max-width:860px;line-height:1.6" id="o-src">&nbsp;</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / What the promise is, and where it slips</div>
+    <div class="panel or-how">
+      <p><b>The promise.</b> The oracle is checked a couple of minutes after every index run. If any GPU's index is 2% or more away from the price in the contract, or an hour has passed, every price is pushed in one transaction.</p>
+      <p><b>The built-in lag.</b> Right after a move of 2% or more the contract is behind until that push lands, a few minutes later. One run outside the limit after a move is the design, not a fault.</p>
+      <p><b>Where it slips.</b> Longer stretches outside the limit mean a push that should have followed did not land. We found such cases when this page was built: a 5% move with no transaction for seven minutes, confirmed on-chain. Failed attempts used to leave no trace once the next one succeeded; they are logged from now on and counted above.</p>
+      <p><b>What to do with it.</b> A contract that reads the oracle should check <code>updatedAt</code> and decide how old a price it accepts. If a single stale reading would hurt, read an average instead: <a class="acc" href="build.html">an example</a>.</p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">03 / How it is computed</div>
+    <div class="panel or-how">
+      <p><b>The contract's price, rebuilt.</b> After a push the contract holds the index of the run that push carried, until the next push. So its whole history follows from the index runs and the log of pushes. Each run is compared with the price the contract held at that moment.</p>
+      <p><b>Not read from the chain here.</b> The pushes themselves are transactions on Robinhood Chain: <a class="acc" href="/v1/anchors">/v1/anchors</a> lists them, and <a class="acc" href="verify.html">verification</a> checks one against the raw data. This page is the arithmetic on top.</p>
+      <p><b>Over the API.</b> <a class="acc" href="/v1/oracle/tracking">/v1/oracle/tracking</a>, with <code>?days=</code> up to 7.</p>
+    </div>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const pct = (x) => x.toFixed(1) + "%";
+  const n = (x) => Number(x).toLocaleString("en-US");
+  const when = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) + ", " + iso.slice(11, 16);
+  async function load() {
+    try {
+      const t = await (await fetch(BASE + "/v1/oracle/tracking")).json();
+      const s = t.summary, f = t.failedAttempts || {};
+      if (s.withinPct == null) { $("o-rows").innerHTML = `<div class="or-empty">No pushes logged in this period.</div>`; return; }
+      $("o-within").textContent = pct(s.withinPct);
+      $("o-within-s").textContent = `of ${n(s.runs)} run-by-GPU samples`;
+      $("o-wait").textContent = s.longestWaitMinutes + " min";
+      $("o-wait-s").textContent = `${s.pushes} pushes · the promise is ${t.promise.heartbeatMinutes} min${s.heartbeatKept ? ", kept" : ", not kept"}`;
+      $("o-worst").textContent = s.worst ? pct(s.worst.pct) : "–";
+      $("o-worst-s").textContent = s.worst ? `${s.worst.label}, ${when(s.worst.at)} UTC` : "";
+      $("o-fail").textContent = f.count == null ? "–" : f.count;
+      $("o-fail-s").textContent = f.count == null ? "not logged before this release" : f.loggedSince ? `logged since ${when(f.loggedSince)} UTC` : "";
+      $("o-rows").innerHTML = t.gpus.map((g) => `<div class="or-row">
+        <div class="or-name"><a href="gpu.html?id=${encodeURIComponent(g.gpu)}">${esc(g.label)}</a></div>
+        <div class="or-track"><div class="or-bar"><i style="width:${g.withinPct.toFixed(1)}%"></i></div><div class="or-leg">${n(Math.round(g.withinPct / 100 * g.runs))} of ${n(g.runs)} runs within ${t.promise.deviationPct}%</div></div>
+        <div class="or-pct">${pct(g.withinPct)}<small>within the promise</small></div>
+        <div class="or-more"><span>furthest <b>${pct(g.worstPct)}</b>${g.worstAt && g.worstPct > 0 ? ` · ${when(g.worstAt)}` : ""}</span><span>longest stretch outside <b>${g.longestOverMinutes} min</b></span></div>
+      </div>`).join("");
+      $("o-src").innerHTML = `Period: ${esc(when(t.from))} to ${esc(when(t.generatedAt))} UTC. Lowest first. Contract <a class="acc" href="https://robinhoodchain.blockscout.com/address/${esc(t.oracle)}" target="_blank" rel="noopener">${esc(String(t.oracle).slice(0, 6))}…${esc(String(t.oracle).slice(-4))}</a>. Refreshed every 5 minutes from <a class="acc" href="/v1/oracle/tracking">/v1/oracle/tracking</a>.`;
+    } catch {
+      $("o-rows").innerHTML = `<div class="or-empty">Could not load /v1/oracle/tracking.</div>`;
+    }
+  }
+  load();
+  setInterval(load, 300000);
+})();
+</script>
+</body>
+</html>

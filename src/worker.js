@@ -25,6 +25,7 @@ import { history as runHistory } from "./uptime.js";
 import { volatility } from "./volatility.js";
 import { buildCloud, fetchList, MAX_AGE as CLOUD_MAX_AGE } from "./cloud.js";
 import { count as countHit } from "./usage.js";
+import { tracking, failuresIn } from "./tracking.js";
 import { burnSummary, paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, XFLOP_DISCOUNT, usd } from "./x402.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
@@ -444,6 +445,14 @@ export async function handle(request, env, fetchFn = fetch) {
         ]);
         return json(buildQuality(idx, points ?? [], runs ?? [], snap ? JSON.parse(String(snap.v)) : null), 200, 120);
       }
+      if (p === "/v1/oracle/tracking") {
+        const idx = await latestIndex(env.DB);
+        if (!idx) return json({ error: "no data yet" }, 503, 0);
+        const days = Number(url.searchParams.get("days")) || 1, now = Date.now();
+        const t = await tracking(env.DB, idx.gpus.map((g) => ({ gpu: g.gpu, label: g.label })), now, days);
+        const fails = await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle_fails'").first().catch(() => null);
+        return json({ oracle: env.ORACLE_ADDRESS || null, ...t, failedAttempts: failuresIn(fails ? JSON.parse(String(fails.v)) : null, Date.parse(t.from), now) }, 200, 300);
+      }
       if (p === "/v1/oracle") {
         const row = env.ORACLE_ADDRESS ? await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle'").first().catch(() => null) : null;
         return json({ chain: "Robinhood Chain", chainId: 4663, address: env.ORACLE_ADDRESS || null, live: !!(env.ORACLE_ADDRESS && env.ORACLE_KEY), lastRun: row ? JSON.parse(String(row.v)) : null, decimals: 6, deviation: DEVIATION, heartbeatSeconds: HEARTBEAT, source: "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" }, 200, 60);
@@ -588,6 +597,12 @@ export default {
         const kv = "INSERT INTO kv (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts";
         if (env.ORACLE_ADDRESS) await env.DB.prepare(kv).bind("oracle", JSON.stringify(st), st.at).run().catch(() => {});
         if (st.ok && st.tx) await env.DB.prepare(kv).bind("oracle_push", JSON.stringify(st), st.at).run().catch(() => {});
+        // A failed attempt used to leave no trace once the next one succeeded. Keep the last 200, for /v1/oracle/tracking.
+        if (!st.ok && env.ORACLE_ADDRESS) {
+          const old = await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle_fails'").first().catch(() => null);
+          const list = [...(old ? JSON.parse(String(old.v)).list ?? [] : []), { at: st.at, error: String(st.error).slice(0, 160) }].slice(-200);
+          await env.DB.prepare(kv).bind("oracle_fails", JSON.stringify({ since: old ? JSON.parse(String(old.v)).since ?? st.at : st.at, list }), st.at).run().catch(() => {});
+        }
         // Gas watch: sample the oracle wallet once an hour, keep 48 samples, warn the operator below 2 days of runway.
         try {
           const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle_gas'").first().catch(() => null);

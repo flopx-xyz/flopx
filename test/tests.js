@@ -11,6 +11,7 @@ import { buildHistory } from "../src/uptime.js";
 import { buildVolatility, METHOD_SINCE } from "../src/volatility.js";
 import { buildCloud, fetchList, onDemand, SIZES } from "../src/cloud.js";
 import { endpoint, callerKind, hit, count as countHit, summarize } from "../src/usage.js";
+import { buildTracking, failuresIn } from "../src/tracking.js";
 import { computeIndex, smooth, crossOutliers, SMOOTH_MS, HOLD_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
@@ -1200,6 +1201,30 @@ tests.push(
   ["GET /v1/report rejects a bad day", async () => {
     const r = await handle(new Request("https://flopx.xyz/v1/report?to=soon"), { DB: x402Db() }, fetch);
     eq(r.status, 400);
+  }],
+  ["oracle tracking: the contract's price is rebuilt from the push log and held against every run", () => {
+    const M = 60_000, t0 = Date.UTC(2026, 11, 7, 12), now = t0 + 60 * M;
+    const run = (min, idx, gpu = "H200") => ({ gpu, ts: t0 + min * M + 12_000, idx });
+    // H200: flat at 5, jumps 10% at :20 and the push that should follow never lands; it lands at :32 with the :30 run.
+    const points = [run(-10, 5), run(0, 5), run(5, 5), run(10, 5), run(15, 5), run(20, 5.5), run(25, 5.5), run(30, 5.5), run(35, 5.5), run(40, 5.55),
+      run(-10, 1, "L40"), run(0, 1, "L40"), run(5, 1.01, "L40"), run(10, 1.019, "L40"), run(15, 1.0201, "L40")];
+    const push = (min, carried) => ({ to_ts: t0 + carried * M + 12_000, at: t0 + min * M });
+    const pushes = [push(-8, -10), push(32, 30), push(90, 85)]; // the last one is after "now": not seen
+    const t = buildTracking(points, pushes, [{ gpu: "H200", label: "H200 SXM" }, { gpu: "L40", label: "L40" }, { gpu: "NONE", label: "None" }], now, 1);
+    const [h200, l40] = t.gpus;
+    eq([h200.gpu, h200.runs, h200.withinPct, h200.worstPct, h200.worstAt, h200.longestOverMinutes], ["H200", 9, 66.67, 10, new Date(t0 + 20 * M + 12_000).toISOString(), 15],
+      "over at :20, :25, :30 (the push lands at :32), back within from :35");
+    eq([l40.runs, l40.withinPct, l40.worstPct, l40.longestOverMinutes], [4, 75, 2.01, 5], "exactly 2% is not within: the promise is a push at 2% or more");
+    eq(t.gpus.length, 2, "a GPU with no runs is not reported");
+    eq([t.summary.runs, t.summary.withinPct, t.summary.pushes, t.summary.longestWaitMinutes, t.summary.heartbeatKept], [13, 69.23, 2, 40, true]);
+    eq(t.summary.worst, { gpu: "H200", label: "H200 SXM", pct: 10, at: new Date(t0 + 20 * M + 12_000).toISOString() });
+    eq(t.promise, { deviationPct: 2, heartbeatMinutes: 60 });
+    const late = buildTracking(points, [push(-8, -10)], [{ gpu: "H200", label: "H200 SXM" }], t0 + 70 * M, 1);
+    eq([late.summary.longestWaitMinutes, late.summary.heartbeatKept], [78, false], "the wait still running counts against the heartbeat");
+    const none = buildTracking(points, [], [{ gpu: "H200", label: "H200 SXM" }], now, 1);
+    eq([none.gpus, none.summary.withinPct, none.summary.heartbeatKept, none.summary.longestWaitMinutes], [[], null, null, null], "no push log: nothing claimed");
+    eq(failuresIn(null, 0, now), { loggedSince: null, count: null, last: null }, "before the log existed the count is unknown, not zero");
+    eq(failuresIn({ since: t0, list: [{ at: t0 - M, error: "old" }, { at: t0 + M, error: "rate limited" }] }, t0, now), { loggedSince: new Date(t0).toISOString(), count: 1, last: { at: new Date(t0 + M).toISOString(), error: "rate limited" } });
   }],
   ["usage: a request becomes a day, an endpoint and one of five kinds, and nothing else", async () => {
     eq(["/v1/index", "/v1/index/", "/v1/history/H100_SXM", "/v1/raw/1796630712699", "/v1/anchors/ab12", "/badge/H100_SXM.svg", "/v1/token/supply/total", "/v1/status/history"].map(endpoint),
