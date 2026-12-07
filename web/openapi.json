@@ -1683,6 +1683,21 @@
         }
       }
     },
+    "/v1/status": {
+      "get": {
+        "summary": "Live health: index runs and each source over 24 hours, the oracle and its gas, the swap log, the supply feed",
+        "operationId": "status",
+        "responses": { "200": { "description": "{ now, ok, index: {ok, lastRun, runs24h, expected24h}, providers: [{id, name, uptime24h, last}], oracle: {ok, address, lastRun, lastPush, gas}, swaps, supply }" } }
+      }
+    },
+    "/v1/status/history": {
+      "get": {
+        "summary": "History since the first run: every 5-minute index run stored or missed, day by day, with the incidents behind them",
+        "operationId": "statusHistory",
+        "parameters": [{ "name": "days", "in": "query", "required": false, "description": "Days back, today included. 1 to 90, default 30. Never earlier than the first run.", "schema": { "type": "integer", "minimum": 1, "maximum": 90, "default": 30 } }],
+        "responses": { "200": { "description": "{ since, firstRun, stepMinutes, runs, expected, missed, uptime (percent), days: [{date, runs, expected, missed, pushes, uptime, partial}], gaps: [{from, to, runs}] newest first, sources: [{id, name, ok, runs, uptime}], oracle: {pushes, firstPush, longestGapMinutes, heartbeatMinutes}, incidents: [{date, from, to, minutes, title, what, cause, fix}], note }" } }
+      }
+    },
     "/v1/stats": {
       "get": {
         "summary": "FLOPX in numbers: counts since the first run and a heartbeat of the last 288 runs",

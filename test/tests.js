@@ -7,6 +7,7 @@ import { burnSummary } from "../src/x402.js";
 import { badgeSvg, badgeGpu, badgePrice } from "../src/badge.js";
 import { buildReport, reportPeriod } from "../src/report.js";
 import { buildSettlement, settlementTime } from "../src/settlement.js";
+import { buildHistory } from "../src/uptime.js";
 import { computeIndex, smooth, crossOutliers, SMOOTH_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
@@ -1148,6 +1149,27 @@ tests.push(
   ["GET /v1/report rejects a bad day", async () => {
     const r = await handle(new Request("https://flopx.xyz/v1/report?to=soon"), { DB: x402Db() }, fetch);
     eq(r.status, 400);
+  }],
+  ["status history: every 5-minute slot is a run or a missed run", () => {
+    const D = 86_400_000, S = 300_000, day0 = Date.UTC(2026, 11, 5);
+    const prov = (ok) => JSON.stringify([{ id: "a", name: "A", ok: true }, { id: "b", name: "B", ok }]);
+    // Launch at 23:00 on day 0, then every slot until 01:00 of day 1 except 00:10 and 00:15; the run in progress is not expected yet.
+    const runs = [];
+    for (let t = day0 + 23 * 3_600_000; t < day0 + D + 3_600_000; t += S) if (t !== day0 + D + 2 * S && t !== day0 + D + 3 * S) runs.push({ ts: t + 12_000, providers: prov(t < day0 + D) });
+    const now = day0 + D + 3_600_000 + 30_000; // 01:00:30, the 01:00 run has not landed
+    const h = buildHistory(runs, [{ at: day0 + D + 60_000 }, { at: day0 + D + 46 * 60_000 }, { at: day0 - D }], now, 30);
+    eq([h.firstRun, h.since], ["2026-12-05T23:00:00.000Z", "2026-12-05T23:00:00.000Z"], "history starts at the first run, not 30 days back");
+    eq([h.expected, h.runs, h.missed, h.uptime], [24, 22, 2, 91.67]);
+    eq(h.days.map((d) => [d.date, d.runs, d.expected, d.missed, d.partial, d.pushes]), [["2026-12-05", 12, 12, 0, true, 0], ["2026-12-06", 10, 12, 2, true, 2]]);
+    eq(h.gaps, [{ from: "2026-12-06T00:10:00.000Z", to: "2026-12-06T00:20:00.000Z", runs: 2 }], "two missed runs in a row are one gap");
+    eq(h.sources.map((s) => [s.id, s.ok, s.runs, s.uptime]), [["a", 22, 22, 100], ["b", 12, 22, 54.55]]);
+    eq([h.oracle.pushes, h.oracle.longestGapMinutes], [2, 45], "pushes before the window are not counted");
+    eq(h.incidents.length, 1, "the 6 Dec incident is inside the window");
+    // 90 seconds after the slot opens a run that is still missing counts as missed, and the gap is still open.
+    const late = buildHistory(runs, [], now + 61_000, 30);
+    eq([late.missed, late.gaps[0]], [3, { from: "2026-12-06T01:00:00.000Z", to: "2026-12-06T01:05:00.000Z", runs: 1 }]);
+    const none = buildHistory([], [], now, 7);
+    eq([none.expected, none.uptime, none.days, none.since], [0, null, [], null], "no runs: nothing claimed");
   }],
   ["settlement: time is read as UTC and never in the future", () => {
     const now = Date.UTC(2026, 11, 6, 12);

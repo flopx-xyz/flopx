@@ -21,6 +21,7 @@ import { stats } from "./numbers.js";
 import { badgeSvg, badgeGpu } from "./badge.js";
 import { report, reportPeriod } from "./report.js";
 import { settlement, settlementTime, WINDOWS } from "./settlement.js";
+import { history as runHistory } from "./uptime.js";
 import { burnSummary, paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, XFLOP_DISCOUNT, usd } from "./x402.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
@@ -379,6 +380,7 @@ export async function handle(request, env, fetchFn = fetch) {
         return data ? json(data) : json({ error: "no data yet" }, 503, 0);
       }
       if (p === "/v1/status") return json(await status(env), 200, 30);
+      if (p === "/v1/status/history") return json(await runHistory(env.DB, Date.now(), Number(url.searchParams.get("days")) || 30), 200, 300);
       if (p.startsWith("/v1/raw")) {
         const ts = Number(p.slice("/v1/raw/".length));
         if (p === "/v1/raw") {

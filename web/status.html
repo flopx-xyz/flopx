@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Status · FLOPX</title>
-<meta name="description" content="Live health of the FLOPX index: every data source, the on-chain oracle, the swap log and the supply feed.">
+<meta name="description" content="Live health of the FLOPX index, and its history since the first run: every 5-minute index run that happened and every one that was missed, day by day, with the incidents behind them.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
@@ -19,6 +19,27 @@
 .st-tab td:first-child{display:flex;align-items:center;gap:10px}
 .st-tab .mono{font-family:var(--mono)}
 .st-err{color:var(--muted);font-size:12px;font-family:var(--mono);word-break:break-word}
+.hs-top{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.hs-top .panel{padding:20px 22px}
+.hs-k{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hs-v{margin-top:10px;font:700 40px/1.05 var(--head);font-variant-numeric:tabular-nums}
+.hs-s{margin-top:8px;font:13px/1.5 var(--mono);color:var(--muted)}
+.hs-days{display:flex;gap:6px;align-items:flex-end;padding:22px;overflow-x:auto}
+.hs-day{flex:1 0 34px;max-width:64px;text-align:center;font:11px var(--mono);color:var(--muted)}
+.hs-bar{height:64px;border-radius:6px;background:var(--hi);box-shadow:inset 0 0 0 1.5px var(--text);position:relative;overflow:hidden;margin-bottom:8px}
+.hs-bar i{position:absolute;left:0;right:0;top:0;background:var(--text)}
+.hs-day b{display:block;font-weight:500;color:var(--text);margin-bottom:2px}
+.hs-leg{padding:0 22px 20px;font:13px/1.6 var(--mono);color:var(--muted)}
+.hs-leg span{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 6px 0 0;vertical-align:-1px;box-shadow:inset 0 0 0 1.5px var(--text)}
+.hs-two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.hs-inc{padding:8px 22px}
+.hs-inc div{padding:16px 0;border-bottom:1px solid var(--border);line-height:1.6}
+.hs-inc div:last-child{border-bottom:0}
+.hs-inc time{font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.hs-inc h3{margin:6px 0 8px;font:600 18px var(--sans,inherit)}
+.hs-inc p{margin:4px 0;color:var(--muted)}
+.hs-inc p b{color:var(--text);font-weight:500}
+@media (max-width:900px){.hs-top{grid-template-columns:1fr 1fr}.hs-two{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-page="Status">
@@ -26,7 +47,7 @@
 <section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
   <div class="eyebrow">&gt; flopx status</div>
   <h1>Status</h1>
-  <p class="lede">Every moving part of FLOPX, checked live: data sources, index runs, the on-chain oracle, the swap log and the supply feed.</p>
+  <p class="lede">Every moving part of FLOPX, checked live, and the record since the first run: every 5-minute index run that happened, and every one that did not.</p>
 </div></section>
 
 <main class="wrap">
@@ -41,6 +62,26 @@
     <div class="num-eb">02 / On-chain &amp; token</div>
     <div class="panel" style="overflow-x:auto"><table class="st-tab"><thead><tr><th>Component</th><th>State</th><th>Last update</th><th>Detail</th></tr></thead><tbody id="s-chain"></tbody></table></div>
     <p class="mu small" style="margin-top:16px">Refreshed every 30 seconds from <a class="acc" href="/v1/status">/v1/status</a>. The index runs every 5 minutes; the oracle pushes on a 2% move and at least hourly.</p>
+  </section>
+  <section class="sec" id="history">
+    <div class="num-eb">03 / History since the first run</div>
+    <div class="hs-top">
+      <div class="panel"><div class="hs-k">Index runs stored</div><div class="hs-v" id="h-up">…</div><div class="hs-s" id="h-up-s">&nbsp;</div></div>
+      <div class="panel"><div class="hs-k">Runs missed</div><div class="hs-v" id="h-miss">…</div><div class="hs-s" id="h-miss-s">&nbsp;</div></div>
+      <div class="panel"><div class="hs-k">Oracle pushes</div><div class="hs-v" id="h-push">…</div><div class="hs-s" id="h-push-s">&nbsp;</div></div>
+      <div class="panel"><div class="hs-k">Incidents</div><div class="hs-v" id="h-inc">…</div><div class="hs-s" id="h-inc-s">&nbsp;</div></div>
+    </div>
+    <div class="panel">
+      <div class="hs-days" id="h-days"></div>
+      <div class="hs-leg"><span style="background:var(--hi)"></span>runs stored &nbsp; <span style="background:var(--text)"></span>runs missed &nbsp;·&nbsp; one bar is one day (UTC), the number under it is stored / expected</div>
+    </div>
+    <div class="hs-two">
+      <div class="panel" style="overflow-x:auto"><table class="st-tab"><thead><tr><th>Missed runs (UTC)</th><th>Runs</th><th>Length</th></tr></thead><tbody id="h-gaps"></tbody></table></div>
+      <div class="panel" style="overflow-x:auto"><table class="st-tab"><thead><tr><th>Source, since the first run</th><th>Answered</th><th>Share</th></tr></thead><tbody id="h-src"></tbody></table></div>
+    </div>
+    <div class="num-eb" style="margin-top:40px">04 / Incidents</div>
+    <div class="panel hs-inc" id="h-incs"></div>
+    <p class="mu small" style="margin-top:16px;max-width:860px;line-height:1.6">The index runs every 5 minutes, so every 5-minute slot since the first run either has a stored run or counts as missed, whatever the reason. The numbers are computed from the run log on each request: <a class="acc" href="/v1/status/history">/v1/status/history</a>. A source that joined later is counted from its first run. Incidents are written by hand after the fact; the missed runs are not.</p>
   </section>
 </main>
 
@@ -78,8 +119,31 @@
       $("s-all").innerHTML = `${dot(false)}Status API unreachable`;
     }
   }
+  const day = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const hm = (iso) => iso.slice(11, 16);
+  const n = (x) => Number(x).toLocaleString("en-US");
+  async function loadHistory() {
+    try {
+      const h = await (await fetch(BASE + "/v1/status/history?days=90")).json();
+      if (!h.expected) return;
+      $("h-up").textContent = h.uptime + "%";
+      $("h-up-s").textContent = `${n(h.runs)} of ${n(h.expected)} since ${day(h.since)}`;
+      $("h-miss").textContent = n(h.missed);
+      $("h-miss-s").textContent = h.missed ? `in ${h.gaps.length} gap${h.gaps.length === 1 ? "" : "s"}, ${h.missed * h.stepMinutes} minutes in all` : "none so far";
+      $("h-push").textContent = n(h.oracle.pushes);
+      $("h-push-s").textContent = h.oracle.firstPush ? `since ${day(h.oracle.firstPush)}${h.oracle.longestGapMinutes != null ? `, longest wait ${h.oracle.longestGapMinutes} min` : ""}` : "none yet";
+      $("h-inc").textContent = h.incidents.length;
+      $("h-inc-s").textContent = h.incidents.length ? `last on ${day(h.incidents[0].from)}` : "none so far";
+      $("h-days").innerHTML = h.days.map((d) => `<div class="hs-day" title="${d.date}: ${d.runs} of ${d.expected} runs${d.missed ? ", " + d.missed + " missed" : ""}${d.pushes ? ", " + d.pushes + " oracle pushes" : ""}"><div class="hs-bar">${d.missed ? `<i style="height:${Math.max(8, Math.round((d.missed / d.expected) * 100))}%"></i>` : ""}</div><b>${day(d.date)}</b>${d.runs}/${d.expected}</div>`).join("");
+      $("h-gaps").innerHTML = h.gaps.length ? h.gaps.slice(0, 20).map((g) => `<tr><td class="mono">${day(g.from)}, ${hm(g.from)} to ${hm(g.to)}</td><td class="mono">${g.runs}</td><td>${g.runs * h.stepMinutes} min</td></tr>`).join("") : `<tr><td colspan="3" class="st-err">No missed runs.</td></tr>`;
+      $("h-src").innerHTML = h.sources.map((s) => `<tr><td>${esc(s.name)}</td><td class="mono">${n(s.ok)} of ${n(s.runs)}</td><td class="mono">${s.uptime}%</td></tr>`).join("");
+      $("h-incs").innerHTML = h.incidents.length ? h.incidents.map((i) => `<div><time>${day(i.from)} · ${hm(i.from)} to ${hm(i.to)} UTC · ${i.minutes} min</time><h3>${esc(i.title)}</h3><p><b>What happened.</b> ${esc(i.what)}</p><p><b>Cause.</b> ${esc(i.cause)}</p><p><b>Fix.</b> ${esc(i.fix)}</p></div>`).join("") : `<div class="st-err">No incidents so far.</div>`;
+    } catch {}
+  }
   load();
+  loadHistory();
   setInterval(load, 30000);
+  setInterval(loadHistory, 300000);
 })();
 </script>
 </body>

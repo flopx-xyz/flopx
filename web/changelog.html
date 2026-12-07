@@ -29,6 +29,15 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.34.0</span><span class="date">2026-12-07</span></div>
+    <ul>
+      <li><b>Status history.</b> The <a class="acc" href="status.html#history">status page</a> used to show the last 24 hours. It now keeps the record since the first run: the index runs every 5 minutes, so every 5-minute slot since 1 December is either a stored run or a missed one, and both are counted, day by day.</li>
+      <li>Missed runs are listed with their time. Each data source shows how many runs it answered since it joined. Oracle pushes are counted, with the longest wait between two.</li>
+      <li>Incidents are written up on the same page: what happened, the cause and the fix. The first entry is the ten minutes on 6 December.</li>
+      <li>The same record over the API: <a class="acc" href="/v1/status/history">/v1/status/history</a>, computed from the run log on each request. <code>/v1/status</code> and the new endpoint are now in the OpenAPI file.</li>
+    </ul>
+  </div>
+  <div class="log">
     <h2 id="v0.33.0"><span class="ver">v0.33.0</span><time class="date" datetime="2026-12-06">2026-12-06</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/416a0c144c53caaa4e5cf571f0d8d6c3a792df3c" target="_blank" rel="noopener">commit 416a0c1</a></h2>
     <ul>
       <li><b>Build on the oracle.</b> <a class="acc" href="build.html">A page for contract developers</a>: how to read the GPU-hour price on Robinhood Chain in five lines, what to check, and a worked example.</li>
