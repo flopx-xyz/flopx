@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <div><span class="ver">v0.36.0</span><span class="date">2026-12-07</span></div>
+    <h2 id="v0.36.0"><span class="ver">v0.36.0</span><time class="date" datetime="2026-12-07">2026-12-07</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/9935f784bab92d741d16d4d1f481340ac27a0f27" target="_blank" rel="noopener">commit 9935f78</a></h2>
     <ul>
       <li><b>Index method v4: a price is held for 24 hours.</b> The volatility page released earlier today showed the index of some GPUs jumping by half in five minutes. We checked the raw data: no price had changed. A marketplace that lists a GPU on and off dropped out of the median after an hour without data and came back when it listed again, and the index flipped between "the median of three prices" and "the median of two". For the A100 SXM that was $1.49 and $2.38, ten times in a day and a half.</li>
       <li>From v4 a marketplace with no data for more than an hour keeps its last smoothed price in the median for up to 24 hours, then drops out. A held price is listed in <code>held</code> in <code>/v1/index</code> with the time of that marketplace's last run with data.</li>
