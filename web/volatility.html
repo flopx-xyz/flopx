@@ -18,14 +18,28 @@
 .vl-k{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .vl-v{margin-top:10px;font:700 40px/1.05 var(--head);font-variant-numeric:tabular-nums}
 .vl-s{margin-top:8px;font:13px/1.5 var(--mono);color:var(--muted)}
-.vl-tab{width:100%;border-collapse:collapse}
-.vl-tab th,.vl-tab td{white-space:nowrap;padding-left:10px;padding-right:10px}
-.vl-tab td.num,.vl-tab th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
-.vl-tab td.mu2{color:var(--muted);font:13px var(--mono)}
-.vl-bar{display:inline-block;vertical-align:middle;width:64px;height:10px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--text);margin-right:12px;overflow:hidden}
-.vl-bar i{display:block;height:100%;background:var(--hi);box-shadow:inset -1.5px 0 0 var(--text)}
-.vl-n{display:inline-block;text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
-.vl-n.w6{width:6ch}.vl-n.w7{width:7ch}.vl-n.w12{width:12ch}
+.vl-list{padding:6px 28px}
+.vl-row{display:grid;grid-template-columns:200px 96px minmax(200px,1fr) 150px 276px;gap:28px;align-items:center;padding:26px 0;border-bottom:1px solid var(--border)}
+.vl-row:last-child{border-bottom:0}
+.vl-name{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.vl-name a,.vl-chip a{color:var(--text);text-decoration:none;font:700 28px/1 var(--head);text-transform:uppercase}
+.vl-now{font:500 20px var(--mono);font-variant-numeric:tabular-nums}
+.vl-now small,.vl-pct small{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.vl-now small{margin-bottom:6px}
+.vl-bar{height:14px;border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--text);overflow:hidden}
+.vl-bar i{display:block;height:100%;min-width:14px;border-radius:7px;background:var(--hi);box-shadow:inset 0 0 0 1.5px var(--text)}
+.vl-ends{white-space:nowrap;display:flex;justify-content:space-between;margin-top:10px;font:13px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.vl-pct{font:700 52px/1 var(--head);text-align:right;font-variant-numeric:tabular-nums}
+.vl-pct small{margin-top:8px}
+.vl-more{display:flex;flex-direction:column;gap:6px;font:13px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.vl-more b{color:var(--text);font-weight:500}
+.vl-empty{padding:22px 0;color:var(--muted);font:13px var(--mono)}
+.vl-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.vl-chip{display:flex;flex-direction:column;gap:8px;padding:18px 20px;border:1px solid var(--border);border-radius:14px}
+.vl-chip a{font-size:22px}
+.vl-chip b{font:500 18px var(--mono);font-variant-numeric:tabular-nums}
+.vl-chip span{font:12px var(--mono);color:var(--muted)}
+@media (max-width:1100px){.vl-row{grid-template-columns:1fr auto;gap:18px 20px}.vl-now{display:none}.vl-pct{grid-column:2;grid-row:1;font-size:44px}.vl-track,.vl-more{grid-column:1/-1}.vl-more{flex-direction:row;flex-wrap:wrap;gap:6px 22px}}
 .vl-pill{display:inline-block;text-align:center;border-radius:999px;padding:3px 10px;font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase}
 .vl-pill.calm{box-shadow:inset 0 0 0 1px var(--border);color:var(--muted)}
 .vl-pill.moving{background:var(--hi);color:#111}
@@ -53,10 +67,10 @@
       <div class="panel"><div class="vl-k">Jumpy</div><div class="vl-v" id="v-jumpy">…</div><div class="vl-s">range of 10% or more</div></div>
       <div class="panel"><div class="vl-k">History used</div><div class="vl-v" id="v-hours">…</div><div class="vl-s" id="v-since">&nbsp;</div></div>
     </div>
-    <div class="panel" style="overflow-x:auto"><table class="vl-tab"><thead><tr>
-      <th>GPU</th><th>State</th><th class="num">Index now</th><th>Range, 24 hours</th><th class="num">Low to high</th><th class="num" id="v-th">Range, period</th><th class="num">9 in 10 hours</th><th class="num">Biggest hour</th>
-    </tr></thead><tbody id="v-rows"><tr><td colspan="8" class="mu2">Loading…</td></tr></tbody></table></div>
-    <p class="mu small" style="margin-top:16px;max-width:860px;line-height:1.6">Range is high / low − 1 over the hourly values of the index. "9 in 10 hours" is the hourly move that nine hours out of ten stayed below; "biggest hour" is the largest one and when it happened (UTC). Sorted by the range of the last 24 hours, widest first. Refreshed every 5 minutes from <a class="acc" href="/v1/volatility">/v1/volatility</a>. A GPU with fewer than six hours of history shows no numbers.</p>
+    <div class="panel vl-list" id="v-rows"><div class="vl-empty">Loading…</div></div>
+    <div class="vl-k" id="v-calm-head" style="margin:34px 0 14px">Calm</div>
+    <div class="vl-chips" id="v-calm-list"></div>
+    <p class="mu small" style="margin-top:16px;max-width:860px;line-height:1.6">Range is high / low − 1 over the hourly values of the index. The bar shows the range against the widest one on the page. "9 hours in 10 under" is the hourly move that nine hours out of ten stayed below; "biggest hour" is the largest one over the whole period and when it happened (UTC). Widest range first. Refreshed every 5 minutes from <a class="acc" href="/v1/volatility">/v1/volatility</a>. A GPU with fewer than six hours of history shows no numbers. Prices here are rounded to cents.</p>
   </section>
 
   <section class="sec">
@@ -98,17 +112,24 @@
       $("v-calm").textContent = s.calm; $("v-moving").textContent = s.moving; $("v-jumpy").textContent = s.jumpy;
       $("v-hours").textContent = v.hours + " h";
       $("v-since").textContent = "since " + when(v.from) + " UTC";
-      $("v-th").textContent = "Range, " + v.hours + " h";
       const top = Math.max(10, ...v.gpus.map((g) => g.day?.rangePct ?? 0));
-      $("v-rows").innerHTML = v.gpus.map((g) => {
+      const live = v.gpus.filter((g) => g.state && g.state !== "calm"), calm = v.gpus.filter((g) => g.state === "calm"), fresh = v.gpus.filter((g) => !g.state);
+      const link = (g) => `<a href="gpu.html?id=${encodeURIComponent(g.gpu)}">${esc(g.label)}</a>`;
+      $("v-rows").innerHTML = live.map((g) => {
         const d = g.day, p = g.period, b = p?.hourly?.biggest;
-        return `<tr><td><a class="acc" href="gpu.html?id=${encodeURIComponent(g.gpu)}">${esc(g.label)}</a></td><td>${g.state ? `<span class="vl-pill ${g.state}">${g.state}</span>` : ""}</td><td class="num">${usd(g.index)}</td>` +
-          (d ? `<td><span class="vl-bar"><i style="width:${Math.min(100, (d.rangePct / top) * 100).toFixed(1)}%"></i></span><span class="vl-n w6">${pct(d.rangePct)}</span></td><td class="num"><span class="vl-n w6">${usd(d.low)}</span> to <span class="vl-n w6">${usd(d.high)}</span></td>` : `<td class="mu2" colspan="2">not enough history yet</td>`) +
-          `<td class="num">${p ? pct(p.rangePct) : "–"}</td><td class="num">${p?.hourly ? pct(p.hourly.p90Pct) : "–"}</td>` +
-          `<td class="num">${b ? `<span class="vl-n w6">${b.pct > 0 ? "+" : "−"}${pct(Math.abs(b.pct))}</span><span class="vl-n w12" style="color:var(--muted)">${when(b.at).replace(",", "")}</span>` : `<span style="color:var(--muted)">none</span>`}</td></tr>`;
-      }).join("");
+        return `<div class="vl-row">
+          <div class="vl-name">${link(g)}<span class="vl-pill ${g.state}">${g.state}</span></div>
+          <div class="vl-now"><small>index now</small>${usd(g.index)}</div>
+          <div class="vl-track"><div class="vl-bar"><i style="width:${Math.min(100, (d.rangePct / top) * 100).toFixed(1)}%"></i></div><div class="vl-ends"><span>low ${usd(d.low)}</span><span>high ${usd(d.high)}</span></div></div>
+          <div class="vl-pct">${pct(d.rangePct)}<small>in 24 hours</small></div>
+          <div class="vl-more"><span>${b ? `biggest hour <b>${b.pct > 0 ? "+" : "−"}${pct(Math.abs(b.pct))}</b> · ${when(b.at)}` : "no hourly move"}</span><span>9 hours in 10 under <b>${pct(p.hourly?.p90Pct)}</b></span><span>range over ${v.hours} h <b>${pct(p.rangePct)}</b></span></div>
+        </div>`;
+      }).join("") || `<div class="vl-empty">No GPU moved 2% or more in the last 24 hours.</div>`;
+      $("v-calm-list").innerHTML = calm.map((g) => `<div class="vl-chip">${link(g)}<b>${usd(g.index)}</b><span>${pct(g.day.rangePct)} in 24 h${g.period.rangePct >= 2 ? ` · ${pct(g.period.rangePct)} over ${v.hours} h` : ""}</span></div>`).join("")
+        + fresh.map((g) => `<div class="vl-chip">${link(g)}<b>${usd(g.index)}</b><span>not enough history yet</span></div>`).join("");
+      $("v-calm-head").textContent = `Calm · ${calm.length} GPU${calm.length === 1 ? "" : "s"} with a range under 2% in 24 hours`;
     } catch {
-      $("v-rows").innerHTML = `<tr><td colspan="8" class="mu2">Could not load /v1/volatility.</td></tr>`;
+      $("v-rows").innerHTML = `<div class="vl-empty">Could not load /v1/volatility.</div>`;
     }
   }
   load();
