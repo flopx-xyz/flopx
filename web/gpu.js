@@ -31,7 +31,7 @@
     $("g-sub").textContent = `Index = median of provider medians · ${g.offers} offers · range ${usd(g.min)} – ${usd(g.max)}`;
 
     $("g-prov").innerHTML = FX.providerBars(g) + `<table style="margin-top:20px"><thead><tr><th>Provider</th><th>Median</th><th>vs index</th></tr></thead><tbody>` +
-      Object.entries(g.byProvider).map(([p, v]) => { const d = (v / g.index - 1) * 100; return `<tr><td>${esc(pname(p))}</td><td class="mono">${usd(v)}/hr</td><td class="mono ${d <= 0 ? "up" : "dn"}">${d >= 0 ? "+" : ""}${d.toFixed(1)}%</td></tr>`; }).join("") + `</tbody></table>`;
+      Object.entries(g.byProvider).map(([p, v]) => { const d = (v / g.index - 1) * 100; return `<tr><td>${esc(pname(p))}${FX.heldNote(g, p)}</td><td class="mono">${usd(v)}/hr</td><td class="mono ${d <= 0 ? "up" : "dn"}">${d >= 0 ? "+" : ""}${d.toFixed(1)}%</td></tr>`; }).join("") + `</tbody></table>`;
 
     const origin = location.protocol.startsWith("http") ? location.origin : "https://flopx.xyz";
     $("g-code").textContent = `# latest index for ${g.label}

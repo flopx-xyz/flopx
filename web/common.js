@@ -75,10 +75,20 @@
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="chart" style="height:${H}px">${grid}<path class="ar" d="${line}L${W} ${H}L0 ${H}Z"/><path class="ln" d="${line}"/>${hit}</svg>`;
   }
 
+  /** Method v4: " · held since 5 Dec, 17:30 UTC" for a provider whose price is held from an earlier run, else "". */
+  function heldNote(g, p, short) {
+    const h = (g.held || []).find((x) => x.provider === p);
+    if (!h) return "";
+    const t = new Date(h.since);
+    const when = t.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) + ", " + t.toISOString().slice(11, 16) + " UTC";
+    if (short) return `<a href="method-v4.html" class="mu" style="display:block;font-size:11px;line-height:1.3" title="No listing for this GPU right now. The last price stays in the index for up to 24 hours.">held · ${when.replace(",", "").replace(" UTC", "")}</a>`;
+    return ` <a href="method-v4.html" class="mu" style="font-size:12px;white-space:nowrap" title="This marketplace has no listing for this GPU right now. Its last price stays in the index for up to 24 hours.">held since ${when}</a>`;
+  }
+
   function providerBars(g) {
     const max = Math.max(...Object.values(g.byProvider), g.index);
     return `<div class="prov">${Object.entries(g.byProvider).map(([p, v]) => `
-      <div class="row"><span>${esc(pname(p))}</span><div class="track"><div class="bar" style="width:${(v / max) * 100}%"></div></div><span class="mono">${usd(v)}</span></div>`).join("")}
+      <div class="row"><span>${esc(pname(p))}${heldNote(g, p, true)}</span><div class="track"><div class="bar" style="width:${(v / max) * 100}%"></div></div><span class="mono">${usd(v)}</span></div>`).join("")}
       <div class="row"><span class="mu">FLOPX index</span><div class="track"><div class="bar" style="width:${(g.index / max) * 100}%;background:var(--ink)"></div></div><span class="mono">${usd(g.index)}</span></div></div>`;
   }
 
@@ -157,5 +167,5 @@
     el.innerHTML = `<svg width="620" height="370">${g}</svg>`;
   }
 
-  window.FX = { load, history, findGpu, usd, esc, pname, avail, availPct, availBar, barsSvg, providerBars, header, footer, motif, PROVIDER_NAMES };
+  window.FX = { load, history, findGpu, usd, esc, pname, avail, availPct, availBar, barsSvg, providerBars, heldNote, header, footer, motif, PROVIDER_NAMES };
 })();

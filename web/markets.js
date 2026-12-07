@@ -32,7 +32,7 @@
     $("mk-kpis").innerHTML = [["Period high", usd(hi)], ["Period low", usd(lo)], ["Available now", FX.avail(g)], ["Providers", g.providers]].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join("");
     const max = Math.max(...Object.values(g.byProvider), g.index);
     $("mk-depth").innerHTML = `<div class="prov">${Object.entries(g.byProvider).sort((a, b) => a[1] - b[1]).map(([p, v]) =>
-      `<div class="row"><span>${esc(pname(p))}</span><div class="track"><div class="bar" style="width:${(v / max) * 100}%"></div></div><span class="mono">${usd(v)}</span></div>`).join("")}
+      `<div class="row"><span>${esc(pname(p))}${FX.heldNote(g, p, true)}</span><div class="track"><div class="bar" style="width:${(v / max) * 100}%"></div></div><span class="mono">${usd(v)}</span></div>`).join("")}
       <div class="row"><span class="mu">Range</span><div class="track" style="position:relative"><div class="bar" style="position:absolute;left:${(g.min / max) * 100}%;width:${Math.max(((g.max - g.min) / max) * 100, 1)}%;background:rgba(var(--ink-rgb),.5);box-shadow:none"></div></div><span class="mono">${usd(g.min)}–${usd(g.max)}</span></div></div>`;
     $("mk-spec").innerHTML = [["VRAM", g.vram + " GB"], ["Tier", g.tier], ["Per GB·hr", usd(g.index / g.vram)], ["Per day", usd(g.index * 24)], ["Per month", usd(g.index * 730)], ["8× per month", usd(g.index * 730 * 8)]].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join("");
   }
