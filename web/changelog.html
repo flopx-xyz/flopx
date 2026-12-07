@@ -29,6 +29,15 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.35.0</span><span class="date">2026-12-07</span></div>
+    <ul>
+      <li><b>Volatility.</b> One number per GPU says what an hour costs now, not how far that number travelled today. <a class="acc" href="volatility.html">A new page</a> shows, for every GPU, the range of its index over the last 24 hours and over the whole period, the size of its hourly moves and the biggest one, with its time.</li>
+      <li>Each GPU is marked calm (24-hour range under 2%), moving (under 10%) or jumpy. From that comes a rule of thumb for a <a class="acc" href="settlement.html">settlement price</a>: one run for a calm GPU, the 1h mean for a moving one, the 24h mean for a jumpy one.</li>
+      <li>The same over the API: <a class="acc" href="/v1/volatility">/v1/volatility</a>, in the OpenAPI file and llms.txt.</li>
+      <li>Limits, stated on the page: only hours of the current index method are used, so the history is a matter of days; a GPU priced by one or two marketplaces jumps when one drops out, and that is counted. It describes what happened. It is not a forecast and not advice.</li>
+    </ul>
+  </div>
+  <div class="log">
     <h2 id="v0.34.0"><span class="ver">v0.34.0</span><time class="date" datetime="2026-12-07">2026-12-07</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/578b596a295427a3793fa1d06d136603c01b351a" target="_blank" rel="noopener">commit 578b596</a></h2>
     <ul>
       <li><b>Status history.</b> The <a class="acc" href="status.html#history">status page</a> used to show the last 24 hours. It now keeps the record since the first run: the index runs every 5 minutes, so every 5-minute slot since 1 December is either a stored run or a missed one, and both are counted, day by day.</li>

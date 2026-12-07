@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volatility · FLOPX</title>
+<meta name="description" content="How much the price of each GPU-hour moves: the range over the last 24 hours and since the current index method, the size of hourly moves and the biggest one. A description of what happened, computed from the FLOPX index, not a forecast.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.vl-top{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.vl-top .panel{padding:20px 22px}
+.vl-k{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.vl-v{margin-top:10px;font:700 40px/1.05 var(--head);font-variant-numeric:tabular-nums}
+.vl-s{margin-top:8px;font:13px/1.5 var(--mono);color:var(--muted)}
+.vl-tab{width:100%;border-collapse:collapse}
+.vl-tab th,.vl-tab td{white-space:nowrap;padding-left:10px;padding-right:10px}
+.vl-tab td.num,.vl-tab th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.vl-tab td.mu2{color:var(--muted);font:13px var(--mono)}
+.vl-bar{display:inline-block;vertical-align:middle;width:64px;height:10px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--text);margin-right:12px;overflow:hidden}
+.vl-bar i{display:block;height:100%;background:var(--hi);box-shadow:inset -1.5px 0 0 var(--text)}
+.vl-n{display:inline-block;text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.vl-n.w6{width:6ch}.vl-n.w7{width:7ch}.vl-n.w12{width:12ch}
+.vl-pill{display:inline-block;text-align:center;border-radius:999px;padding:3px 10px;font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.vl-pill.calm{box-shadow:inset 0 0 0 1px var(--border);color:var(--muted)}
+.vl-pill.moving{background:var(--hi);color:#111}
+.vl-pill.jumpy{background:var(--text);color:var(--bg)}
+.vl-how{padding:8px 22px}
+.vl-how p{margin:0;padding:14px 0;line-height:1.6;border-bottom:1px solid var(--border)}
+.vl-how p:last-child{border-bottom:0}
+@media (max-width:900px){.vl-top{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body data-page="Volatility">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx volatility</div>
+  <h1>How much<br>a price moves</h1>
+  <p class="lede">One number per GPU says what an hour costs now. It does not say how far that number travelled today. Here is the range of every GPU's index and the size of its hourly moves: what already happened, not a forecast.</p>
+</div></section>
+
+<main class="wrap">
+  <section class="sec">
+    <div class="num-eb">01 / The last 24 hours</div>
+    <div class="vl-top">
+      <div class="panel"><div class="vl-k">Calm</div><div class="vl-v" id="v-calm">…</div><div class="vl-s">range under 2% in 24 hours</div></div>
+      <div class="panel"><div class="vl-k">Moving</div><div class="vl-v" id="v-moving">…</div><div class="vl-s">range from 2% to 10%</div></div>
+      <div class="panel"><div class="vl-k">Jumpy</div><div class="vl-v" id="v-jumpy">…</div><div class="vl-s">range of 10% or more</div></div>
+      <div class="panel"><div class="vl-k">History used</div><div class="vl-v" id="v-hours">…</div><div class="vl-s" id="v-since">&nbsp;</div></div>
+    </div>
+    <div class="panel" style="overflow-x:auto"><table class="vl-tab"><thead><tr>
+      <th>GPU</th><th>State</th><th class="num">Index now</th><th>Range, 24 hours</th><th class="num">Low to high</th><th class="num" id="v-th">Range, period</th><th class="num">9 in 10 hours</th><th class="num">Biggest hour</th>
+    </tr></thead><tbody id="v-rows"><tr><td colspan="8" class="mu2">Loading…</td></tr></tbody></table></div>
+    <p class="mu small" style="margin-top:16px;max-width:860px;line-height:1.6">Range is high / low − 1 over the hourly values of the index. "9 in 10 hours" is the hourly move that nine hours out of ten stayed below; "biggest hour" is the largest one and when it happened (UTC). Sorted by the range of the last 24 hours, widest first. Refreshed every 5 minutes from <a class="acc" href="/v1/volatility">/v1/volatility</a>. A GPU with fewer than six hours of history shows no numbers.</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / What to do with it</div>
+    <div class="panel vl-how">
+      <p><b>Choosing a settlement window.</b> A <a class="acc" href="settlement.html">settlement price</a> can be one index run, or the mean over an hour or a day. As a rule of thumb: for a calm GPU one run is enough, for a moving one take the 1h mean, for a jumpy one the 24h mean. The API returns this as <code>window</code>. It is a starting point, not a rule of ours.</p>
+      <p><b>Reading a quote.</b> If the index of a GPU ranged 20% in a day, a price you were quoted this morning says little about this evening. If it ranged 0.1%, it says a lot.</p>
+      <p><b>On-chain.</b> A contract that settles on a single oracle reading takes on the hourly moves shown here. The <a class="acc" href="build.html">average-price example</a> is one way to take on less.</p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">03 / How it is computed, and its limits</div>
+    <div class="panel vl-how">
+      <p><b>Input.</b> The index of each GPU, averaged over the runs of each hour. Moves inside an hour are averaged out; the raw 5-minute series is at <code>/v1/history/{gpu}</code>.</p>
+      <p><b>Hourly move.</b> The change from one hour to the next, in percent, between consecutive hours only. "9 hours in 10 moved under 3%" is the 90th percentile of those changes, sign dropped.</p>
+      <p><b>Short history.</b> Only hours of the current index method are used, because a change of method moves the index without the market moving. That is a matter of days so far: read the numbers as a description of those days, not as a property of the GPU.</p>
+      <p><b>Thin markets.</b> A GPU priced by one or two marketplaces jumps when one of them drops out or comes back. That jump is real for anyone who settles on the index, so it is counted, and <a class="acc" href="quality.html">data quality</a> shows which GPUs are thin.</p>
+      <p><b>Not a forecast.</b> Nothing here says what a price will do next, and none of it is advice.</p>
+    </div>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (x) => "$" + x.toFixed(2);
+  const pct = (x) => (x == null ? "–" : x.toFixed(1) + "%");
+  const when = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) + ", " + iso.slice(11, 16);
+  async function load() {
+    try {
+      const v = await (await fetch(BASE + "/v1/volatility")).json();
+      const s = v.summary;
+      $("v-calm").textContent = s.calm; $("v-moving").textContent = s.moving; $("v-jumpy").textContent = s.jumpy;
+      $("v-hours").textContent = v.hours + " h";
+      $("v-since").textContent = "since " + when(v.from) + " UTC";
+      $("v-th").textContent = "Range, " + v.hours + " h";
+      const top = Math.max(10, ...v.gpus.map((g) => g.day?.rangePct ?? 0));
+      $("v-rows").innerHTML = v.gpus.map((g) => {
+        const d = g.day, p = g.period, b = p?.hourly?.biggest;
+        return `<tr><td><a class="acc" href="gpu.html?id=${encodeURIComponent(g.gpu)}">${esc(g.label)}</a></td><td>${g.state ? `<span class="vl-pill ${g.state}">${g.state}</span>` : ""}</td><td class="num">${usd(g.index)}</td>` +
+          (d ? `<td><span class="vl-bar"><i style="width:${Math.min(100, (d.rangePct / top) * 100).toFixed(1)}%"></i></span><span class="vl-n w6">${pct(d.rangePct)}</span></td><td class="num"><span class="vl-n w6">${usd(d.low)}</span> to <span class="vl-n w6">${usd(d.high)}</span></td>` : `<td class="mu2" colspan="2">not enough history yet</td>`) +
+          `<td class="num">${p ? pct(p.rangePct) : "–"}</td><td class="num">${p?.hourly ? pct(p.hourly.p90Pct) : "–"}</td>` +
+          `<td class="num">${b ? `<span class="vl-n w6">${b.pct > 0 ? "+" : "−"}${pct(Math.abs(b.pct))}</span><span class="vl-n w12" style="color:var(--muted)">${when(b.at).replace(",", "")}</span>` : `<span style="color:var(--muted)">none</span>`}</td></tr>`;
+      }).join("");
+    } catch {
+      $("v-rows").innerHTML = `<tr><td colspan="8" class="mu2">Could not load /v1/volatility.</td></tr>`;
+    }
+  }
+  load();
+  setInterval(load, 300000);
+})();
+</script>
+</body>
+</html>

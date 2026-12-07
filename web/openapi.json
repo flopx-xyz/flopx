@@ -1683,6 +1683,14 @@
         }
       }
     },
+    "/v1/volatility": {
+      "get": {
+        "summary": "How much each GPU's index moves: range over the last 24 hours and over the period, size of hourly moves, the biggest one. A description of the past, not a forecast",
+        "operationId": "volatility",
+        "parameters": [{ "name": "days", "in": "query", "required": false, "description": "Length of the long window in days, 1 to 30, default 7. Never earlier than the start of the current index method.", "schema": { "type": "integer", "minimum": 1, "maximum": 30, "default": 7 } }],
+        "responses": { "200": { "description": "{ from, to, days, hours, methodSince, summary: {gpus, calm, moving, jumpy}, gpus: [{gpu, label, index, state (calm|moving|jumpy|null), window (run|1h|24h|null), day, period}] sorted by the 24h range, rule, notes }. day and period are null under 6 hours of history, otherwise {hours, from, to, low, high, rangePct, changePct, hourly: {medianPct, p90Pct, over1pctShare, biggest: {pct, at}|null}}" } }
+      }
+    },
     "/v1/status": {
       "get": {
         "summary": "Live health: index runs and each source over 24 hours, the oracle and its gas, the swap log, the supply feed",

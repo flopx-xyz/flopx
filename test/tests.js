@@ -8,6 +8,7 @@ import { badgeSvg, badgeGpu, badgePrice } from "../src/badge.js";
 import { buildReport, reportPeriod } from "../src/report.js";
 import { buildSettlement, settlementTime } from "../src/settlement.js";
 import { buildHistory } from "../src/uptime.js";
+import { buildVolatility, METHOD_SINCE } from "../src/volatility.js";
 import { computeIndex, smooth, crossOutliers, SMOOTH_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
@@ -1149,6 +1150,28 @@ tests.push(
   ["GET /v1/report rejects a bad day", async () => {
     const r = await handle(new Request("https://flopx.xyz/v1/report?to=soon"), { DB: x402Db() }, fetch);
     eq(r.status, 400);
+  }],
+  ["volatility: ranges and hourly moves from complete hours of the current method", () => {
+    const H = 3_600_000, end = METHOD_SINCE + 30 * H, now = end + 20 * 60_000;
+    const cat = [{ id: "FLAT", label: "Flat" }, { id: "STEP", label: "Step" }, { id: "GONE", label: "Gone" }, { id: "NEW", label: "New" }];
+    const rows = [];
+    for (let i = -5; i <= 30; i++) { // hours before METHOD_SINCE and the hour in progress must be ignored
+      const t = METHOD_SINCE + i * H;
+      rows.push({ gpu: "FLAT", t, v: i < 0 || i === 30 ? 99 : 2 });
+      if (i !== 12) rows.push({ gpu: "STEP", t, v: i < 10 ? 1 : i < 28 ? 1.1 : 1.21 }); // a hole at hour 12
+      if (i < 20) rows.push({ gpu: "GONE", t, v: 5 });
+      if (i >= 27) rows.push({ gpu: "NEW", t, v: 3 });
+    }
+    const v = buildVolatility(rows, cat, now, 7);
+    eq([v.from, v.to, v.hours], [new Date(METHOD_SINCE).toISOString(), new Date(end).toISOString(), 30], "the window starts with the method, ends with the last complete hour");
+    eq(v.gpus.map((g) => g.gpu), ["STEP", "FLAT", "NEW"], "most moved in 24 hours first; a GPU with no price lately is left out");
+    const [step, flat, fresh] = v.gpus;
+    eq([flat.state, flat.window, flat.period.rangePct, flat.period.hourly.p90Pct, flat.period.hourly.biggest], ["calm", "run", 0, 0, null]);
+    eq([step.period.hours, step.period.low, step.period.high, step.period.rangePct, step.period.changePct], [29, 1, 1.21, 21, 21]);
+    eq([step.period.hourly.biggest.pct, step.period.hourly.biggest.at], [10, new Date(METHOD_SINCE + 10 * H).toISOString()], "the first of two equal moves; the hole at hour 12 makes no move");
+    eq([step.day.hours, step.day.rangePct, step.day.changePct, step.state, step.window], [23, 21, 21, "jumpy", "24h"]);
+    eq([fresh.day, fresh.period, fresh.state, fresh.window], [null, null, null, null], "three hours of history: nothing claimed");
+    eq(v.summary, { gpus: 3, calm: 1, moving: 0, jumpy: 1 });
   }],
   ["status history: every 5-minute slot is a run or a missed run", () => {
     const D = 86_400_000, S = 300_000, day0 = Date.UTC(2026, 11, 5);
