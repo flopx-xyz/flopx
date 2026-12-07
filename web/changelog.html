@@ -29,6 +29,14 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <div><span class="ver">v0.37.1</span><span class="date">2026-12-07</span></div>
+    <ul>
+      <li><b>The API counts its own use.</b> Until now we did not know whether anyone reads it. Every request to <code>/v1/</code> and to a badge now adds one to a counter kept per day, per endpoint and per kind of caller: a page of this site, a browser elsewhere, a bot that names itself, or a program.</li>
+      <li>Nothing about the caller is stored: no address, no user agent, no key. The user agent is looked at once to pick one of those words and then dropped. The code is <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/src/usage.js" target="_blank" rel="noopener">src/usage.js</a>.</li>
+      <li>Our own checks send a marker and are counted apart, so they are not mistaken for use.</li>
+    </ul>
+  </div>
+  <div class="log">
     <h2 id="v0.37.0"><span class="ver">v0.37.0</span><time class="date" datetime="2026-12-07">2026-12-07</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/9fa3cfc6c03471024414246ed576d04bed175614" target="_blank" rel="noopener">commit 9fa3cfc</a></h2>
     <ul>
       <li><b>Open market vs cloud list price.</b> <a class="acc" href="cloud.html">A new page</a> puts two prices for one hour of the same GPU model side by side: the FLOPX index, and the on-demand list price of that GPU inside an Azure virtual machine, read from Azure's public Retail Prices API.</li>

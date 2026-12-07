@@ -24,6 +24,7 @@ import { settlement, settlementTime, WINDOWS } from "./settlement.js";
 import { history as runHistory } from "./uptime.js";
 import { volatility } from "./volatility.js";
 import { buildCloud, fetchList, MAX_AGE as CLOUD_MAX_AGE } from "./cloud.js";
+import { count as countHit } from "./usage.js";
 import { burnSummary, paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, XFLOP_DISCOUNT, usd } from "./x402.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
@@ -537,6 +538,8 @@ export async function handle(request, env, fetchFn = fetch) {
  */
 async function cached(request, env, ctx) {
   const url = new URL(request.url);
+  // Who reads the API: one counter per day, endpoint and kind of caller, written after the answer (see usage.js).
+  ctx?.waitUntil?.(countHit(env.DB, request));
   const shared = request.method === "GET" && url.pathname.startsWith("/v1/") && typeof caches !== "undefined"
     && !keyFrom(request, url) && !request.headers.get("payment-signature") && !request.headers.get("x-payment");
   if (!shared) return handle(request, env);

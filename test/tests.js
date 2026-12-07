@@ -10,6 +10,7 @@ import { buildSettlement, settlementTime } from "../src/settlement.js";
 import { buildHistory } from "../src/uptime.js";
 import { buildVolatility, METHOD_SINCE } from "../src/volatility.js";
 import { buildCloud, fetchList, onDemand, SIZES } from "../src/cloud.js";
+import { endpoint, callerKind, hit, count as countHit, summarize } from "../src/usage.js";
 import { computeIndex, smooth, crossOutliers, SMOOTH_MS, HOLD_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
@@ -1199,6 +1200,41 @@ tests.push(
   ["GET /v1/report rejects a bad day", async () => {
     const r = await handle(new Request("https://flopx.xyz/v1/report?to=soon"), { DB: x402Db() }, fetch);
     eq(r.status, 400);
+  }],
+  ["usage: a request becomes a day, an endpoint and one of five kinds, and nothing else", async () => {
+    eq(["/v1/index", "/v1/index/", "/v1/history/H100_SXM", "/v1/raw/1796630712699", "/v1/anchors/ab12", "/badge/H100_SXM.svg", "/v1/token/supply/total", "/v1/status/history"].map(endpoint),
+      ["/v1/index", "/v1/index", "/v1/history/{gpu}", "/v1/raw/{ts}", "/v1/anchors/{root}", "/badge/{gpu}", "/v1/token/supply/total", "/v1/status/history"]);
+    eq(["/", "/cloud", "/health", "/v1/../etc/passwd", "/v1/" + "a".repeat(60), "/v1/Index?x=<script>"].map(endpoint), [null, null, null, "other", "other", "other"], "pages are not the API; odd paths cannot become counter names");
+    const req = (h = {}, method = "GET", path = "/v1/index") => new Request("https://flopx.xyz" + path, { method, headers: h });
+    const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
+    eq([
+      callerKind(req({ "user-agent": UA, referer: "https://flopx.xyz/cloud", "sec-fetch-mode": "cors" })),
+      callerKind(req({ "user-agent": UA, origin: "https://example.com", "sec-fetch-mode": "cors" })),
+      callerKind(req({ "user-agent": UA, "accept-language": "en" })),
+      callerKind(req({ "user-agent": "Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)" })),
+      callerKind(req({ "user-agent": "curl/8.9.1" })),
+      callerKind(req({ "user-agent": "python-httpx/0.27" })),
+      callerKind(req({})),
+      callerKind(req({ "user-agent": UA })),                        // says it is a browser, sends nothing a browser sends
+      callerKind(req({ "user-agent": "curl/8.9.1 flopx-check", referer: "https://flopx.xyz/" })),
+      callerKind(req({ referer: "https://flopx.xyz.evil.example/" })), // not our host
+    ], ["site", "browser", "browser", "bot", "program", "program", "program", "program", "check", "program"]);
+    const t = Date.UTC(2026, 11, 7, 23, 59, 59);
+    eq(hit(req({ "user-agent": "curl/8" }), t), { day: "2026-12-07", path: "/v1/index", kind: "program" });
+    eq([hit(req({}, "OPTIONS"), t), hit(req({}, "GET", "/cloud"), t)], [null, null], "a preflight or a page is not counted");
+    const seen = [];
+    const db = { prepare: (sql) => ({ bind: (...a) => ({ run: async () => { seen.push([sql.includes("ON CONFLICT(day, path, kind) DO UPDATE SET n = n + 1"), ...a]); } }) }) };
+    await countHit(db, req({ "user-agent": "curl/8" }, "POST", "/v1/ask"), t);
+    await countHit(db, req({}, "GET", "/cloud"), t);
+    await countHit({ prepare: () => { throw new Error("db down"); } }, req({}), t).catch(() => seen.push("threw"));
+    eq(seen, [[true, "2026-12-07", "/v1/ask", "program"]], "a database that is down does not break the answer");
+    const s = summarize([
+      { day: "2026-12-07", path: "/v1/index", kind: "site", n: 40 }, { day: "2026-12-07", path: "/v1/index", kind: "program", n: 7 },
+      { day: "2026-12-07", path: "/v1/index", kind: "check", n: 30 }, { day: "2026-12-08", path: "/v1/cloud", kind: "bot", n: 2 }, { day: "2026-12-08", path: "/v1/cloud", kind: "weird", n: 9 },
+    ]);
+    eq(s.total, { total: 49, site: 40, browser: 0, bot: 2, program: 7, checks: 30 }, "our own checks and unknown kinds are not use");
+    eq(s.days.map((d) => [d.day, d.total, d.checks]), [["2026-12-07", 47, 30], ["2026-12-08", 2, 0]]);
+    eq(s.endpoints.map((e) => [e.path, e.total]), [["/v1/index", 47], ["/v1/cloud", 2]]);
   }],
   ["cloud: the on-demand Linux meter of a VM size, divided by its GPUs, against the index", async () => {
     const item = (o) => ({ type: "Consumption", unitOfMeasure: "1 Hour", productName: "Virtual Machines NDsr H100 v5 Series", meterName: "ND96isrH100v5", retailPrice: 98.32, effectiveStartDate: "2023-12-01T00:00:00Z", ...o });
