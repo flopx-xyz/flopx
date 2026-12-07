@@ -23,6 +23,7 @@ import { report, reportPeriod } from "./report.js";
 import { settlement, settlementTime, WINDOWS } from "./settlement.js";
 import { history as runHistory } from "./uptime.js";
 import { volatility } from "./volatility.js";
+import { buildCloud, fetchList, MAX_AGE as CLOUD_MAX_AGE } from "./cloud.js";
 import { burnSummary, paymentRequired, paymentRequiredResponse, parsePayment, charge, refund, paymentResponse, PaymentError, PRICE_MICRO, PAY_TO, NETWORK, USDG, XFLOP_TOKEN, XFLOP_DISCOUNT, usd } from "./x402.js";
 
 const ORACLE_CRON = "2-59/5 * * * *"; // must match wrangler.toml
@@ -415,6 +416,21 @@ export async function handle(request, env, fetchFn = fetch) {
         const idx = await latestIndex(env.DB);
         if (!idx) return json({ error: "no data yet" }, 503, 0);
         return json(tokenPrices(idx), 200, 60);
+      }
+      if (p === "/v1/cloud") {
+        const idx = await latestIndex(env.DB);
+        if (!idx) return json({ error: "no data yet" }, 503, 0);
+        const row = await env.DB.prepare("SELECT v, ts FROM kv WHERE k = 'cloud'").first().catch(() => null);
+        let list = row ? JSON.parse(String(row.v)) : null;
+        if (!list || Date.now() - Number(row.ts) > CLOUD_MAX_AGE) {
+          // List prices change a few times a year: read them at most twice a day, and keep the old ones if the read fails.
+          const fresh = await fetchList(fetchFn).catch(() => null);
+          if (fresh && Object.keys(fresh.sizes).length) {
+            list = fresh;
+            await env.DB.prepare("INSERT INTO kv (k, v, ts) VALUES ('cloud', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts").bind(JSON.stringify(fresh), fresh.at).run().catch(() => {});
+          }
+        }
+        return json(buildCloud(idx, list), 200, 300);
       }
       if (p === "/v1/quality") {
         const idx = await latestIndex(env.DB);

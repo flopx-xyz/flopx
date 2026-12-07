@@ -1683,6 +1683,13 @@
         }
       }
     },
+    "/v1/cloud": {
+      "get": {
+        "summary": "Open market against a cloud list price: the FLOPX index of a GPU next to the on-demand price of the same GPU model inside an Azure virtual machine. A comparison of prices, not of services",
+        "operationId": "cloud",
+        "responses": { "200": { "description": "{ updatedAt, listReadAt, source, gpus: [{gpu, label, index, providers, available, cloud: {provider, size, sku, vm, region, vmPerHour, gpus, perGpuHour, priceSince}, times (list price / index), lowerPct}] sorted by times, notes }. Cloud prices come from the Azure Retail Prices API (pay-as-you-go, Linux, East US), read at most twice a day." } }
+      }
+    },
     "/v1/volatility": {
       "get": {
         "summary": "How much each GPU's index moves: range over the last 24 hours and over the period, size of hourly moves, the biggest one. A description of the past, not a forecast",

@@ -9,6 +9,7 @@ import { buildReport, reportPeriod } from "../src/report.js";
 import { buildSettlement, settlementTime } from "../src/settlement.js";
 import { buildHistory } from "../src/uptime.js";
 import { buildVolatility, METHOD_SINCE } from "../src/volatility.js";
+import { buildCloud, fetchList, onDemand, SIZES } from "../src/cloud.js";
 import { computeIndex, smooth, crossOutliers, SMOOTH_MS, HOLD_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
 import * as runpod from "../src/adapters/pending/runpod.js";
@@ -1198,6 +1199,35 @@ tests.push(
   ["GET /v1/report rejects a bad day", async () => {
     const r = await handle(new Request("https://flopx.xyz/v1/report?to=soon"), { DB: x402Db() }, fetch);
     eq(r.status, 400);
+  }],
+  ["cloud: the on-demand Linux meter of a VM size, divided by its GPUs, against the index", async () => {
+    const item = (o) => ({ type: "Consumption", unitOfMeasure: "1 Hour", productName: "Virtual Machines NDsr H100 v5 Series", meterName: "ND96isrH100v5", retailPrice: 98.32, effectiveStartDate: "2023-12-01T00:00:00Z", ...o });
+    eq(onDemand([item({ meterName: "ND96isrH100v5 Spot", retailPrice: 18.17 }), item({ productName: "Virtual Machines NDsr H100 v5 Series Windows", retailPrice: 102.7 }), item({ meterName: "ND96isrH100v5 Low Priority", retailPrice: 19.66 }), item({})]),
+      { price: 98.32, since: "2023-12-01" }, "spot, low priority and Windows meters are not the list price");
+    eq(onDemand([item({}), item({ retailPrice: 99 })]), null, "two candidates: no number rather than a guess");
+    eq(onDemand([item({ type: "Reservation" })]), null);
+    eq(onDemand([]), null);
+    const asked = [];
+    const fake = async (url) => {
+      asked.push(decodeURIComponent(url));
+      if (url.includes("ND96isr_H100_v5")) return { ok: true, json: async () => ({ Items: [item({})] }) };
+      if (url.includes("NC24ads_A100_v4")) return { ok: true, json: async () => ({ Items: [item({ meterName: "NC24ads_A100_v4", productName: "NCads A100 v4 Series Linux", retailPrice: 3.673, effectiveStartDate: null })] }) };
+      if (url.includes("ND96amsr")) return { ok: false, json: async () => ({}) };
+      throw new Error("network");
+    };
+    const list = await fetchList(fake, 1000);
+    eq([asked.length, asked.every((u) => u.includes("armRegionName eq 'eastus'") && u.includes("priceType eq 'Consumption'"))], [SIZES.length, true]);
+    eq(list, { at: 1000, region: "eastus", sizes: { Standard_ND96isr_H100_v5: { price: 98.32, since: "2023-12-01" }, Standard_NC24ads_A100_v4: { price: 3.673, since: null } } }, "a size that fails or is not priced is left out");
+    const idx = { updatedAt: "2026-12-07T10:00:00.000Z", gpus: [
+      { gpu: "H100_SXM", label: "H100 SXM", index: 2.88, providers: 3, available: 68 },
+      { gpu: "A100_PCIE", label: "A100 PCIe 80GB", index: 1.18, providers: 2 },
+      { gpu: "A100_SXM", label: "A100 SXM 80GB", index: 1.49, providers: 3, available: 127 }, // no list price read: not compared
+      { gpu: "RTX4090", label: "RTX 4090", index: 0.4, providers: 4, available: 200 },      // no such GPU in the cloud table
+    ] };
+    const c = buildCloud(idx, list);
+    eq(c.gpus.map((g) => [g.gpu, g.index, g.cloud.perGpuHour, g.times, g.lowerPct, g.available]), [["H100_SXM", 2.88, 12.29, 4.3, 76.6, 68], ["A100_PCIE", 1.18, 3.673, 3.1, 67.9, null]]);
+    eq([c.gpus[0].cloud.vmPerHour, c.gpus[0].cloud.gpus, c.gpus[0].cloud.priceSince, c.listReadAt], [98.32, 8, "2023-12-01", "1970-01-01T00:00:01.000Z"]);
+    eq([buildCloud(idx, null).gpus, buildCloud(null, list).gpus], [[], []], "no list or no index: nothing compared");
   }],
   ["volatility: ranges and hourly moves from complete hours of the current method", () => {
     const H = 3_600_000, end = METHOD_SINCE + 30 * H, now = end + 20 * 60_000;

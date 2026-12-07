@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open market vs cloud list price · FLOPX</title>
+<meta name="description" content="The price of a GPU-hour on open marketplaces (the FLOPX index) next to the on-demand list price of the same GPU inside an Azure virtual machine, read live from Azure's public price API. A comparison of prices, not of services.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.cl-list{padding:6px 28px}
+.cl-row{display:grid;grid-template-columns:210px minmax(260px,1fr) 190px;gap:36px;align-items:center;padding:30px 0;border-bottom:1px solid var(--border)}
+.cl-row:last-child{border-bottom:0}
+.cl-name a{color:var(--text);text-decoration:none;font:700 34px/1 var(--head);text-transform:uppercase}
+.cl-name small{display:block;margin-top:10px;font:12px/1.5 var(--mono);color:var(--muted)}
+.cl-bars{display:grid;grid-template-columns:150px 1fr 84px;gap:12px 16px;align-items:center;font:13px var(--mono)}
+.cl-bars span,.cl-vm{color:var(--muted)}
+.cl-vm{grid-column:2/-1;font-style:normal;line-height:1.5}
+.cl-bars b{font:500 19px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.cl-bar{height:16px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--text);overflow:hidden}
+.cl-bar i{display:block;height:100%;min-width:16px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--text)}
+.cl-bar i.open{background:var(--hi)}
+.cl-bar i.list{background:var(--text)}
+.cl-x{text-align:right;font:700 76px/1 var(--head);font-variant-numeric:tabular-nums}
+.cl-x small{display:block;margin-top:10px;font:500 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cl-empty{padding:22px 0;color:var(--muted);font:13px var(--mono)}
+.cl-how{padding:8px 22px}
+.cl-how p{margin:0;padding:14px 0;line-height:1.6;border-bottom:1px solid var(--border)}
+.cl-how p:last-child{border-bottom:0}
+@media (max-width:1000px){.cl-row{grid-template-columns:1fr auto;gap:18px 20px}.cl-bars{grid-column:1/-1;grid-row:2;grid-template-columns:96px 1fr 70px;gap:12px}.cl-bars b{font-size:17px}.cl-vm{grid-column:1/-1}.cl-x{font-size:56px}}
+</style>
+</head>
+<body data-page="Cloud">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx cloud</div>
+  <h1>Open market vs<br>cloud list price</h1>
+  <p class="lede">The same GPU model, two prices for one hour of it: what open marketplaces ask, and what it costs inside an on-demand virtual machine at a large cloud. Both read live. A comparison of prices, not of services.</p>
+</div></section>
+
+<main class="wrap">
+  <section class="sec">
+    <div class="num-eb">01 / One GPU-hour, two prices</div>
+    <div class="panel cl-list" id="c-rows"><div class="cl-empty">Loading…</div></div>
+    <p class="mu small" style="margin-top:16px;max-width:860px;line-height:1.6" id="c-src">&nbsp;</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / What is and is not being compared</div>
+    <div class="panel cl-how" id="c-notes"></div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">03 / How the numbers are made</div>
+    <div class="panel cl-how">
+      <p><b>Open market.</b> The <a class="acc" href="docs.html#method">FLOPX index</a> of the GPU: the median of what each open marketplace asks for one GPU for one hour, recomputed every 5 minutes.</p>
+      <p><b>Cloud list price.</b> The pay-as-you-go price of one Azure virtual machine size, Linux, East US, read from the <a class="acc" href="https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices" target="_blank" rel="noopener">Azure Retail Prices API</a> at most twice a day, divided by the number of GPUs in the machine. Spot, low-priority and Windows prices are not used.</p>
+      <p><b>Which machine.</b> For each GPU, the size whose GPUs are that exact model according to Microsoft's own size pages. A GPU with no such size, or one the API does not price in this region, is not listed.</p>
+      <p><b>Over the API.</b> <a class="acc" href="/v1/cloud">/v1/cloud</a> returns the same rows with the machine, its price and the date that price took effect.</p>
+    </div>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (x) => "$" + x.toFixed(2);
+  const when = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) + ", " + iso.slice(11, 16) + " UTC";
+  async function load() {
+    try {
+      const c = await (await fetch(BASE + "/v1/cloud")).json();
+      if (!c.gpus || !c.gpus.length) { $("c-rows").innerHTML = `<div class="cl-empty">No GPU is priced on both sides right now.</div>`; return; }
+      $("c-rows").innerHTML = c.gpus.map((g) => {
+        const k = g.cloud, w = Math.max(3, (g.index / k.perGpuHour) * 100).toFixed(1);
+        return `<div class="cl-row">
+          <div class="cl-name"><a href="gpu.html?id=${encodeURIComponent(g.gpu)}">${esc(g.label)}</a><small>${g.providers} marketplace${g.providers === 1 ? "" : "s"}${g.available != null ? ` · ${g.available} rentable now` : ""}</small></div>
+          <div class="cl-bars">
+            <span>Open market</span><div class="cl-bar"><i class="open" style="width:${w}%"></i></div><b>${usd(g.index)}</b>
+            <span>${esc(k.provider)} list price</span><div class="cl-bar"><i class="list" style="width:100%"></i></div><b>${usd(k.perGpuHour)}</b>
+            <em class="cl-vm">${esc(k.size)}: ${esc(k.vm)} · ${usd(k.vmPerHour)} an hour for the machine</em>
+          </div>
+          <div class="cl-x">${g.times.toFixed(1)}×<small>list price over open market</small></div>
+        </div>`;
+      }).join("");
+      $("c-src").innerHTML = `Index of ${esc(when(c.updatedAt))}. Cloud prices: ${esc(c.source)}; read ${esc(when(c.listReadAt))}. Per GPU-hour, USD. Refreshed every 5 minutes from <a class="acc" href="/v1/cloud">/v1/cloud</a>.`;
+      $("c-notes").innerHTML = c.notes.map((n) => `<p>${esc(n)}</p>`).join("");
+    } catch {
+      $("c-rows").innerHTML = `<div class="cl-empty">Could not load /v1/cloud.</div>`;
+    }
+  }
+  load();
+  setInterval(load, 300000);
+})();
+</script>
+</body>
+</html>
