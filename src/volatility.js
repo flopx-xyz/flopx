@@ -51,7 +51,7 @@ function describe(a) {
 export function buildVolatility(rows, gpus, now, days = 7) {
   days = Math.max(1, Math.min(MAX_DAYS, Math.floor(days) || 7));
   const end = Math.floor(now / HOUR) * HOUR; // the hour in progress is not complete: left out
-  const start = Math.max(end - days * DAY, METHOD_SINCE);
+  const start = Math.min(end, Math.max(end - days * DAY, METHOD_SINCE)); // right after a change of method: an empty window, not a negative one
   /** @type {Record<string, Array<{t:number, v:number}>>} */ const by = {};
   for (const r of rows) {
     const t = Number(r.t), v = Number(r.v);
