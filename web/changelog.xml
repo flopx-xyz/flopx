@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Sun, 06 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 07 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.34.0: Status history</title>
+<link>https://flopx.xyz/changelog#v0.34.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.34.0</guid>
+<pubDate>Mon, 07 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Status history. The status page used to show the last 24 hours. It now keeps the record since the first run: the index runs every 5 minutes, so every 5-minute slot since 1 December is either a stored run or a missed one, and both are counted, day by day.&lt;/p&gt;&lt;p&gt;Missed runs are listed with their time. Each data source shows how many runs it answered since it joined. Oracle pushes are counted, with the longest wait between two.&lt;/p&gt;&lt;p&gt;Incidents are written up on the same page: what happened, the cause and the fix. The first entry is the ten minutes on 6 December.&lt;/p&gt;&lt;p&gt;The same record over the API: /v1/status/history, computed from the run log on each request. /v1/status and the new endpoint are now in the OpenAPI file.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/578b596a295427a3793fa1d06d136603c01b351a"&gt;Commit 578b596&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.33.0: Build on the oracle</title>
 <link>https://flopx.xyz/changelog#v0.33.0</link>
