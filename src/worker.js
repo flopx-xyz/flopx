@@ -65,9 +65,9 @@ export async function store(db, run) {
   const stmts = [
     db.prepare("INSERT OR REPLACE INTO runs (ts, method, providers) VALUES (?, ?, ?)").bind(run.at, METHOD_VERSION, JSON.stringify(run.providers)),
     ...run.rows.map((r) =>
-      db.prepare("INSERT OR REPLACE INTO points (gpu, ts, idx, min, max, providers, offers, available, by_provider, raw_provider, held) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      db.prepare("INSERT OR REPLACE INTO points (gpu, ts, idx, min, max, providers, offers, available, by_provider, raw_provider, held, supply) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(r.gpu, run.at, r.index, r.min, r.max, r.providers, r.offers, r.available ?? null, JSON.stringify(r.byProvider), JSON.stringify(r.rawByProvider ?? r.byProvider),
-          r.held?.length ? JSON.stringify(Object.fromEntries(r.held.map((h) => [h.provider, h.since]))) : null),
+          r.held?.length ? JSON.stringify(Object.fromEntries(r.held.map((h) => [h.provider, h.since]))) : null, r.supply ? JSON.stringify(r.supply) : null),
     ),
     // Hourly average of every GPU for the running hour, recomputed from its runs: baskets read this table instead of every point.
     db.prepare("INSERT OR REPLACE INTO hourly (gpu, t, v, n) SELECT gpu, ?1, AVG(idx), COUNT(*) FROM points WHERE ts >= ?1 AND ts < ?2 GROUP BY gpu").bind(Math.floor(run.at / HOUR) * HOUR, Math.floor(run.at / HOUR) * HOUR + HOUR),
@@ -105,6 +105,8 @@ async function latestIndex(db) {
         gpu: r.gpu, label: GPU_BY_ID[r.gpu]?.label ?? r.gpu, vram: GPU_BY_ID[r.gpu]?.vram, tier: GPU_BY_ID[r.gpu]?.tier,
         index: r.idx, min: r.min, max: r.max, providers: r.providers, offers: r.offers,
         available: r.available ?? null,
+        // GPUs listed and free at each provider in this run; free is null where a provider does not report it
+        supply: r.supply ? JSON.parse(r.supply) : null,
         byProvider: JSON.parse(r.by_provider),
         rawByProvider: JSON.parse(r.raw_provider || r.by_provider),
         // method v3: providers priced this run but left out of the index for sitting far from all the others

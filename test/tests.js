@@ -1379,4 +1379,14 @@ tests.push(
     eq((await get("gpu=H100_SXM&at=2999-01-01")).status, 400);
     eq((await get("gpu=H100_SXM&at=2026-12-05&window=7d")).status, 400);
   }],
+  ["supply: GPUs listed and free at each provider survive smoothing", () => {
+    const rows = computeIndex([
+      { provider: "a", gpu: "H200", price: 4, count: 10, available: 6 }, { provider: "a", gpu: "H200", price: 4.2, count: 2, available: 2 },
+      { provider: "b", gpu: "H200", price: 5, count: 3 },
+    ]);
+    const [r] = smooth(rows, [], Date.now());
+    eq(r.supply.a.listed, 12); eq(r.supply.a.free, 8);
+    eq(r.supply.b.listed, 3); eq(r.supply.b.free, null); // b does not report availability
+    eq(r.offers, 15); eq(r.available, 8);
+  }],
 );

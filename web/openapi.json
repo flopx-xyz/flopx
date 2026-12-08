@@ -1867,6 +1867,11 @@
             },
             "description": "Each provider's median in this run only (method v2)."
           },
+          "supply": {
+            "type": ["object", "null"],
+            "additionalProperties": { "type": "object", "properties": { "listed": { "type": "integer", "description": "GPUs listed at this provider in this run" }, "free": { "type": ["integer", "null"], "description": "Of those, rentable right now. Null when the provider does not report it." } } },
+            "description": "GPUs listed and free at each provider in this run, to compare availability across marketplaces. A provider whose price is held has no entry. Null on runs stored before this field existed."
+          },
           "change24h": {
             "type": [
               "number",

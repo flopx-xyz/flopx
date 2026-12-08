@@ -33,6 +33,18 @@
     $("g-prov").innerHTML = FX.providerBars(g) + `<table style="margin-top:20px"><thead><tr><th>Provider</th><th>Median</th><th>vs index</th></tr></thead><tbody>` +
       Object.entries(g.byProvider).map(([p, v]) => { const d = (v / g.index - 1) * 100; return `<tr><td>${esc(pname(p))}${FX.heldNote(g, p)}</td><td class="mono">${usd(v)}/hr</td><td class="mono ${d <= 0 ? "up" : "dn"}">${d >= 0 ? "+" : ""}${d.toFixed(1)}%</td></tr>`; }).join("") + `</tbody></table>`;
 
+    // GPUs listed and free at each marketplace in this run. Not every marketplace reports how many are free.
+    const sup = Object.entries(g.supply || {}).sort(([, a], [, b]) => (b.free ?? -1) - (a.free ?? -1) || b.listed - a.listed);
+    $("g-sup").innerHTML = sup.length ? sup.map(([p, x]) => {
+      const known = x.free != null, pct = known && x.listed ? Math.min(100, (x.free / x.listed) * 100) : 0;
+      return `<div class="sup-row"><div class="sup-name">${esc(pname(p))}</div>
+        <div class="sup-bar${known ? "" : " na"}">${known ? `<i style="width:${pct.toFixed(1)}%"></i>` : ""}</div>
+        <div class="sup-leg">${known ? `${x.free} of ${x.listed} listed` : `${x.listed} listed, free not reported`}</div>
+        <div class="sup-n">${known ? x.free : "–"}<small>free now</small></div></div>`;
+    }).join("") : `<div class="sup-empty">No per-marketplace counts for this run yet.</div>`;
+    const heldNow = (g.held || []).map((h) => pname(h.provider));
+    $("g-sup-note").textContent = sup.length ? "Counted in the latest run of the index, every 5 minutes. A marketplace that does not say how many GPUs are free shows a dash, not zero." + (heldNow.length ? ` ${heldNow.join(" and ")} listed nothing in this run; ${heldNow.length > 1 ? "their prices are" : "its price is"} held.` : "") : "";
+
     const origin = location.protocol.startsWith("http") ? location.origin : "https://flopx.xyz";
     $("g-code").textContent = `# latest index for ${g.label}
 curl -s ${origin}/v1/index | jq '.gpus[] | select(.gpu=="${g.gpu}")'

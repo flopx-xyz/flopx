@@ -180,8 +180,10 @@ export function smooth(rows, history, at, hold = 0) {
       }
     }
     const { parts, ...rest } = r;
+    // GPUs listed and free at each provider in this run. A held provider has no offers this run, so it is absent.
+    const supply = parts ? Object.fromEntries(Object.entries(parts).map(([p, x]) => [p, { listed: x.offers, free: x.available }])) : null;
     return {
-      ...rest, index: round4(median(meds)), providers: meds.length, byProvider: sm, rawByProvider: r.byProvider,
+      ...rest, ...(supply ? { supply } : {}), index: round4(median(meds)), providers: meds.length, byProvider: sm, rawByProvider: r.byProvider,
       min: round4(Math.min(min, ...meds)), max: round4(Math.max(max, ...meds)), offers, available,
       ...(excluded.length ? { excluded } : {}),
       ...(held.some((h) => !out.includes(h.provider)) ? { held: held.filter((h) => !out.includes(h.provider)) } : {}),

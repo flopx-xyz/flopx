@@ -29,6 +29,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.40.0"><span class="ver">v0.40.0</span><time class="date" datetime="2026-12-08">2026-12-08</time></h2>
+    <ul>
+      <li><b>Where is it free right now?</b> Every GPU page now shows the GPUs listed and free at each marketplace, side by side. Asked for on X the same morning.</li>
+      <li>A marketplace that does not report how many GPUs are free shows a dash, not zero. A marketplace whose price is held listed nothing in that run and has no row.</li>
+      <li>The same over the API: <code>supply</code> on every GPU in <a class="acc" href="/v1/index">/v1/index</a>, with <code>listed</code> and <code>free</code> per marketplace. It starts with this release; earlier runs do not have it.</li>
+    </ul>
     <h2 id="v0.39.0"><span class="ver">v0.39.0</span><time class="date" datetime="2026-12-08">2026-12-08</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/869c9f586306db55fdd27814b7c64a0e83e9aa7a" target="_blank" rel="noopener">commit 869c9f5</a></h2>
     <ul>
       <li><b>Your GPU job, as a receipt.</b> <a class="acc" href="receipt.html">A new page</a>: pick a GPU, how many and for how long, and get the total at the live index price on a receipt you can download as an image or share. A link carries the same numbers.</li>
