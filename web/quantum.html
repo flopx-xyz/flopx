@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quantum compute prices · FLOPX</title>
-<meta name="description" content="What an hour, a task and a shot cost on cloud quantum computers: AWS Braket, IBM Quantum and Azure Quantum list prices next to the FLOPX H100 index.">
+<meta name="description" content="What an hour, a task and a shot cost on cloud quantum computers, the price per qubit, and a record of every price change: AWS Braket, IBM Quantum and Azure Quantum list prices next to the FLOPX H100 index.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
@@ -22,8 +22,20 @@
 .qp p b{color:var(--text);font-weight:600}
 .qp td.mono,.qp th.mono{font-family:var(--mono)}
 .qp td.note{color:var(--muted);font-size:12px;max-width:360px}
-.bar{display:inline-block;width:110px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);vertical-align:middle;margin-right:10px;overflow:hidden}
-.bar i{display:block;height:100%;background:#fff}
+.bar{display:inline-block;width:110px;height:6px;border-radius:3px;background:var(--border);vertical-align:middle;margin-right:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--text)}
+.ql{padding:6px 28px}
+.ql-row{display:grid;grid-template-columns:130px 1fr auto 110px;gap:24px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+.ql-row:last-child{border-bottom:0}
+.ql-row time{font:13px var(--mono);color:var(--muted)}
+.ql-row .w{font:700 20px/1.1 var(--head);text-transform:uppercase;color:var(--text)}
+.ql-row .w small{display:block;margin-top:6px;font:13px var(--mono);text-transform:none;color:var(--muted)}
+.ql-row .v{font:15px var(--mono);color:var(--text)}
+.ql-row .p{font:700 22px/1 var(--head);text-align:right;color:var(--text)}
+.ql-none{padding:26px 0}
+.ql-none b{display:block;font:700 26px/1.15 var(--head);text-transform:uppercase;color:var(--text)}
+.ql-none span{display:block;margin-top:10px;font:13px/1.5 var(--mono);color:var(--muted)}
+@media (max-width:900px){.ql-row{grid-template-columns:1fr auto;gap:8px 16px}.ql{padding:6px 20px}}
 .qc-f{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px}
 .qc-f label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .qc-f input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:15px var(--mono)}
@@ -69,26 +81,33 @@
 
   <section class="sec">
     <div class="num-eb">03 / AWS Braket</div>
-    <div class="panel" style="overflow-x:auto"><table>
-      <thead><tr><th>QPU</th><th class="mono">Per task</th><th class="mono">Per shot</th><th class="mono">1 task × 1,000 shots</th><th class="mono">Reserved hour</th><th>Price list</th></tr></thead>
-      <tbody id="q-aws"><tr><td colspan="6" class="mu">Loading…</td></tr></tbody>
+    <div class="panel" style="overflow-x:auto;overflow-y:hidden"><table>
+      <thead><tr><th>QPU</th><th class="mono">Per task</th><th class="mono">Per shot</th><th class="mono">1 task × 1,000 shots</th><th class="mono">Reserved hour</th><th class="mono">Qubits</th><th class="mono">Hour per qubit</th></tr></thead>
+      <tbody id="q-aws"><tr><td colspan="7" class="mu">Loading…</td></tr></tbody>
     </table></div>
     <p class="small" id="q-aws-src" style="margin-top:16px"></p>
   </section>
 
   <section class="sec">
-    <div class="num-eb">04 / IBM Quantum &amp; Azure Quantum</div>
-    <div class="panel" style="overflow-x:auto"><table>
+    <div class="num-eb">04 / Price changes</div>
+    <div class="panel ql" id="q-log"><div class="mu" style="padding:20px 0">Loading…</div></div>
+    <p class="small" style="margin-top:16px">We read the AWS price list twice a day and compare it with the previous read. Every price that moved is written down here with the old and the new value. Prices changed before we started watching are not here.</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">05 / IBM Quantum &amp; Azure Quantum</div>
+    <div class="panel" style="overflow-x:auto;overflow-y:hidden"><table>
       <thead><tr><th>System</th><th>Via</th><th class="mono">Per hour</th><th>How it is billed</th></tr></thead>
       <tbody id="q-other"></tbody>
     </table></div>
   </section>
 
   <section class="sec">
-    <div class="num-eb">05 / How to read this</div>
+    <div class="num-eb">06 / How to read this</div>
     <p><b>These are list prices, not a market.</b> GPU rentals change every few minutes as hosts compete; quantum providers publish one price list and change it rarely. That is why quantum prices are a reference table here and are not part of the GPU index or the on-chain oracle.</p>
     <p><b>An hour is not the same work.</b> "Reserved hour" is a whole QPU booked for you (Braket Direct); IBM and Azure Rigetti rates are QPU runtime converted to an hour. A QPU hour and a GPU hour do completely different jobs: you do not train or serve an LLM on a quantum computer. The H100 figure is there for scale only.</p>
     <p><b>Most real use is per task.</b> On AWS a job costs $0.30 per task plus a per-shot fee, so a 1,000-shot experiment costs from under a dollar to about $80 depending on the machine.</p>
+    <p><b>Hour per qubit is a size-adjusted price, not a ranking.</b> It divides the reserved hour by the number of physical qubits the maker states. Qubits are not alike: trapped ions, superconducting circuits and neutral atoms differ in error rates, connectivity and what they can run, and QuEra Aquila is an analog machine. A cheap qubit is not a better one.</p>
     <p class="small">Data: <a class="acc" href="/v1/quantum">GET /v1/quantum</a>. AWS Braket rows refresh twice a day from the official AWS Price List API; IBM and Azure rows are checked by hand on the date shown, with a link to each source. Not financial advice.</p>
   </section>
 </main>
@@ -119,7 +138,14 @@
       ["1,000 shots from", usd(cheap1k), "One task of 1,000 shots on the cheapest AWS QPU."],
     ];
     $("q-k").innerHTML = k.map(([a, b, p]) => `<div><span>${a}</span><b>${b}</b><p>${esc(p)}</p></div>`).join("");
-    $("q-aws").innerHTML = aws.map((s) => `<tr><td>${esc(s.system)}</td><td class="mono">${usd(s.perTask)}</td><td class="mono">${shot(s.perShot)}</td><td class="mono">${usd(s.cost1kShots)}</td><td class="mono"><span class="bar"><i style="width:${Math.round(s.perHour / maxH * 100)}%"></i></span>${usd(s.perHour)}</td><td class="mu">${s.live ? "AWS Price List API" : "pricing page"}</td></tr>`).join("");
+    $("q-aws").innerHTML = aws.map((s) => `<tr><td>${esc(s.system)}</td><td class="mono">${usd(s.perTask)}</td><td class="mono">${shot(s.perShot)}</td><td class="mono">${usd(s.cost1kShots)}</td><td class="mono"><span class="bar"><i style="width:${Math.round(s.perHour / maxH * 100)}%"></i></span>${usd(s.perHour)}</td><td class="mono"><a class="acc" href="${esc(s.qubitsSource)}" target="_blank" rel="noopener">${s.qubits}</a></td><td class="mono">${usd(s.perHourPerQubit, 0)}</td></tr>`).join("");
+    const what = { perTask: "per task", perShot: "per shot", perHour: "reserved hour" };
+    const money = (f, v) => f === "perShot" ? shot(v) : usd(v);
+    const ch = q.changes || { items: [] };
+    const since = ch.since ? ch.since.slice(0, 10) : null;
+    $("q-log").innerHTML = ch.items.length
+      ? ch.items.map((c) => `<div class="ql-row"><time datetime="${esc(c.at)}">${esc(c.at.slice(0, 10))}</time><div class="w">${esc(c.system)}<small>${esc(what[c.field] || c.field)} · ${esc(c.via)}</small></div><div class="v">${money(c.field, c.from)} → ${money(c.field, c.to)}</div><div class="p">${c.changePct > 0 ? "+" : ""}${c.changePct}%</div></div>`).join("")
+      : `<div class="ql-none"><b>${since ? "No price has moved since " + esc(since) : "Watching starts with the next read"}</b><span>${ch.tracked || 18} prices on ${aws.length} quantum computers, compared twice a day.</span></div>`;
     $("q-aws-src").innerHTML = `Source: <a class="acc" href="https://aws.amazon.com/braket/pricing/" target="_blank" rel="noopener">aws.amazon.com/braket/pricing</a>${q.awsPublishedAt ? ` · AWS price list published ${esc(q.awsPublishedAt.slice(0, 10))}` : ""}${q.updatedAt ? ` · read by FLOPX ${esc(q.updatedAt.slice(0, 16).replace("T", " "))} UTC` : ""}.`;
     // 02: one experiment priced on every system billed per task and per shot (AWS Braket on demand)
     const billed = aws.filter((x) => x.perTask > 0 && x.perShot > 0);
@@ -138,7 +164,7 @@
     for (const id of ["qc-t", "qc-s"]) $(id).addEventListener("input", calc);
     calc();
     $("q-other").innerHTML = other.map((s) => `<tr><td>${esc(s.system)}</td><td>${esc(s.via)}</td><td class="mono">${s.perHour ? usd(s.perHour) : s.perMonth ? usd(s.perMonth) + "/mo" : "–"}</td><td class="note">${esc(s.note)} · <a class="acc" href="${esc(s.source)}" target="_blank" rel="noopener">${esc(host(s.source))}</a>, checked ${esc(q.checked)}</td></tr>`).join("");
-  }).catch(() => { $("q-aws").innerHTML = `<tr><td colspan="6" class="mu">Could not load /v1/quantum.</td></tr>`; });
+  }).catch(() => { $("q-aws").innerHTML = `<tr><td colspan="7" class="mu">Could not load /v1/quantum.</td></tr>`; });
 })();
 </script>
 </body>

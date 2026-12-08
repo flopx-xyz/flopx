@@ -27,7 +27,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, AWS_DEVICES } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, AWS_DEVICES } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -568,6 +568,25 @@ tests.push(
     eq(t.perHourRange, { min: 2500, max: 7200 });
     eq(t.multipleOfH100, { min: 1000, max: 2880 });
     eq(quantumTable(null, null).multipleOfH100, null, "no GPU index, no comparison");
+    eq([g.qubits, g.perHourPerQubit], [20, 150], "reserved hour divided by the qubits the maker states");
+  }],
+  ["quantum price log: only prices that really moved are recorded, newest first", () => {
+    const snap = (garnet, at) => ({ fetchedAt: at, devices: { Garnet: garnet, Aquila: { perTask: 0.3, perShot: 0.01, perHour: 2500 } } });
+    const a = snap({ perTask: 0.3, perShot: 0.00145, perHour: 3000 }, Date.UTC(2026, 11, 8));
+    const b = snap({ perTask: 0.3, perShot: 0.0016, perHour: 2700 }, Date.UTC(2026, 11, 9));
+    eq(diffBraket(null, a), [], "first read has nothing to compare with");
+    eq(diffBraket(a, a), [], "same prices, no entry");
+    const d = diffBraket(a, b);
+    eq(d.map((c) => [c.system, c.field, c.from, c.to, c.changePct]), [["IQM Garnet", "perShot", 0.00145, 0.0016, 10.3], ["IQM Garnet", "perHour", 3000, 2700, -10]]);
+    eq(d[0].at, "2026-12-09T00:00:00.000Z");
+    eq(diffBraket(a, { fetchedAt: 1, devices: { Garnet: { perTask: 0.3 } } }), [], "a price missing from one read is not a change");
+    const log0 = appendLog(null, [], Date.UTC(2026, 11, 8));
+    eq(log0, { since: "2026-12-08T00:00:00.000Z", changes: [] }, "the log starts empty with the day watching began");
+    const log1 = appendLog(log0, d, Date.UTC(2026, 11, 9));
+    eq([log1.since, log1.changes.length], ["2026-12-08T00:00:00.000Z", 2], "since never moves");
+    const t = quantumTable(b, null, log1);
+    eq([t.changes.since, t.changes.tracked, t.changes.items.length], ["2026-12-08T00:00:00.000Z", 18, 2]);
+    eq(quantumTable(b, null).changes, { since: null, tracked: 18, items: [] }, "no log yet");
   }],
   ["GeckoTerminal trades fill the swap log when the RPC refuses", () => {
     const t = (block, kind, from, to, ts) => ({ attributes: { block_number: block, kind, from_token_amount: from, to_token_amount: to, block_timestamp: ts, is_anomalous: false } });

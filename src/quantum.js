@@ -9,15 +9,52 @@ const AWS_PRICE = "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/Amazo
 export const AWS_REGIONS = ["us-east-1", "us-west-1", "eu-north-1"];
 const AWS_SOURCE = "https://aws.amazon.com/braket/pricing/";
 
-/** QPUs currently listed on the AWS Braket pricing page. device = `devicename` in the AWS price list. */
+/**
+ * QPUs currently listed on the AWS Braket pricing page. device = `devicename` in the AWS price list.
+ * qubits = physical qubits as stated on qubitsSource (checked 2026-12-08).
+ */
 export const AWS_DEVICES = [
-  { provider: "AQT", device: "IBEX-Q1", system: "AQT IBEX-Q1" },
-  { provider: "IonQ", device: "Forte-1", system: "IonQ Forte" },
-  { provider: "IQM", device: "Emerald", system: "IQM Emerald" },
-  { provider: "IQM", device: "Garnet", system: "IQM Garnet" },
-  { provider: "QuEra", device: "Aquila", system: "QuEra Aquila" },
-  { provider: "Rigetti", device: "Cepheus-1-108Q", system: "Rigetti Cepheus" },
+  { provider: "AQT", device: "IBEX-Q1", system: "AQT IBEX-Q1", qubits: 12, qubitsSource: "https://www.aqt.eu/products/ibex-q1/" },
+  { provider: "IonQ", device: "Forte-1", system: "IonQ Forte", qubits: 36, qubitsSource: "https://ionq.com/quantum-systems/forte" },
+  { provider: "IQM", device: "Emerald", system: "IQM Emerald", qubits: 54, qubitsSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" },
+  { provider: "IQM", device: "Garnet", system: "IQM Garnet", qubits: 20, qubitsSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" },
+  { provider: "QuEra", device: "Aquila", system: "QuEra Aquila", qubits: 256, qubitsSource: "https://aws.amazon.com/braket/quantum-computers/quera/" },
+  { provider: "Rigetti", device: "Cepheus-1-108Q", system: "Rigetti Cepheus", qubits: 108, qubitsSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" },
 ];
+
+const FIELDS = ["perTask", "perShot", "perHour"];
+export const LOG_MAX = 200;
+
+/**
+ * Compare two AWS Braket price snapshots and list every price that moved.
+ * A price missing on either side is not a change: the list may simply have failed to parse.
+ * @param {{devices:Record<string, any>}|null} prev
+ * @param {{devices:Record<string, any>, fetchedAt?:number}} next
+ */
+export function diffBraket(prev, next) {
+  const out = [];
+  if (!prev?.devices || !next?.devices) return out;
+  const at = new Date(next.fetchedAt ?? Date.now()).toISOString();
+  for (const d of AWS_DEVICES) {
+    const a = prev.devices[d.device], b = next.devices[d.device];
+    if (!a || !b) continue;
+    for (const field of FIELDS) {
+      const from = Number(a[field]), to = Number(b[field]);
+      if (!(from > 0) || !(to > 0) || from === to) continue;
+      out.push({ at, system: d.system, via: "AWS Braket", field, from, to, changePct: Math.round((to / from - 1) * 1000) / 10 });
+    }
+  }
+  return out;
+}
+
+/**
+ * Add new changes to the stored log, newest first. `since` is when tracking began and never moves.
+ * @param {{since:string, changes:any[]}|null} log
+ */
+export function appendLog(log, changes, now = Date.now()) {
+  const base = log?.since ? log : { since: new Date(now).toISOString(), changes: [] };
+  return { since: base.since, changes: [...changes, ...(base.changes ?? [])].slice(0, LOG_MAX) };
+}
 
 /** Values from the AWS Braket pricing page on CHECKED, used until the first live refresh. */
 const AWS_FALLBACK = {
@@ -83,8 +120,9 @@ export async function fetchBraket(fetchFn) {
 /**
  * Build the public table. @param {{publishedAt?:string, fetchedAt?:number, devices:Record<string, any>}|null} live
  * @param {{index:number}|null} h100  current FLOPX H100 SXM index row, for scale
+ * @param {{since:string, changes:any[]}|null} [log]  price changes recorded so far
  */
-export function quantumTable(live, h100) {
+export function quantumTable(live, h100, log = null) {
   const aws = AWS_DEVICES.map((d) => {
     const v = { ...AWS_FALLBACK[d.device], ...(live?.devices?.[d.device] ?? {}) };
     return {
@@ -92,6 +130,8 @@ export function quantumTable(live, h100) {
       perTask: v.perTask, perShot: v.perShot,
       cost1kShots: Math.round((v.perTask + 1000 * v.perShot) * 100) / 100,
       perHour: v.perHour, hourKind: "reservation",
+      qubits: d.qubits, qubitsSource: d.qubitsSource,
+      perHourPerQubit: v.perHour > 0 ? Math.round((v.perHour / d.qubits) * 100) / 100 : null,
       note: "on demand: per task + per shot; reserved: per hour (Braket Direct)",
       source: AWS_SOURCE, live: !!live?.devices?.[d.device],
     };
@@ -111,7 +151,10 @@ export function quantumTable(live, h100) {
       "List prices, not a spot market: they change rarely and are not part of the GPU index or the oracle.",
       "perHour is a reserved or runtime hour of a whole QPU. A QPU hour and a GPU hour do different work; the H100 figure is for scale only.",
       "AWS Braket prices refresh twice a day from the official AWS Price List API; other rows are checked by hand on the date in `checked`.",
+      "perHourPerQubit divides the reserved hour by the physical qubits the maker states. Qubits differ in kind and quality between machines, so it is a size-adjusted price, not a ranking.",
+      "changes lists every AWS Braket price that moved between two of our reads since `changes.since`. An empty list means no price moved.",
     ],
+    changes: { since: log?.since ?? null, tracked: aws.length * FIELDS.length, items: log?.changes ?? [] },
     systems,
   };
 }

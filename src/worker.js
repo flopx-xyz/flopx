@@ -12,7 +12,7 @@ import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier } from "./access.js";
-import { fetchBraket, quantumTable, REFRESH_MS } from "./quantum.js";
+import { fetchBraket, quantumTable, diffBraket, appendLog, REFRESH_MS } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
 import { baskets, basketRows, customBasket } from "./baskets.js";
@@ -460,10 +460,11 @@ export async function handle(request, env, fetchFn = fetch) {
         return json({ chain: "Robinhood Chain", chainId: 4663, address: env.ORACLE_ADDRESS || null, live: !!(env.ORACLE_ADDRESS && env.ORACLE_KEY), lastRun: row ? JSON.parse(String(row.v)) : null, decimals: 6, deviation: DEVIATION, heartbeatSeconds: HEARTBEAT, source: "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" }, 200, 60);
       }
       if (p === "/v1/quantum") {
-        const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum'").first().catch(() => null);
+        const rows = (await env.DB.prepare("SELECT k, v FROM kv WHERE k IN ('quantum', 'quantum_log')").all().catch(() => null))?.results ?? [];
+        const kv = Object.fromEntries(rows.map((r) => [r.k, JSON.parse(String(r.v))]));
         const data = await latestIndex(env.DB);
         const h100 = data?.gpus?.find((g) => g.gpu === "H100_SXM") ?? null;
-        return json(quantumTable(row ? JSON.parse(String(row.v)) : null, h100), 200, 300);
+        return json(quantumTable(kv.quantum ?? null, h100, kv.quantum_log ?? null), 200, 300);
       }
       if (p === "/v1/models") return json({ models: MODELS.map(({ id, label, params }) => ({ id, label, params })), quant: Object.keys(QUANT) }, 200, 3600);
       if (p === "/v1/fit") {
@@ -649,9 +650,16 @@ export default {
       })().catch((e) => console.warn(`examples failed: ${e.message}`)));
       // Quantum list prices: refresh from the AWS Price List API twice a day.
       ctx.waitUntil((async () => {
-        const row = await env.DB.prepare("SELECT ts FROM kv WHERE k = 'quantum'").first().catch(() => null);
+        const row = await env.DB.prepare("SELECT v, ts FROM kv WHERE k = 'quantum'").first().catch(() => null);
         if (row && Date.now() - Number(row.ts) < REFRESH_MS) return;
         const q = await fetchBraket(fetch);
+        // Record every price that moved since the previous read, before the snapshot is replaced.
+        const changes = diffBraket(row ? JSON.parse(String(row.v)) : null, q);
+        const lrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum_log'").first().catch(() => null);
+        if (changes.length || !lrow) {
+          const log = appendLog(lrow ? JSON.parse(String(lrow.v)) : null, changes, q.fetchedAt);
+          await env.DB.prepare("INSERT INTO kv (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts").bind("quantum_log", JSON.stringify(log), q.fetchedAt).run();
+        }
         await env.DB.prepare("INSERT INTO kv (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts").bind("quantum", JSON.stringify(q), q.fetchedAt).run();
       })().catch((e) => console.warn(`quantum refresh failed: ${e.message}`)));
       return;

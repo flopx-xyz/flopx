@@ -29,6 +29,13 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.43.0"><span class="ver">v0.43.0</span><time class="date" datetime="2026-12-08">2026-12-08</time></h2>
+    <ul>
+      <li><b>A record of quantum price changes.</b> Every time we read the AWS Braket price list, twice a day, it is compared with the previous read. Each price that moved is written down with the date, the old value and the new one, and shown in a new section of the <a class="acc" href="quantum.html">quantum price table</a>. 18 prices on 6 quantum computers are watched. Changes made before we started watching are not in the record.</li>
+      <li><b>Price per qubit.</b> The AWS Braket table now shows how many physical qubits each machine has, with a link to the page that states it, and the reserved hour divided by that number. It is a size-adjusted price, not a ranking: qubits differ in kind and in error rates.</li>
+      <li><code>GET /v1/quantum</code> returns <code>qubits</code>, <code>qubitsSource</code> and <code>perHourPerQubit</code> for each AWS Braket system, and <code>changes</code> with the record of price changes.</li>
+      <li>Fixed: the bars in the "Reserved hour" column were invisible in the light theme.</li>
+    </ul>
     <h2 id="v0.42.0"><span class="ver">v0.42.0</span><time class="date" datetime="2026-12-08">2026-12-08</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/06d4495ff9f39e57a2007dec7b58da0c84c4b4c6" target="_blank" rel="noopener">commit 06d4495</a></h2>
     <ul>
       <li><b>What will my quantum experiment cost?</b> The <a class="acc" href="quantum.html">quantum price table</a> now has a calculator: enter tasks and shots per task and see the cost on every system billed that way, cheapest first, with the arithmetic in each row.</li>
