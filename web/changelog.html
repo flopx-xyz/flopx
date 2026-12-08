@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <h2 id="v0.43.0"><span class="ver">v0.43.0</span><time class="date" datetime="2026-12-08">2026-12-08</time></h2>
+    <h2 id="v0.43.0"><span class="ver">v0.43.0</span><time class="date" datetime="2026-12-08">2026-12-08</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/36d64e9e09d8dbd81d4b8ed93f771789da0aeaca" target="_blank" rel="noopener">commit 36d64e9</a></h2>
     <ul>
       <li><b>A record of quantum price changes.</b> Every time we read the AWS Braket price list, twice a day, it is compared with the previous read. Each price that moved is written down with the date, the old value and the new one, and shown in a new section of the <a class="acc" href="quantum.html">quantum price table</a>. 18 prices on 6 quantum computers are watched. Changes made before we started watching are not in the record.</li>
       <li><b>Price per qubit.</b> The AWS Braket table now shows how many physical qubits each machine has, with a link to the page that states it, and the reserved hour divided by that number. It is a size-adjusted price, not a ranking: qubits differ in kind and in error rates.</li>
