@@ -163,7 +163,7 @@
     };
     for (const id of ["qc-t", "qc-s"]) $(id).addEventListener("input", calc);
     calc();
-    $("q-other").innerHTML = other.map((s) => `<tr><td>${esc(s.system)}</td><td>${esc(s.via)}</td><td class="mono">${s.perHour ? usd(s.perHour) : s.perMonth ? usd(s.perMonth) + "/mo" : "–"}</td><td class="note">${esc(s.note)} · <a class="acc" href="${esc(s.source)}" target="_blank" rel="noopener">${esc(host(s.source))}</a>, checked ${esc(q.checked)}</td></tr>`).join("");
+    $("q-other").innerHTML = other.map((s) => `<tr><td>${esc(s.system)}</td><td>${esc(s.via)}</td><td class="mono">${s.perHour ? usd(s.perHour) : s.perMonth ? usd(s.perMonth) + "/mo" : s.perHourEur ? "€" + Number(s.perHourEur).toLocaleString("en-US") : "–"}</td><td class="note">${esc(s.note)} · <a class="acc" href="${esc(s.source)}" target="_blank" rel="noopener">${esc(host(s.source))}</a>, checked ${esc(q.checked)}</td></tr>`).join("");
   }).catch(() => { $("q-aws").innerHTML = `<tr><td colspan="7" class="mu">Could not load /v1/quantum.</td></tr>`; });
 })();
 </script>

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // FLOPX MCP server: GPU-hour prices for AI agents. Zero dependencies, stdio transport (newline-delimited JSON-RPC).
+// Also list prices of cloud quantum computers (quantum_prices, quantum_cost).
 // Data: the public FLOPX API (https://flopx.xyz), no key needed. Set FLOPX_API to point elsewhere,
 // FLOPX_API_KEY to send an API key (https://flopx.xyz/account) for a higher rate limit.
 import { createInterface } from "node:readline";
@@ -22,6 +23,15 @@ export function findGpu(gpus, q) {
   const k = norm(q);
   return gpus.find((g) => norm(g.gpu) === k) || gpus.find((g) => norm(g.label) === k) || gpus.find((g) => norm(g.gpu).startsWith(k) || norm(g.label).startsWith(k));
 }
+
+/** Cost of one experiment on every system billed per task and per shot, cheapest first. */
+export function quantumCost(systems, tasks, shots) {
+  return systems.filter((s) => s.perTask > 0 && s.perShot > 0)
+    .map((s) => ({ system: s.system, via: s.via, perTask: s.perTask, perShot: s.perShot, cost: Math.round((tasks * s.perTask + tasks * shots * s.perShot) * 100) / 100 }))
+    .sort((a, b) => a.cost - b.cost);
+}
+const whole = (x, d) => { const v = Math.round(Number(x)); return Number.isFinite(v) && v > 0 ? Math.min(v, 1e9) : d; };
+const money = (x) => "$" + Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const TOOLS = [
   {
@@ -86,6 +96,53 @@ const TOOLS = [
     },
   },
   {
+    name: "quantum_prices",
+    description: "List prices of cloud quantum computers (AWS Braket, IBM Quantum, Azure Quantum): fee per task and per shot, price of an hour, qubits and price per qubit-hour, plus every price change recorded so far. List prices, not a market.",
+    inputSchema: { type: "object", properties: {} },
+    async run() {
+      const d = await api("/v1/quantum");
+      const rows = d.systems.map((s) => {
+        const parts = [];
+        if (s.perTask) parts.push(`${money(s.perTask)}/task + $${s.perShot}/shot`);
+        if (s.perHour) parts.push(`${money(s.perHour)}/hour (${s.hourKind})`);
+        if (s.perHourEur) parts.push(`EUR ${s.perHourEur}/hour`);
+        if (s.perMonth) parts.push(`${money(s.perMonth)}/month`);
+        if (s.qubits) parts.push(`${s.qubits} qubits, ${money(s.perHourPerQubit)} per qubit-hour`);
+        return `${s.system} via ${s.via}: ${parts.join(", ") || s.note}`;
+      });
+      const ch = d.changes?.items ?? [];
+      const log = ch.length
+        ? "Price changes recorded:\n" + ch.map((c) => `${c.at.slice(0, 10)} ${c.system} ${c.field}: ${c.from} -> ${c.to} (${c.changePct > 0 ? "+" : ""}${c.changePct}%)`).join("\n")
+        : d.changes?.since ? `No AWS Braket price has moved since ${d.changes.since.slice(0, 10)}.` : "Price change record starts with the next read.";
+      return { text: `Quantum list prices (AWS rows read ${d.updatedAt ?? "from the pricing page"}, other rows checked ${d.checked}). A QPU hour and a GPU hour do different work.\n` + rows.join("\n") + "\n" + log, data: d };
+    },
+  },
+  {
+    name: "quantum_cost",
+    description: "Cost of a quantum experiment (tasks x shots per task) on every quantum computer billed per task and per shot (AWS Braket on demand), cheapest first. Optionally one system, e.g. \"IonQ Forte\". The machines differ in what they can run, so the cheapest is not always an option.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tasks: { type: "number", description: "number of tasks (circuits submitted)", default: 1 },
+        shots: { type: "number", description: "shots per task", default: 1000 },
+        system: { type: "string", description: "optional system name, e.g. IQM Garnet" },
+      },
+    },
+    async run({ tasks, shots, system }) {
+      const t = whole(tasks, 1), sh = whole(shots, 1000);
+      const d = await api("/v1/quantum");
+      let rows = quantumCost(d.systems, t, sh);
+      if (system) {
+        const k = norm(system);
+        const hit = rows.filter((r) => norm(r.system) === k || norm(r.system).includes(k));
+        if (!hit.length) return { text: `Unknown system "${system}". Billed per task and shot: ${rows.map((r) => r.system).join(", ")}`, isError: true };
+        rows = hit;
+      }
+      const lines = rows.map((r) => `${r.system} (${r.via}): ${money(r.cost)} = ${t} x $${r.perTask} + ${t * sh} x $${r.perShot}`);
+      return { text: `${t} task(s) of ${sh} shot(s), on-demand list prices:\n` + lines.join("\n") + `\nReceipt: https://flopx.xyz/receipt?q=${encodeURIComponent(rows[0].system)}&tasks=${t}&shots=${sh}`, data: rows };
+    },
+  },
+  {
     name: "list_models",
     description: "Models that fit_model knows by id.",
     inputSchema: { type: "object", properties: {} },
@@ -108,7 +165,7 @@ async function onMessage({ id, method, params }) {
         protocolVersion: params?.protocolVersion || "2025-06-18",
         capabilities: { tools: {} },
         serverInfo: { name: "flopx", version: VERSION },
-        instructions: "FLOPX is an open GPU-hour price index. Use gpu_prices / gpu_price for fair rental prices and fit_model to size and price a deployment.",
+        instructions: "FLOPX is an open GPU-hour price index. Use gpu_prices / gpu_price for fair rental prices and fit_model to size and price a deployment. quantum_prices / quantum_cost give list prices of cloud quantum computers and the cost of an experiment.",
       });
     case "ping":
       return reply(id, {});

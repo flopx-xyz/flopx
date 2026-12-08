@@ -3,7 +3,7 @@
 // AWS Braket is refreshed from the official AWS Price List API; IBM and Azure are list prices
 // checked by hand on the provider page (see `checked` and `source` on every row).
 
-export const CHECKED = "2026-12-03";
+export const CHECKED = "2026-12-08";
 export const REFRESH_MS = 12 * 3_600_000;
 const AWS_PRICE = "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBraket/current";
 export const AWS_REGIONS = ["us-east-1", "us-west-1", "eu-north-1"];
@@ -70,11 +70,13 @@ const AWS_FALLBACK = {
 export const OTHER = [
   { provider: "IBM", system: "IBM Quantum (Pay-As-You-Go)", via: "IBM Quantum Platform", perHour: 96 * 60, hourKind: "runtime", note: "$96 per minute of QPU time, billed per second", source: "https://www.ibm.com/quantum/products" },
   { provider: "IBM", system: "IBM Quantum (Flex)", via: "IBM Quantum Platform", perHour: 72 * 60, hourKind: "runtime", note: "$72 per minute, from 400 minutes a year", source: "https://www.ibm.com/quantum/products" },
-  { provider: "IBM", system: "IBM Quantum (Premium)", via: "IBM Quantum Platform", perHour: 48 * 60, hourKind: "runtime", note: "$48 per minute, from 5,200 minutes a year", source: "https://www.ibm.com/quantum/products" },
+  { provider: "IBM", system: "IBM Quantum (Premium)", via: "IBM Quantum Platform", perHour: 48 * 60, hourKind: "runtime", note: "$48 per minute, from 5,200 minutes, on a rolling window", source: "https://www.ibm.com/quantum/products" },
   { provider: "Rigetti", system: "Rigetti Cepheus", via: "Azure Quantum", perHour: 0.02 * 100 * 3600, hourKind: "runtime", note: "$0.02 per 10 ms of job execution time", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "IonQ", system: "IonQ Aria 1", via: "Azure Quantum", perProgramMin: 12.4166, perHour: null, hourKind: null, note: "gate-based: $0.000220 per 1-qubit-gate shot, $0.000975 per 2-qubit-gate shot; minimum $12.42 per program ($97.50 with error mitigation)", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "IonQ", system: "IonQ Forte", via: "Azure Quantum", perProgramMin: 25.7899, perHour: null, hourKind: null, note: "gate-based: $0.0001645 per 1-qubit-gate shot, $0.001121 per 2-qubit-gate shot; minimum $25.79 per program ($168.20 with error mitigation)", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "Quantinuum", system: "Quantinuum H2 (Standard)", via: "Azure Quantum", perMonth: 125_000, perHour: null, hourKind: null, note: "monthly subscription, 10k HQCs", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
+  { provider: "Quantinuum", system: "Quantinuum H2 (Premium)", via: "Azure Quantum", perMonth: 175_000, perHour: null, hourKind: null, note: "monthly subscription, 17k HQCs with priority access", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
+  { provider: "Pasqal", system: "Pasqal Fresnel", via: "Azure Quantum", perHourEur: 3000, perHour: null, hourKind: null, note: "EUR 3,000 per QPU hour, priced in euros and not converted here", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
 ];
 
 /**

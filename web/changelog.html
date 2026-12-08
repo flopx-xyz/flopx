@@ -29,6 +29,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.44.0"><span class="ver">v0.44.0</span><time class="date" datetime="2026-12-08">2026-12-08</time></h2>
+    <ul>
+      <li><b>Quantum prices for AI agents.</b> The <a class="acc" href="https://github.com/flopx-xyz/flopx/tree/main/mcp" target="_blank" rel="noopener">MCP server</a> has two new tools: <code>quantum_prices</code> returns the list prices, qubits, price per qubit-hour and the record of price changes; <code>quantum_cost</code> prices an experiment by tasks and shots on every system billed that way, cheapest first.</li>
+      <li><b>IBM and Azure rows checked again on 8 December.</b> Every price in the <a class="acc" href="quantum.html">quantum price table</a> matched the provider pages. One note corrected: IBM Premium starts from 5,200 minutes on a rolling window; the page does not say "a year".</li>
+      <li>Two rows added from the Azure Quantum price list: Quantinuum H2 Premium ($175,000 a month) and Pasqal Fresnel (EUR 3,000 per QPU hour, shown in euros and left out of the dollar comparisons).</li>
+    </ul>
     <h2 id="v0.43.0"><span class="ver">v0.43.0</span><time class="date" datetime="2026-12-08">2026-12-08</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/36d64e9e09d8dbd81d4b8ed93f771789da0aeaca" target="_blank" rel="noopener">commit 36d64e9</a></h2>
     <ul>
       <li><b>A record of quantum price changes.</b> Every time we read the AWS Braket price list, twice a day, it is compared with the previous read. Each price that moved is written down with the date, the old value and the new one, and shown in a new section of the <a class="acc" href="quantum.html">quantum price table</a>. 18 prices on 6 quantum computers are watched. Changes made before we started watching are not in the record.</li>
