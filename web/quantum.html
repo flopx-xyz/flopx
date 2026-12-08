@@ -24,6 +24,20 @@
 .qp td.note{color:var(--muted);font-size:12px;max-width:360px}
 .bar{display:inline-block;width:110px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);vertical-align:middle;margin-right:10px;overflow:hidden}
 .bar i{display:block;height:100%;background:#fff}
+.qc-f{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px}
+.qc-f label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.qc-f input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:15px var(--mono)}
+.qc-f input:focus{outline:none;border-color:var(--text)}
+.qc-list{padding:6px 28px;margin-top:16px}
+.qc-row{display:grid;grid-template-columns:230px minmax(140px,1fr) 300px 190px;gap:28px;align-items:center;padding:20px 0;border-bottom:1px solid var(--border)}
+.qc-row:last-child{border-bottom:0}
+.qc-name{font:700 26px/1 var(--head);text-transform:uppercase;color:var(--text)}
+.qc-bar{height:14px;border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--text);overflow:hidden}
+.qc-bar i{display:block;height:100%;min-width:14px;background:var(--hi);border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--text)}
+.qc-how{font:13px/1.5 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.qc-how a{color:var(--text)}
+.qc-n{font:700 40px/1 var(--head);text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+@media (max-width:1100px){.qc-row{grid-template-columns:1fr auto;gap:12px 16px}.qc-n{grid-column:2;grid-row:1;font-size:34px}.qc-bar,.qc-how{grid-column:1/-1}.qc-list{padding:6px 20px}}
 @media (max-width:900px){.rp-k{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -44,7 +58,17 @@
   </section>
 
   <section class="sec">
-    <div class="num-eb">02 / AWS Braket</div>
+    <div class="num-eb">02 / What will my experiment cost?</div>
+    <div class="qc-f">
+      <div><label for="qc-t">Tasks</label><input id="qc-t" inputmode="numeric" value="10"></div>
+      <div><label for="qc-s">Shots per task</label><input id="qc-s" inputmode="numeric" value="1000"></div>
+    </div>
+    <div class="panel qc-list" id="qc-rows"><div class="mu" style="padding:20px 0">Loading…</div></div>
+    <p class="small" id="qc-note" style="margin-top:16px">&nbsp;</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">03 / AWS Braket</div>
     <div class="panel" style="overflow-x:auto"><table>
       <thead><tr><th>QPU</th><th class="mono">Per task</th><th class="mono">Per shot</th><th class="mono">1 task × 1,000 shots</th><th class="mono">Reserved hour</th><th>Price list</th></tr></thead>
       <tbody id="q-aws"><tr><td colspan="6" class="mu">Loading…</td></tr></tbody>
@@ -53,7 +77,7 @@
   </section>
 
   <section class="sec">
-    <div class="num-eb">03 / IBM Quantum &amp; Azure Quantum</div>
+    <div class="num-eb">04 / IBM Quantum &amp; Azure Quantum</div>
     <div class="panel" style="overflow-x:auto"><table>
       <thead><tr><th>System</th><th>Via</th><th class="mono">Per hour</th><th>How it is billed</th></tr></thead>
       <tbody id="q-other"></tbody>
@@ -61,7 +85,7 @@
   </section>
 
   <section class="sec">
-    <div class="num-eb">04 / How to read this</div>
+    <div class="num-eb">05 / How to read this</div>
     <p><b>These are list prices, not a market.</b> GPU rentals change every few minutes as hosts compete; quantum providers publish one price list and change it rarely. That is why quantum prices are a reference table here and are not part of the GPU index or the on-chain oracle.</p>
     <p><b>An hour is not the same work.</b> "Reserved hour" is a whole QPU booked for you (Braket Direct); IBM and Azure Rigetti rates are QPU runtime converted to an hour. A QPU hour and a GPU hour do completely different jobs: you do not train or serve an LLM on a quantum computer. The H100 figure is there for scale only.</p>
     <p><b>Most real use is per task.</b> On AWS a job costs $0.30 per task plus a per-shot fee, so a 1,000-shot experiment costs from under a dollar to about $80 depending on the machine.</p>
@@ -97,6 +121,22 @@
     $("q-k").innerHTML = k.map(([a, b, p]) => `<div><span>${a}</span><b>${b}</b><p>${esc(p)}</p></div>`).join("");
     $("q-aws").innerHTML = aws.map((s) => `<tr><td>${esc(s.system)}</td><td class="mono">${usd(s.perTask)}</td><td class="mono">${shot(s.perShot)}</td><td class="mono">${usd(s.cost1kShots)}</td><td class="mono"><span class="bar"><i style="width:${Math.round(s.perHour / maxH * 100)}%"></i></span>${usd(s.perHour)}</td><td class="mu">${s.live ? "AWS Price List API" : "pricing page"}</td></tr>`).join("");
     $("q-aws-src").innerHTML = `Source: <a class="acc" href="https://aws.amazon.com/braket/pricing/" target="_blank" rel="noopener">aws.amazon.com/braket/pricing</a>${q.awsPublishedAt ? ` · AWS price list published ${esc(q.awsPublishedAt.slice(0, 10))}` : ""}${q.updatedAt ? ` · read by FLOPX ${esc(q.updatedAt.slice(0, 16).replace("T", " "))} UTC` : ""}.`;
+    // 02: one experiment priced on every system billed per task and per shot (AWS Braket on demand)
+    const billed = aws.filter((x) => x.perTask > 0 && x.perShot > 0);
+    const int = (id, d) => { const v = Math.round(Number(String($(id).value).replace(/[ ,]/g, ""))); return Number.isFinite(v) && v > 0 ? Math.min(v, 1e9) : d; };
+    const n = (x) => Number(x).toLocaleString("en-US");
+    const calc = () => {
+      const t = int("qc-t", 1), sh = int("qc-s", 1);
+      const rows = billed.map((x) => ({ x, cost: t * x.perTask + t * sh * x.perShot })).sort((a, b) => a.cost - b.cost);
+      const top = rows[rows.length - 1].cost;
+      $("qc-rows").innerHTML = rows.map(({ x, cost }) => `<div class="qc-row"><div class="qc-name">${esc(x.system)}</div>
+        <div class="qc-bar"><i style="width:${((cost / top) * 100).toFixed(1)}%"></i></div>
+        <div class="qc-how">${n(t)} × ${usd(x.perTask)} + ${n(t * sh)} × ${shot(x.perShot)} · <a href="receipt.html?q=${encodeURIComponent(x.system)}&tasks=${t}&shots=${sh}">receipt</a></div>
+        <div class="qc-n">${usd(cost, 2)}</div></div>`).join("");
+      $("qc-note").textContent = `${n(t)} task${t === 1 ? "" : "s"} of ${n(sh)} shot${sh === 1 ? "" : "s"}: ${usd(rows[0].cost, 2)} on ${rows[0].x.system}, ${usd(top, 2)} on ${rows[rows.length - 1].x.system}, ${Math.round(top / rows[0].cost)} times apart. On-demand list prices of AWS Braket: a fee per task plus a fee per shot. The machines differ in what they can run, so the cheapest is not always an option.`;
+    };
+    for (const id of ["qc-t", "qc-s"]) $(id).addEventListener("input", calc);
+    calc();
     $("q-other").innerHTML = other.map((s) => `<tr><td>${esc(s.system)}</td><td>${esc(s.via)}</td><td class="mono">${s.perHour ? usd(s.perHour) : s.perMonth ? usd(s.perMonth) + "/mo" : "–"}</td><td class="note">${esc(s.note)} · <a class="acc" href="${esc(s.source)}" target="_blank" rel="noopener">${esc(host(s.source))}</a>, checked ${esc(q.checked)}</td></tr>`).join("");
   }).catch(() => { $("q-aws").innerHTML = `<tr><td colspan="6" class="mu">Could not load /v1/quantum.</td></tr>`; });
 })();

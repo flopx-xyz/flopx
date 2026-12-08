@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GPU receipt · FLOPX</title>
-<meta name="description" content="Pick a GPU, how many and for how long, and get a receipt for the job at the live FLOPX index price. Download it as an image or share it.">
+<meta name="description" content="Pick a GPU, how many and for how long, or a quantum experiment by tasks and shots, and get a receipt at the live FLOPX index price or the quantum list price. Download it as an image or share it.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
@@ -19,6 +19,10 @@
 .rc-f label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .rc-f select,.rc-f input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:15px var(--mono)}
 .rc-f select:focus,.rc-f input:focus{outline:none;border-color:var(--text)}
+.rc-f[hidden]{display:none}
+.rc-mode{display:flex;gap:8px;margin-bottom:20px}
+.rc-mode button{cursor:pointer;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--muted);padding:9px 16px;font:500 13px var(--mono)}
+.rc-mode button.on{border-color:var(--text);color:var(--text)}
 .rc-pre{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .rc-pre button,.rc-act button,.rc-act a{cursor:pointer;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--text);padding:9px 16px;font:500 13px var(--mono);text-decoration:none}
 .rc-pre button:hover,.rc-act a:hover{border-color:var(--text)}
@@ -46,7 +50,13 @@
     <div class="num-eb">01 / Ring it up</div>
     <div class="rc">
       <div class="panel rc-form">
-        <div class="rc-f">
+        <div class="rc-mode" id="r-mode"><button type="button" data-m="gpu" class="on">GPU job</button><button type="button" data-m="q">Quantum experiment</button></div>
+        <div class="rc-f" id="f-q" hidden>
+          <div><label for="r-q">System</label><select id="r-q"><option>Loading…</option></select></div>
+          <div><label for="r-t">Tasks</label><input id="r-t" inputmode="numeric" value="10"></div>
+          <div><label for="r-s">Shots per task</label><input id="r-s" inputmode="numeric" value="1000"></div>
+        </div>
+        <div class="rc-f" id="f-gpu">
           <div><label for="r-gpu">GPU</label><select id="r-gpu"><option>Loading…</option></select></div>
           <div><label for="r-n">How many</label><input id="r-n" inputmode="numeric" value="8"></div>
           <div><label for="r-h">Hours</label><input id="r-h" inputmode="decimal" value="24"></div>
@@ -69,6 +79,7 @@
       <p><b>The rate.</b> The FLOPX index for that GPU: the median of the marketplace medians for one GPU-hour, refreshed every 5 minutes. The receipt shows the time of the run it used.</p>
       <p><b>The range.</b> The same job at the cheapest and at the dearest marketplace in that run. Marketplaces differ in more than price: some machines can be taken back, some have a minimum term.</p>
       <p><b>Not a quote.</b> Nobody sells at the index. It is a reference price, and it will be different in five minutes. For a job sized from a model rather than a GPU count, use the <a class="acc" href="calc.html">calculator</a>.</p>
+      <p><b>Quantum experiments.</b> The same receipt for a run on a quantum computer: a fee per task plus a fee per shot, at the on-demand list prices of AWS Braket from our <a class="acc" href="quantum.html">quantum price table</a>. A list price changes rarely, and the machines differ in what they can run.</p>
     </div>
   </section>
 </main>
@@ -80,29 +91,62 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
-  const PRESETS = [["8 × H100 for a day", "H100_SXM", 8, 24], ["1 × RTX 4090 for a weekend", "RTX4090", 1, 48], ["4 × A100 for a week", "A100_SXM", 4, 168], ["1 × B200 for an hour", "B200", 1, 1]];
+  const GPU_PRESETS = [["8 × H100 for a day", "H100_SXM", 8, 24], ["1 × RTX 4090 for a weekend", "RTX4090", 1, 48], ["4 × A100 for a week", "A100_SXM", 4, 168], ["1 × B200 for an hour", "B200", 1, 1]];
+  const Q_PRESETS = [["10 tasks × 1,000 shots", 10, 1000], ["1 task × 100 shots", 1, 100], ["100 tasks × 10,000 shots", 100, 10000]];
   const usd = (x) => "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const rate = (x) => "$" + (x < 1 ? x.toFixed(3) : x.toFixed(2));
+  const shot = (x) => "$" + (x >= 0.01 ? x.toFixed(4).replace(/0+$/, "").replace(/\.$/, "") : String(x));
+  const n = (x) => Number(x).toLocaleString("en-US");
   const clamp = (v, lo, hi, d) => { const x = Number(String(v).replace(",", ".")); return Number.isFinite(x) && x > 0 ? Math.min(hi, Math.max(lo, x)) : d; };
-  let idx = null;
+  const whole = (v, hi, d) => Math.round(clamp(String(v).replace(/[ ,]/g, ""), 1, hi, d));
+  const day = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  let idx = null, qd = null, mode = new URLSearchParams(location.search).get("q") ? "q" : "gpu";
 
-  function state() {
-    const g = idx.gpus.find((x) => x.gpu === $("r-gpu").value) || idx.gpus[0];
-    const n = Math.round(clamp($("r-n").value, 1, 4096, 1)), h = clamp($("r-h").value, 0.1, 100000, 1);
-    const by = Object.values(g.byProvider || {}).filter((x) => x > 0);
-    return { g, n, h, total: n * h * g.index, lo: by.length > 1 ? n * h * Math.min(...by) : null, hi: by.length > 1 ? n * h * Math.max(...by) : null };
-  }
   const hoursText = (h) => (Number.isInteger(h) ? String(h) : h.toFixed(1)) + (h === 1 ? " hour" : " hours");
-  const link = (s) => `https://flopx.xyz/receipt?gpu=${encodeURIComponent(s.g.gpu)}&n=${s.n}&h=${s.h}`;
+  /** Systems billed per task and per shot: AWS Braket on demand. */
+  const billed = () => (qd?.systems ?? []).filter((x) => x.via === "AWS Braket" && x.perTask > 0 && x.perShot > 0);
+
+  /** What the receipt says, for either kind of job. Null while the data for the mode is not loaded. */
+  function spec() {
+    if (mode === "q") {
+      const all = billed(); if (!all.length) return null;
+      const x = all.find((s) => s.system === $("r-q").value) || all[0];
+      const t = whole($("r-t").value, 1e6, 10), sh = whole($("r-s").value, 1e7, 1000);
+      const cost = (s) => t * s.perTask + t * sh * s.perShot, costs = all.map(cost);
+      const what = `${n(t)} task${t === 1 ? "" : "s"} × ${n(sh)} shot${sh === 1 ? "" : "s"} on ${x.system}`;
+      return {
+        kind: "QUANTUM RECEIPT", stamp: "list price, read " + day(qd.updatedAt),
+        rows: [["System", x.system], ["Tasks", n(t)], ["Shots per task", n(sh)], ["Rate", `${usd(x.perTask)} + ${shot(x.perShot)} / shot`]],
+        formula: `${n(t)} × ${usd(x.perTask)} + ${n(t * sh)} × ${shot(x.perShot)}`, total: cost(x),
+        extras: [["CHEAPEST SYSTEM", usd(Math.min(...costs))], ["DEAREST SYSTEM", usd(Math.max(...costs))], ["PRICED FROM", "AWS Braket, on demand"]],
+        foot: "List price, not a quote. Machines differ in what they run.", seed: x.system + t + "x" + sh,
+        note: `${what}: ${usd(cost(x))}. The same experiment runs from ${usd(Math.min(...costs))} to ${usd(Math.max(...costs))} across the ${all.length} systems billed this way.`,
+        tweet: `${what}: ${usd(cost(x))} at the AWS Braket list price.`,
+        query: `?q=${encodeURIComponent(x.system)}&tasks=${t}&shots=${sh}`,
+      };
+    }
+    if (!idx) return null;
+    const g = idx.gpus.find((x) => x.gpu === $("r-gpu").value) || idx.gpus[0];
+    const cnt = Math.round(clamp($("r-n").value, 1, 4096, 1)), h = clamp($("r-h").value, 0.1, 100000, 1);
+    const by = Object.values(g.byProvider || {}).filter((x) => x > 0), total = cnt * h * g.index;
+    const lo = by.length > 1 ? cnt * h * Math.min(...by) : null, hi = by.length > 1 ? cnt * h * Math.max(...by) : null;
+    return {
+      kind: "GPU-HOUR RECEIPT", stamp: day(idx.updatedAt) + "  " + idx.updatedAt.slice(11, 16) + " UTC",
+      rows: [["GPU", g.label], ["Quantity", String(cnt)], ["Time", hoursText(h)], ["Rate", rate(g.index) + " / GPU-hour"]],
+      formula: `${cnt} × ${hoursText(h)} × ${rate(g.index)}`, total,
+      extras: [...(lo != null ? [["CHEAPEST MARKETPLACE", usd(lo)], ["DEAREST MARKETPLACE", usd(hi)]] : []), ["PRICED FROM", `${g.providers} marketplace${g.providers === 1 ? "" : "s"}, ${n(g.offers)} GPUs listed`]],
+      foot: "Index price, not a quote. It changes every 5 minutes.", seed: String(Date.parse(idx.updatedAt)) + g.gpu + cnt,
+      note: `${cnt} × ${g.label} for ${hoursText(h)} at ${rate(g.index)} a GPU-hour: ${usd(total)}.` + (lo != null ? ` Across marketplaces the same job runs from ${usd(lo)} to ${usd(hi)}.` : ""),
+      tweet: `${cnt} × ${g.label} for ${hoursText(h)}: ${usd(total)} at today's index price.`,
+      query: `?gpu=${encodeURIComponent(g.gpu)}&n=${cnt}&h=${h}`,
+    };
+  }
 
   function draw(s) {
     const cv = $("r-cv"), W = 920, P = 70, c = cv.getContext("2d");
     const css = getComputedStyle(document.documentElement);
     const mono = css.getPropertyValue("--mono").trim() || "monospace", head = '"Barlow Condensed","Arial Narrow",sans-serif';
-    const when = new Date(idx.updatedAt);
-    const stamp = when.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) + "  " + idx.updatedAt.slice(11, 16) + " UTC";
-    const rows = [["GPU", s.g.label], ["Quantity", String(s.n)], ["Time", hoursText(s.h)], ["Rate", rate(s.g.index) + " / GPU-hour"]];
-    const H = s.lo != null ? 1190 : 1094; // the two marketplace lines are absent when one marketplace prices the GPU
+    const H = 1094 + (s.extras.length - 1) * 48; // one line per extra row under the total
     cv.width = W; cv.height = H;
     // paper with a torn edge top and bottom
     c.fillStyle = "#fbfaf6"; c.beginPath(); c.moveTo(0, 14);
@@ -119,44 +163,62 @@
     c.strokeStyle = "#fff"; c.lineWidth = 3; c.strokeRect(P + 14, y - 36, 30, 30);
     c.beginPath(); for (const [dy, w] of [[-27, 18], [-21, 13], [-15, 8]]) { c.moveTo(P + 20, y + dy); c.lineTo(P + 20 + w, y + dy); } c.stroke();
     text("FLOPX", P + 76, y, `700 62px ${head}`);
-    text("GPU-HOUR RECEIPT", W - P, y - 22, `500 20px ${mono}`, mu, "right");
-    text(stamp, W - P, y + 6, `400 20px ${mono}`, mu, "right");
+    text(s.kind, W - P, y - 22, `500 20px ${mono}`, mu, "right");
+    text(s.stamp, W - P, y + 6, `400 20px ${mono}`, mu, "right");
     y += 60; dash(y); y += 64;
-    for (const [k, v] of rows) { text(k.toUpperCase(), P, y, `500 22px ${mono}`, mu); text(v, W - P, y, `500 30px ${mono}`, ink, "right"); y += 60; }
+    for (const [k, v] of s.rows) { text(k.toUpperCase(), P, y, `500 22px ${mono}`, mu); text(v, W - P, y, `500 ${v.length > 24 ? 24 : 30}px ${mono}`, ink, "right"); y += 60; }
     y -= 14; dash(y); y += 56;
-    text(`${s.n} × ${hoursText(s.h)} × ${rate(s.g.index)}`, P, y, `400 24px ${mono}`, mu);
+    text(s.formula, P, y, `400 24px ${mono}`, mu);
     y += 104;
     text("TOTAL", P, y - 12, `500 26px ${mono}`);
-    c.font = `700 124px ${head}`; const tw = c.measureText(usd(s.total)).width;
+    const big = usd(s.total), size = big.length > 11 ? 92 : big.length > 9 ? 108 : 124;
+    c.font = `700 ${size}px ${head}`; const tw = c.measureText(big).width;
     c.fillStyle = "#d2f53c"; c.fillRect(W - P - tw - 10, y - 46, tw + 20, 56);
-    text(usd(s.total), W - P, y, `700 124px ${head}`, ink, "right");
+    text(big, W - P, y, `700 ${size}px ${head}`, ink, "right");
     y += 70; dash(y); y += 56;
-    if (s.lo != null) {
-      text("CHEAPEST MARKETPLACE", P, y, `500 20px ${mono}`, mu); text(usd(s.lo), W - P, y, `500 26px ${mono}`, ink, "right"); y += 48;
-      text("DEAREST MARKETPLACE", P, y, `500 20px ${mono}`, mu); text(usd(s.hi), W - P, y, `500 26px ${mono}`, ink, "right"); y += 48;
-    }
-    text("PRICED FROM", P, y, `500 20px ${mono}`, mu);
-    text(`${s.g.providers} marketplace${s.g.providers === 1 ? "" : "s"}, ${s.g.offers.toLocaleString("en-US")} GPUs listed`, W - P, y, `500 22px ${mono}`, ink, "right");
-    y += 34; dash(y);
-    // stripes: decoration made from the run's time, not a real barcode
-    const seed = String(when.getTime()) + s.g.gpu + s.n; let bx = P; const by = H - 250;
-    for (let i = 0; bx < W - P - 8; i++) { const w = 2 + (seed.charCodeAt(i % seed.length) * (i + 3)) % 7; if (i % 2 === 0) { c.fillStyle = ink; c.fillRect(bx, by, Math.min(w, W - P - bx), 84); } bx += w; }
-    text("Index price, not a quote. It changes every 5 minutes.", W / 2, H - 112, `400 20px ${mono}`, mu, "center");
+    s.extras.forEach(([k, v], i) => { text(k, P, y, `500 20px ${mono}`, mu); text(v, W - P, y, `500 ${i === s.extras.length - 1 ? 22 : 26}px ${mono}`, ink, "right"); y += 48; });
+    y -= 14; dash(y);
+    // stripes: decoration made from the job, not a real barcode
+    let bx = P; const by = H - 250;
+    for (let i = 0; bx < W - P - 8; i++) { const w = 2 + (s.seed.charCodeAt(i % s.seed.length) * (i + 3)) % 7; if (i % 2 === 0) { c.fillStyle = ink; c.fillRect(bx, by, Math.min(w, W - P - bx), 84); } bx += w; }
+    text(s.foot, W / 2, H - 112, `400 20px ${mono}`, mu, "center");
     text("flopx.xyz/receipt", W / 2, H - 70, `500 26px ${mono}`, ink, "center");
   }
 
   function render(push) {
-    if (!idx) return;
-    const s = state();
+    const s = spec();
+    if (!s) return;
     draw(s);
-    const range = s.lo != null ? ` Across marketplaces the same job runs from ${usd(s.lo)} to ${usd(s.hi)}.` : "";
-    $("r-note").textContent = `${s.n} × ${s.g.label} for ${hoursText(s.h)} at ${rate(s.g.index)} a GPU-hour: ${usd(s.total)}.${range}`;
-    const tweet = `${s.n} × ${s.g.label} for ${hoursText(s.h)}: ${usd(s.total)} at today's index price.`;
-    $("r-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(tweet) + "&url=" + encodeURIComponent(link(s));
-    if (push && location.protocol.startsWith("http")) history.replaceState(null, "", `?gpu=${encodeURIComponent(s.g.gpu)}&n=${s.n}&h=${s.h}`);
+    $("r-note").textContent = s.note;
+    $("r-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(s.tweet) + "&url=" + encodeURIComponent("https://flopx.xyz/receipt" + s.query);
+    $("r-cv").dataset.link = "https://flopx.xyz/receipt" + s.query;
+    if (push && location.protocol.startsWith("http")) history.replaceState(null, "", s.query);
   }
 
-  async function load() {
+  function setMode(m, push) {
+    mode = m;
+    $("f-gpu").hidden = m !== "gpu"; $("f-q").hidden = m !== "q";
+    for (const b of $("r-mode").children) b.classList.toggle("on", b.dataset.m === m);
+    const pre = m === "q" ? Q_PRESETS : GPU_PRESETS;
+    $("r-pre").innerHTML = pre.map((p, i) => `<button type="button" data-i="${i}">${p[0]}</button>`).join("");
+    if (m === "q" && !qd) loadQuantum().then(() => render(push)); else render(push);
+  }
+
+  const fonts = async () => { try { await document.fonts.load('700 124px "Barlow Condensed"'); await document.fonts.load('500 30px "IBM Plex Mono"'); } catch {} };
+
+  async function loadQuantum() {
+    try {
+      qd = await (await fetch(BASE + "/v1/quantum")).json();
+      const q = new URLSearchParams(location.search), all = billed();
+      $("r-q").innerHTML = all.map((x) => `<option>${x.system.replace(/[&<>"]/g, "")}</option>`).join("");
+      if (all.some((x) => x.system === q.get("q"))) $("r-q").value = q.get("q");
+      if (q.get("tasks")) $("r-t").value = whole(q.get("tasks"), 1e6, 10);
+      if (q.get("shots")) $("r-s").value = whole(q.get("shots"), 1e7, 1000);
+      await fonts();
+    } catch { $("r-note").textContent = "Could not load /v1/quantum."; }
+  }
+
+  async function loadIndex() {
     try {
       idx = await (await fetch(BASE + "/v1/index")).json();
       const q = new URLSearchParams(location.search), keep = $("r-gpu").dataset.ready ? $("r-gpu").value : q.get("gpu") || "H100_SXM";
@@ -167,31 +229,33 @@
         if (q.get("h")) $("r-h").value = clamp(q.get("h"), 0.1, 100000, 24);
         $("r-gpu").dataset.ready = "1";
       }
-      try { await document.fonts.load('700 124px "Barlow Condensed"'); await document.fonts.load('500 30px "IBM Plex Mono"'); } catch {}
-      render(false);
+      await fonts();
+      if (mode === "gpu") render(false);
     } catch {
-      $("r-note").textContent = "Could not load /v1/index.";
+      if (mode === "gpu") $("r-note").textContent = "Could not load /v1/index.";
     }
   }
 
-  $("r-pre").innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}">${p[0]}</button>`).join("");
+  $("r-mode").addEventListener("click", (e) => { if (e.target.dataset?.m) setMode(e.target.dataset.m, true); });
   $("r-pre").addEventListener("click", (e) => {
-    const p = PRESETS[e.target.dataset?.i]; if (!p || !idx) return;
-    if (idx.gpus.some((g) => g.gpu === p[1])) $("r-gpu").value = p[1];
-    $("r-n").value = p[2]; $("r-h").value = p[3]; render(true);
+    const i = e.target.dataset?.i; if (i == null) return;
+    if (mode === "q") { const p = Q_PRESETS[i]; $("r-t").value = p[1]; $("r-s").value = p[2]; }
+    else { const p = GPU_PRESETS[i]; if (!idx) return; if (idx.gpus.some((g) => g.gpu === p[1])) $("r-gpu").value = p[1]; $("r-n").value = p[2]; $("r-h").value = p[3]; }
+    render(true);
   });
-  for (const id of ["r-gpu", "r-n", "r-h"]) $(id).addEventListener("input", () => render(true));
+  for (const id of ["r-gpu", "r-n", "r-h", "r-q", "r-t", "r-s"]) $(id).addEventListener("input", () => render(true));
   $("r-dl").addEventListener("click", () => {
-    if (!idx) return;
+    if (!spec()) return;
     $("r-cv").toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "flopx-receipt.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, "image/png");
   });
   $("r-copy").addEventListener("click", async () => {
-    if (!idx) return;
-    try { await navigator.clipboard.writeText(link(state())); $("r-copy").textContent = "Copied"; } catch { $("r-copy").textContent = "Copy failed"; }
+    const link = $("r-cv").dataset.link; if (!link) return;
+    try { await navigator.clipboard.writeText(link); $("r-copy").textContent = "Copied"; } catch { $("r-copy").textContent = "Copy failed"; }
     setTimeout(() => ($("r-copy").textContent = "Copy link"), 1500);
   });
-  load();
-  setInterval(load, 300000);
+  setMode(mode, false);
+  loadIndex();
+  setInterval(loadIndex, 300000);
 })();
 </script>
 </body>
