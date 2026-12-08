@@ -8,10 +8,17 @@
 <language>en</language>
 <lastBuildDate>Tue, 08 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.40.0: Where is it free right now?</title>
+<link>https://flopx.xyz/changelog#v0.40.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.40.0</guid>
+<pubDate>Tue, 08 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Where is it free right now? Every GPU page now shows the GPUs listed and free at each marketplace, side by side. Asked for on X the same morning.&lt;/p&gt;&lt;p&gt;A marketplace that does not report how many GPUs are free shows a dash, not zero. A marketplace whose price is held listed nothing in that run and has no row.&lt;/p&gt;&lt;p&gt;The same over the API: supply on every GPU in /v1/index, with listed and free per marketplace. It starts with this release; earlier runs do not have it.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/4a6bd9d43bc213ad0f67bdba64d29fbab7c58e98"&gt;Commit 4a6bd9d&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.39.0: Your GPU job, as a receipt</title>
 <link>https://flopx.xyz/changelog#v0.39.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.39.0</guid>
-<pubDate>Tue, 08 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Tue, 08 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;Your GPU job, as a receipt. A new page: pick a GPU, how many and for how long, and get the total at the live index price on a receipt you can download as an image or share. A link carries the same numbers.&lt;/p&gt;&lt;p&gt;The receipt also shows the same job at the cheapest and at the dearest marketplace of that run, and the time of the run it used. It is a reference price, not a quote.&lt;/p&gt;&lt;p&gt;The verification scripts now name themselves in requests (flopx-verify), so use of the API by verifiers can be told apart from other callers.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/869c9f586306db55fdd27814b7c64a0e83e9aa7a"&gt;Commit 869c9f5&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
