@@ -43,7 +43,7 @@
         <div class="sup-n">${known ? x.free : "–"}<small>free now</small></div></div>`;
     }).join("") : `<div class="sup-empty">No per-marketplace counts for this run yet.</div>`;
     const heldNow = (g.held || []).map((h) => pname(h.provider));
-    $("g-sup-note").textContent = sup.length ? "Counted in the latest run of the index, every 5 minutes. A marketplace that does not say how many GPUs are free shows a dash, not zero." + (heldNow.length ? ` ${heldNow.join(" and ")} listed nothing in this run; ${heldNow.length > 1 ? "their prices are" : "its price is"} held.` : "") : "";
+    $("g-sup-note").textContent = sup.length ? "Counted in the latest run of the index, every 5 minutes. A marketplace that does not say how many GPUs are free shows a dash, not zero. All GPUs side by side: flopx.xyz/availability." + (heldNow.length ? ` ${heldNow.join(" and ")} listed nothing in this run; ${heldNow.length > 1 ? "their prices are" : "its price is"} held.` : "") : "";
 
     const origin = location.protocol.startsWith("http") ? location.origin : "https://flopx.xyz";
     $("g-code").textContent = `# latest index for ${g.label}

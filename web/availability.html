@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where GPUs are free right now · FLOPX</title>
+<meta name="description" content="GPUs listed and free right now on each marketplace FLOPX tracks, for every GPU, side by side. Counted in every run of the index, every 5 minutes.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.av-top{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.av-top .panel{padding:20px 22px}
+.av-k{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.av-v{margin-top:10px;font:700 40px/1.05 var(--head);font-variant-numeric:tabular-nums}
+.av-s{margin-top:8px;font:13px/1.5 var(--mono);color:var(--muted)}
+.av-list{padding:6px 28px}
+.av-row{display:grid;grid-template-columns:190px minmax(0,1fr) 150px;gap:28px;align-items:center;padding:20px 0;border-bottom:1px solid var(--border)}
+.av-row:last-child{border-bottom:0}
+.av-name a{color:var(--text);text-decoration:none;font:700 26px/1 var(--head);text-transform:uppercase}
+.av-name small{display:block;margin-top:8px;font:13px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.av-ms{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px}
+.av-m{border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.av-m b{display:block;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.av-m span{display:block;margin-top:6px;font:700 24px/1 var(--head);font-variant-numeric:tabular-nums}
+.av-m span small{font:400 12px var(--mono);color:var(--muted);margin-left:6px}
+.av-m i{display:block;margin-top:8px;height:6px;border-radius:3px;background:var(--text);overflow:hidden}
+.av-m i u{display:block;height:100%;background:var(--hi);box-shadow:inset 0 0 0 1px var(--text)}
+.av-m.off{border-style:dashed}
+.av-m.off span{font:13px/1.2 var(--mono);color:var(--muted);font-weight:400}
+.av-m.off i{background:transparent}
+.av-n{font:700 46px/1 var(--head);text-align:right;font-variant-numeric:tabular-nums}
+.av-n small{display:block;margin-top:8px;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.av-empty{padding:22px 0;color:var(--muted);font:13px var(--mono)}
+.av-how{padding:8px 22px}
+.av-how p{margin:0;padding:14px 0;line-height:1.6;border-bottom:1px solid var(--border)}
+.av-how p:last-child{border-bottom:0}
+@media (max-width:1100px){.av-top{grid-template-columns:1fr 1fr}.av-row{grid-template-columns:1fr auto;gap:14px 16px}.av-n{grid-column:2;grid-row:1;font-size:40px}.av-ms{grid-column:1/-1;grid-template-columns:1fr 1fr}.av-list{padding:6px 20px}}
+</style>
+</head>
+<body data-page="Availability">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx availability</div>
+  <h1>Where is it free<br>right now?</h1>
+  <p class="lede">A price is only useful where there is something to rent. GPUs listed and free on each marketplace, for every GPU, side by side.</p>
+</div></section>
+
+<main class="wrap">
+  <section class="sec">
+    <div class="num-eb">01 / The latest run</div>
+    <div class="av-top">
+      <div class="panel"><div class="av-k">GPUs listed</div><div class="av-v" id="a-listed">…</div><div class="av-s" id="a-listed-s">&nbsp;</div></div>
+      <div class="panel"><div class="av-k">Free right now</div><div class="av-v" id="a-free">…</div><div class="av-s" id="a-free-s">&nbsp;</div></div>
+      <div class="panel"><div class="av-k">Tightest GPU</div><div class="av-v" id="a-tight">…</div><div class="av-s" id="a-tight-s">&nbsp;</div></div>
+      <div class="panel"><div class="av-k">Marketplaces reporting</div><div class="av-v" id="a-rep">…</div><div class="av-s" id="a-rep-s">&nbsp;</div></div>
+    </div>
+    <div class="panel av-list" id="a-rows"><div class="av-empty">Loading…</div></div>
+    <p class="mu small" style="margin-top:16px;max-width:860px;line-height:1.6" id="a-src">&nbsp;</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / How to read it</div>
+    <div class="panel av-how">
+      <p><b>Listed and free.</b> Listed is the number of GPUs in the offers a marketplace showed in this run. Free is how many of them can be rented at that moment, as the marketplace itself reports it.</p>
+      <p><b>A dash is not zero.</b> A marketplace that does not say how many GPUs are free is shown as “not reported”, and its GPUs are left out of the free total. A marketplace with no offers for a GPU in this run is shown as “not listed”.</p>
+      <p><b>Four marketplaces, not the market.</b> These are the marketplaces the index is built from. A GPU that shows nothing free here may be free elsewhere.</p>
+      <p><b>Over the API.</b> The same numbers are in <a class="acc" href="/v1/index">/v1/index</a> as <code>supply</code> on every GPU. To be told when a GPU becomes free, set an <a class="acc" href="docs.html#alerts">alert</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const n = (x) => Number(x).toLocaleString("en-US");
+  async function load() {
+    try {
+      const idx = await (await fetch(BASE + "/v1/index")).json();
+      const gpus = idx.gpus.filter((g) => g.supply);
+      if (!gpus.length) { $("a-rows").innerHTML = `<div class="av-empty">No per-marketplace counts in this run.</div>`; return; }
+      const provs = idx.providers.map((p) => ({ id: p.id, name: p.name }));
+      // a marketplace "reports" when at least one of its entries carries a free count
+      const reports = provs.filter((p) => gpus.some((g) => g.supply[p.id] && g.supply[p.id].free != null));
+      const silent = provs.filter((p) => !reports.includes(p) && gpus.some((g) => g.supply[p.id]));
+      const sum = (g, k) => Object.values(g.supply).reduce((s, x) => s + (k === "free" ? x.free ?? 0 : x.listed), 0);
+      const known = (g) => Object.values(g.supply).filter((x) => x.free != null).reduce((s, x) => s + x.listed, 0);
+      const rows = gpus.map((g) => ({ g, listed: sum(g, "listed"), free: sum(g, "free"), known: known(g) })).sort((a, b) => b.free - a.free || b.listed - a.listed);
+      const L = rows.reduce((s, r) => s + r.listed, 0), F = rows.reduce((s, r) => s + r.free, 0), K = rows.reduce((s, r) => s + r.known, 0);
+      $("a-listed").textContent = n(L);
+      $("a-listed-s").textContent = `${rows.length} GPUs on ${provs.length} marketplaces`;
+      $("a-free").textContent = n(F);
+      $("a-free-s").textContent = K ? `${Math.round((F / K) * 100)}% of the ${n(K)} with a reported count` : "";
+      // tightest: lowest free share among GPUs with at least 20 listed and a reported count, so a 2-GPU listing does not win
+      const big = rows.filter((r) => r.known >= 20).sort((a, b) => a.free / a.known - b.free / b.known)[0];
+      $("a-tight").textContent = big ? big.g.label : "–";
+      $("a-tight-s").textContent = big ? `${n(big.free)} of ${n(big.known)} free, ${Math.round((big.free / big.known) * 100)}%` : "";
+      $("a-rep").textContent = `${reports.length} of ${provs.length}`;
+      $("a-rep-s").textContent = silent.length ? `${silent.map((p) => p.name).join(", ")} ${silent.length > 1 ? "do" : "does"} not report free GPUs` : "all report free GPUs";
+      $("a-rows").innerHTML = rows.map(({ g, listed, free, known }) => `<div class="av-row">
+        <div class="av-name"><a href="gpu.html?id=${encodeURIComponent(g.gpu)}">${esc(g.label)}</a><small>$${g.index < 1 ? g.index.toFixed(3) : g.index.toFixed(2)} / hour</small></div>
+        <div class="av-ms" style="--n:${provs.length}">${provs.map((p) => {
+          const x = g.supply[p.id];
+          if (!x) return `<div class="av-m off"><b>${esc(p.name)}</b><span>not listed</span><i></i></div>`;
+          if (x.free == null) return `<div class="av-m off"><b>${esc(p.name)}</b><span>${n(x.listed)} listed, not reported</span><i></i></div>`;
+          return `<div class="av-m"><b>${esc(p.name)}</b><span>${n(x.free)}<small>of ${n(x.listed)}</small></span><i><u style="width:${x.listed ? Math.min(100, (x.free / x.listed) * 100).toFixed(1) : 0}%"></u></i></div>`;
+        }).join("")}</div>
+        <div class="av-n">${known ? n(free) : "–"}<small>${known ? "free now" : "not reported"}</small></div>
+      </div>`).join("");
+      const when = new Date(idx.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) + ", " + idx.updatedAt.slice(11, 16);
+      $("a-src").innerHTML = `Run of ${esc(when)} UTC. Most free first. Refreshed every 5 minutes from <a class="acc" href="/v1/index">/v1/index</a>.`;
+    } catch {
+      $("a-rows").innerHTML = `<div class="av-empty">Could not load /v1/index.</div>`;
+    }
+  }
+  load();
+  setInterval(load, 300000);
+})();
+</script>
+</body>
+</html>
