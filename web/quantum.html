@@ -108,7 +108,7 @@
     <p><b>An hour is not the same work.</b> "Reserved hour" is a whole QPU booked for you (Braket Direct); IBM and Azure Rigetti rates are QPU runtime converted to an hour. A QPU hour and a GPU hour do completely different jobs: you do not train or serve an LLM on a quantum computer. The H100 figure is there for scale only.</p>
     <p><b>Most real use is per task.</b> On AWS a job costs $0.30 per task plus a per-shot fee, so a 1,000-shot experiment costs from under a dollar to about $80 depending on the machine.</p>
     <p><b>Hour per qubit is a size-adjusted price, not a ranking.</b> It divides the reserved hour by the number of physical qubits the maker states. Qubits are not alike: trapped ions, superconducting circuits and neutral atoms differ in error rates, connectivity and what they can run, and QuEra Aquila is an analog machine. A cheap qubit is not a better one.</p>
-    <p class="small">Data: <a class="acc" href="/v1/quantum">GET /v1/quantum</a>. AWS Braket rows refresh twice a day from the official AWS Price List API; IBM and Azure rows are checked by hand on the date shown, with a link to each source. Not financial advice.</p>
+    <p class="small">New to this? Read <a class="acc" href="quantum-cost.html">what it costs to use a quantum computer</a>. Data: <a class="acc" href="/v1/quantum">GET /v1/quantum</a>. AWS Braket rows refresh twice a day from the official AWS Price List API; IBM and Azure rows are checked by hand on the date shown, with a link to each source. Not financial advice.</p>
   </section>
 </main>
 

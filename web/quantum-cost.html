@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What it costs to use a quantum computer · FLOPX</title>
+<meta name="description" content="A plain guide to quantum computer prices in December 2026: the four ways you are billed, the same experiment priced on six machines, the price of an hour and of one qubit, and what the price does not tell you. Every number links to its source.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.ar{max-width:860px}
+.ar p{line-height:1.7;color:var(--muted);font-size:17px;margin:0 0 18px}
+.ar p b{color:var(--text);font-weight:600}
+.ar h2{font:700 44px/1.02 var(--head);text-transform:uppercase;color:var(--text);margin:0 0 22px;letter-spacing:-.01em}
+.ar .by{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.fg{margin:30px 0 12px}
+.fg-cap{font:13px/1.5 var(--mono);color:var(--muted);margin:14px 0 34px}
+.fg-list{padding:6px 28px}
+.fg-row{display:grid;grid-template-columns:210px minmax(120px,1fr) 150px;gap:24px;align-items:center;padding:17px 0;border-bottom:1px solid var(--border)}
+.fg-row:last-child{border-bottom:0}
+.fg-name{font:700 24px/1 var(--head);text-transform:uppercase;color:var(--text)}
+.fg-name small{display:block;margin-top:6px;font:12px var(--mono);text-transform:none;color:var(--muted);letter-spacing:0}
+.fg-bar{height:14px;border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--text);overflow:hidden}
+.fg-bar i{display:block;height:100%;min-width:14px;background:var(--hi);border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--text)}
+.fg-n{font:700 34px/1 var(--head);text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.way{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.way>div{background:var(--card);padding:22px}
+.way>div>span{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.way>div>b{display:block;margin:10px 0 8px;font:700 30px/1.05 var(--head);text-transform:uppercase;color:var(--text)}
+.way p{margin:0;font-size:14px;line-height:1.55}
+.big{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:26px 0}
+.big div{padding:20px 0 18px 22px;border-left:1px solid var(--border)}
+.big div:first-child{border-left:0;padding-left:0}
+.big b{display:block;font:700 52px/1 var(--head);color:var(--text);margin-top:6px}
+.big span{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.src{font:13px/1.7 var(--mono);color:var(--muted);padding-left:18px}
+.src a{color:var(--text)}
+@media (max-width:820px){.ar h2{font-size:34px}.fg-row{grid-template-columns:1fr auto;gap:10px 16px}.fg-bar{grid-column:1/-1;grid-row:2}.fg-list{padding:6px 20px}.way{grid-template-columns:1fr}.big{grid-template-columns:1fr}.big div{border-left:0;padding-left:0;border-top:1px solid var(--border)}.big div:first-child{border-top:0}}
+</style>
+</head>
+<body data-page="Quantum cost">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx quantum --explain</div>
+  <h1>What it costs to use<br>a quantum computer</h1>
+  <p class="lede">You can rent a quantum computer today with a credit card. The price list is public, but it is written in tasks, shots, gates and minutes, and it is hard to compare. This is a plain reading of it, with every number linked to its source.</p>
+</div></section>
+
+<main class="wrap ar">
+  <section class="sec">
+    <div class="by">FLOPX · list prices as of 8 December 2026 · <a class="acc" href="quantum.html">live table</a></div>
+    <div class="big">
+      <div><span>One task of 1,000 shots</span><b>$0.73</b></div>
+      <div><span>The same on another machine</span><b>$80.30</b></div>
+      <div><span>One reserved hour, up to</span><b>$7,000</b></div>
+    </div>
+    <p><b>The short version.</b> A small experiment costs less than a dollar on one machine and eighty dollars on another. A whole machine for an hour costs between $2,500 and $7,200. These prices are set by the makers and change rarely, so this is a price list and not a market. And the cheapest machine is not always one that can run your experiment.</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">01 / How you are billed</div>
+    <h2>Four ways to pay</h2>
+    <p>A GPU has one price: dollars per hour. A quantum computer has at least four, and which one you get depends on the cloud you go through.</p>
+    <div class="way">
+      <div><span>AWS Braket, on demand</span><b>Per task and per shot</b><p>A <b>task</b> is one circuit you submit. A <b>shot</b> is one run of that circuit; you repeat it many times because every run gives a random answer. You pay $0.30 for the task and a fee for every shot, from $0.000425 to $0.08.</p></div>
+      <div><span>IBM Quantum, Rigetti on Azure</span><b>Per second of runtime</b><p>You pay only while the machine is working on your job. IBM charges $96 a minute with no commitment, $72 or $48 with a contract. Rigetti on Azure charges $0.02 per 10 milliseconds.</p></div>
+      <div><span>IonQ on Azure</span><b>Per gate</b><p>The price depends on what is inside the circuit: a fee for every one-qubit and two-qubit gate, times the shots, with a minimum per program of $12.42 or $25.79 depending on the machine.</p></div>
+      <div><span>AWS Braket Direct, Quantinuum</span><b>The whole machine</b><p>A reserved hour on AWS costs $2,500 to $7,000 and the machine is yours alone. Quantinuum sells a monthly subscription on Azure: $125,000 or $175,000 a month.</p></div>
+    </div>
+    <p class="fg-cap">Sources: AWS Braket pricing, IBM Quantum products, Azure Quantum pricing. Links at the end.</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / One experiment, six bills</div>
+    <h2>The same job costs 111 times more</h2>
+    <p>Take one experiment: <b>10 tasks of 1,000 shots each</b>. That is a small but real workload, ten circuits measured a thousand times. On AWS Braket every machine charges the same $0.30 per task, so the task fee is $3 everywhere. The difference is the shot fee.</p>
+    <div class="panel fg-list fg">
+      <div class="fg-row"><div class="fg-name">Rigetti Cepheus<small>$0.000425 a shot</small></div><div class="fg-bar"><i style="width:0.9%"></i></div><div class="fg-n">$7.25</div></div>
+      <div class="fg-row"><div class="fg-name">IQM Garnet<small>$0.00145 a shot</small></div><div class="fg-bar"><i style="width:2.2%"></i></div><div class="fg-n">$17.50</div></div>
+      <div class="fg-row"><div class="fg-name">IQM Emerald<small>$0.0016 a shot</small></div><div class="fg-bar"><i style="width:2.4%"></i></div><div class="fg-n">$19.00</div></div>
+      <div class="fg-row"><div class="fg-name">QuEra Aquila<small>$0.01 a shot</small></div><div class="fg-bar"><i style="width:12.8%"></i></div><div class="fg-n">$103.00</div></div>
+      <div class="fg-row"><div class="fg-name">AQT IBEX-Q1<small>$0.0235 a shot</small></div><div class="fg-bar"><i style="width:29.6%"></i></div><div class="fg-n">$238.00</div></div>
+      <div class="fg-row"><div class="fg-name">IonQ Forte<small>$0.08 a shot</small></div><div class="fg-bar"><i style="width:100%"></i></div><div class="fg-n">$803.00</div></div>
+    </div>
+    <p class="fg-cap">Figure 1. Ten tasks of 1,000 shots at AWS Braket on-demand list prices. <a class="acc" href="quantum.html">Price your own experiment →</a></p>
+    <p>The shot fee differs by <b>188 times</b> between the cheapest and the dearest machine. With a thousand shots per task the task fee almost disappears, so the bill follows the shot fee.</p>
+    <p>There is a pattern in it. The three cheapest machines are built from superconducting circuits, which repeat a shot very quickly. The two dearest are built from trapped ions, where every shot takes much longer. A slower shot uses more of the machine's time, and the price follows.</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">03 / The whole machine</div>
+    <h2>An hour costs $2,500 to $7,200</h2>
+    <p>If you run a lot, you can book the machine. Here is what one hour costs, whichever way the provider states it: a reserved hour on AWS, or runtime converted to an hour on IBM and Azure.</p>
+    <div class="panel fg-list fg">
+      <div class="fg-row"><div class="fg-name">QuEra Aquila<small>AWS, reserved</small></div><div class="fg-bar"><i style="width:34.7%"></i></div><div class="fg-n">$2,500</div></div>
+      <div class="fg-row"><div class="fg-name">IBM Premium<small>IBM, runtime, contract</small></div><div class="fg-bar"><i style="width:40%"></i></div><div class="fg-n">$2,880</div></div>
+      <div class="fg-row"><div class="fg-name">IQM Garnet<small>AWS, reserved</small></div><div class="fg-bar"><i style="width:41.7%"></i></div><div class="fg-n">$3,000</div></div>
+      <div class="fg-row"><div class="fg-name">IQM Emerald<small>AWS, reserved</small></div><div class="fg-bar"><i style="width:55.6%"></i></div><div class="fg-n">$4,000</div></div>
+      <div class="fg-row"><div class="fg-name">Rigetti Cepheus<small>AWS, reserved</small></div><div class="fg-bar"><i style="width:56.9%"></i></div><div class="fg-n">$4,100</div></div>
+      <div class="fg-row"><div class="fg-name">IBM Flex<small>IBM, runtime, contract</small></div><div class="fg-bar"><i style="width:60%"></i></div><div class="fg-n">$4,320</div></div>
+      <div class="fg-row"><div class="fg-name">AQT IBEX-Q1<small>AWS, reserved</small></div><div class="fg-bar"><i style="width:66.7%"></i></div><div class="fg-n">$4,800</div></div>
+      <div class="fg-row"><div class="fg-name">IBM Pay-As-You-Go<small>IBM, runtime</small></div><div class="fg-bar"><i style="width:80%"></i></div><div class="fg-n">$5,760</div></div>
+      <div class="fg-row"><div class="fg-name">IonQ Forte<small>AWS, reserved</small></div><div class="fg-bar"><i style="width:97.2%"></i></div><div class="fg-n">$7,000</div></div>
+      <div class="fg-row"><div class="fg-name">Rigetti Cepheus<small>Azure, runtime</small></div><div class="fg-bar"><i style="width:100%"></i></div><div class="fg-n">$7,200</div></div>
+    </div>
+    <p class="fg-cap">Figure 2. Price of one hour of a whole quantum computer, list prices.</p>
+    <p><b>One machine appears twice.</b> Rigetti Cepheus costs $4,100 for a reserved hour on AWS and $7,200 for an hour of runtime on Azure. These are different things. A reserved hour is a booking: you pay for the full hour, used or not. Runtime is only the time your jobs actually run, and a real hour of work contains much less than an hour of it.</p>
+    <p><b>When a booking pays off.</b> A reserved hour on IonQ Forte costs the same as 87,500 on-demand shots. On Rigetti Cepheus the same sum buys about 9.6 million shots. This is only arithmetic on the price list: how many shots a machine can really do in an hour depends on the circuit.</p>
+    <p><b>For scale.</b> On 8 December an hour of an NVIDIA H100 cost about $3.50 on the <a class="acc" href="index.html">FLOPX index</a>. One hour of IonQ Forte costs the same as 2,000 hours of an H100, or 83 days without a stop. The two machines do completely different work, so this compares the bills and nothing else.</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">04 / Size-adjusted</div>
+    <h2>One qubit for an hour: $10 to $400</h2>
+    <p>The machines are very different in size, from 12 qubits to 256. Dividing the reserved hour by the number of physical qubits gives a size-adjusted price.</p>
+    <div class="panel fg-list fg">
+      <div class="fg-row"><div class="fg-name">QuEra Aquila<small>$2,500 / 256 qubits</small></div><div class="fg-bar"><i style="width:2.4%"></i></div><div class="fg-n">$10</div></div>
+      <div class="fg-row"><div class="fg-name">Rigetti Cepheus<small>$4,100 / 108 qubits</small></div><div class="fg-bar"><i style="width:9.5%"></i></div><div class="fg-n">$38</div></div>
+      <div class="fg-row"><div class="fg-name">IQM Emerald<small>$4,000 / 54 qubits</small></div><div class="fg-bar"><i style="width:18.5%"></i></div><div class="fg-n">$74</div></div>
+      <div class="fg-row"><div class="fg-name">IQM Garnet<small>$3,000 / 20 qubits</small></div><div class="fg-bar"><i style="width:37.5%"></i></div><div class="fg-n">$150</div></div>
+      <div class="fg-row"><div class="fg-name">IonQ Forte<small>$7,000 / 36 qubits</small></div><div class="fg-bar"><i style="width:48.6%"></i></div><div class="fg-n">$194</div></div>
+      <div class="fg-row"><div class="fg-name">AQT IBEX-Q1<small>$4,800 / 12 qubits</small></div><div class="fg-bar"><i style="width:100%"></i></div><div class="fg-n">$400</div></div>
+    </div>
+    <p class="fg-cap">Figure 3. Reserved hour on AWS Braket divided by the physical qubits each maker states.</p>
+    <p>It is tempting to read this as a ranking. It is not one, and the next section says why.</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">05 / Limits</div>
+    <h2>What the price does not tell you</h2>
+    <p><b>Qubits are not alike.</b> A trapped-ion machine has few qubits, but each can interact with every other one. A superconducting chip has more qubits, but each talks only to its neighbours. A cheap qubit is not a better qubit.</p>
+    <p><b>Some machines cannot run your circuit at all.</b> QuEra Aquila is the cheapest per qubit here, and it is an analog machine: it does not run the gate circuits the other five run. If your experiment is a gate circuit, its price is not an option for you.</p>
+    <p><b>Error rates are not in the price list.</b> How often a gate goes wrong decides how deep a circuit you can run and how many shots you need for a clean answer. A machine with a higher shot fee can end up cheaper if it needs fewer shots. The price list knows nothing about this.</p>
+    <p><b>Waiting is not priced.</b> On demand you stand in a queue, and the machines have opening hours. A reservation buys you a place, which is part of what the $2,500 to $7,000 pays for.</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">06 / List, not market</div>
+    <h2>Why these prices stand still</h2>
+    <p>GPU rental prices move every few minutes: thousands of hosts compete, and <a class="acc" href="index.html">our index</a> is rebuilt every five minutes to follow them. Quantum computers are the opposite. There are a handful of machines, each maker sets one price and changes it rarely.</p>
+    <p>That is why quantum prices are a reference table on FLOPX and are not part of the GPU index or the on-chain oracle. An index of a price that does not move would be a flat line with a grand name.</p>
+    <p>What is worth recording is the moment a price does change, and we have not found a public history of it. Since 8 December 2026 we read the AWS price list twice a day, compare it with the previous read and <a class="acc" href="quantum.html">write down every price that moved</a>, with the old value and the new one. Changes made before that date are not in our record.</p>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">07 / Check it yourself</div>
+    <h2>Every number has a source</h2>
+    <p>Nothing here is our estimate. The AWS prices come from the official AWS Price List API and refresh twice a day. The IBM and Azure prices were read from the provider pages on 8 December 2026. The arithmetic is tasks times the task fee, plus shots times the shot fee.</p>
+    <ul class="src">
+      <li><a href="https://aws.amazon.com/braket/pricing/" target="_blank" rel="noopener">aws.amazon.com/braket/pricing</a>: per task, per shot, reserved hour</li>
+      <li><a href="https://www.ibm.com/quantum/products" target="_blank" rel="noopener">ibm.com/quantum/products</a>: price per minute of the three plans</li>
+      <li><a href="https://learn.microsoft.com/en-us/azure/quantum/pricing" target="_blank" rel="noopener">learn.microsoft.com/azure/quantum/pricing</a>: Rigetti, IonQ, Quantinuum, Pasqal</li>
+      <li>Qubit counts: <a href="https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" target="_blank" rel="noopener">AWS Braket developer guide</a> (IQM, Rigetti), <a href="https://aws.amazon.com/braket/quantum-computers/quera/" target="_blank" rel="noopener">AWS</a> (QuEra), <a href="https://ionq.com/quantum-systems/forte" target="_blank" rel="noopener">ionq.com</a>, <a href="https://www.aqt.eu/products/ibex-q1/" target="_blank" rel="noopener">aqt.eu</a></li>
+    </ul>
+    <p style="margin-top:22px">The same data, live: the <a class="acc" href="quantum.html">quantum price table</a> with a calculator, a <a class="acc" href="receipt.html?q=IonQ%20Forte&tasks=10&shots=1000">receipt</a> for any experiment, <a class="acc" href="/v1/quantum">GET /v1/quantum</a> as JSON, and the <code>quantum_prices</code> and <code>quantum_cost</code> tools in our <a class="acc" href="https://github.com/flopx-xyz/flopx/tree/main/mcp" target="_blank" rel="noopener">MCP server</a> for AI agents.</p>
+    <p class="small">This article is a snapshot of list prices on 8 December 2026; the live table may differ later. Trademarks belong to their owners; FLOPX is not affiliated with any provider named here. Not financial advice.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+</body>
+</html>
