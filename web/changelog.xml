@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Mon, 07 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 08 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.39.0: Your GPU job, as a receipt</title>
+<link>https://flopx.xyz/changelog#v0.39.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.39.0</guid>
+<pubDate>Tue, 08 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Your GPU job, as a receipt. A new page: pick a GPU, how many and for how long, and get the total at the live index price on a receipt you can download as an image or share. A link carries the same numbers.&lt;/p&gt;&lt;p&gt;The receipt also shows the same job at the cheapest and at the dearest marketplace of that run, and the time of the run it used. It is a reference price, not a quote.&lt;/p&gt;&lt;p&gt;The verification scripts now name themselves in requests (flopx-verify), so use of the API by verifiers can be told apart from other callers.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/869c9f586306db55fdd27814b7c64a0e83e9aa7a"&gt;Commit 869c9f5&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.38.0: Does the oracle keep its promise?</title>
 <link>https://flopx.xyz/changelog#v0.38.0</link>
