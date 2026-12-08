@@ -61,6 +61,7 @@ No key needed. Without a key: 60 requests/min per IP. Sign in with a wallet at h
 GET https://flopx.xyz/v1/baskets returns three basket indices of GPU rental prices (COMPUTE, DATACENTER, CONSUMER): level (base 100 at 2026-12-04T13:00Z), change24h, high, low, hourly series [ms, level], component GPUs and base prices. Equal-weight geometric mean of each GPU's hourly average index divided by its base price. A component moves at most 5% per hour inside a basket. The levels are also in the on-chain oracle under ids IDX_COMPUTE, IDX_DATACENTER, IDX_CONSUMER (6 decimals), and alerts accept those ids as "gpu" with below/above. Page: https://flopx.xyz/indices
 
 ## Cost calculator and SDK
+https://flopx.xyz/receipt?gpu=H100_SXM&n=8&h=24 shows the cost of n GPUs for h hours at the live index price as a shareable receipt (gpu is an id from /v1/index).
 https://flopx.xyz/calc?model=llama-3.1-70b&quant=int4 estimates the cost of running a model for a number of hours, or of a number of output tokens, at live prices. A Python client (standard library only) lives in the repository under python/: pip install "git+https://github.com/flopx-xyz/flopx.git#subdirectory=python", then from flopx import Flopx; Flopx().price("H100_SXM"). A typed TypeScript client lives in the repository under sdk/ (https://github.com/flopx-xyz/flopx/tree/main/sdk).
 
 ## Agent skill
