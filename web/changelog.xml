@@ -8,38 +8,45 @@
 <language>en</language>
 <lastBuildDate>Tue, 08 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.44.0: Quantum prices for AI agents</title>
+<link>https://flopx.xyz/changelog#v0.44.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.44.0</guid>
+<pubDate>Tue, 08 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Quantum prices for AI agents. The MCP server has two new tools: quantum_prices returns the list prices, qubits, price per qubit-hour and the record of price changes; quantum_cost prices an experiment by tasks and shots on every system billed that way, cheapest first.&lt;/p&gt;&lt;p&gt;IBM and Azure rows checked again on 8 December. Every price in the quantum price table matched the provider pages. One note corrected: IBM Premium starts from 5,200 minutes on a rolling window; the page does not say "a year".&lt;/p&gt;&lt;p&gt;Two rows added from the Azure Quantum price list: Quantinuum H2 Premium ($175,000 a month) and Pasqal Fresnel (EUR 3,000 per QPU hour, shown in euros and left out of the dollar comparisons).&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/5e396704ced1c3913391ff99abcf13c5590967b3"&gt;Commit 5e39670&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.43.0: A record of quantum price changes</title>
 <link>https://flopx.xyz/changelog#v0.43.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.43.0</guid>
-<pubDate>Tue, 08 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Tue, 08 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;A record of quantum price changes. Every time we read the AWS Braket price list, twice a day, it is compared with the previous read. Each price that moved is written down with the date, the old value and the new one, and shown in a new section of the quantum price table. 18 prices on 6 quantum computers are watched. Changes made before we started watching are not in the record.&lt;/p&gt;&lt;p&gt;Price per qubit. The AWS Braket table now shows how many physical qubits each machine has, with a link to the page that states it, and the reserved hour divided by that number. It is a size-adjusted price, not a ranking: qubits differ in kind and in error rates.&lt;/p&gt;&lt;p&gt;GET /v1/quantum returns qubits, qubitsSource and perHourPerQubit for each AWS Braket system, and changes with the record of price changes.&lt;/p&gt;&lt;p&gt;Fixed: the bars in the "Reserved hour" column were invisible in the light theme.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/36d64e9e09d8dbd81d4b8ed93f771789da0aeaca"&gt;Commit 36d64e9&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.42.0: What will my quantum experiment cost?</title>
 <link>https://flopx.xyz/changelog#v0.42.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.42.0</guid>
-<pubDate>Tue, 08 Dec 2026 22:00:00 GMT</pubDate>
+<pubDate>Tue, 08 Dec 2026 21:00:00 GMT</pubDate>
 <description>&lt;p&gt;What will my quantum experiment cost? The quantum price table now has a calculator: enter tasks and shots per task and see the cost on every system billed that way, cheapest first, with the arithmetic in each row.&lt;/p&gt;&lt;p&gt;The same experiment can differ by a factor of about a hundred between machines: 10 tasks of 1,000 shots is $7.25 on one and $803 on another, at the on-demand list prices of AWS Braket.&lt;/p&gt;&lt;p&gt;The receipt has a second mode for a quantum experiment, linked from every row of the calculator. List prices, not a market: the machines differ in what they can run.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/06d4495ff9f39e57a2007dec7b58da0c84c4b4c6"&gt;Commit 06d4495&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.41.0: Availability, all GPUs on one page</title>
 <link>https://flopx.xyz/changelog#v0.41.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.41.0</guid>
-<pubDate>Tue, 08 Dec 2026 21:00:00 GMT</pubDate>
+<pubDate>Tue, 08 Dec 2026 20:00:00 GMT</pubDate>
 <description>&lt;p&gt;Availability, all GPUs on one page. Where is it free right now? lists every GPU with the GPUs listed and free at each marketplace, side by side, most free first.&lt;/p&gt;&lt;p&gt;It also names the tightest GPU among those with at least 20 listed, and says which marketplaces report free GPUs and which do not.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/f242cae985bc07b6c97a93b9540010ce901c35bc"&gt;Commit f242cae&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.40.0: Where is it free right now?</title>
 <link>https://flopx.xyz/changelog#v0.40.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.40.0</guid>
-<pubDate>Tue, 08 Dec 2026 20:00:00 GMT</pubDate>
+<pubDate>Tue, 08 Dec 2026 19:00:00 GMT</pubDate>
 <description>&lt;p&gt;Where is it free right now? Every GPU page now shows the GPUs listed and free at each marketplace, side by side. Asked for on X the same morning.&lt;/p&gt;&lt;p&gt;A marketplace that does not report how many GPUs are free shows a dash, not zero. A marketplace whose price is held listed nothing in that run and has no row.&lt;/p&gt;&lt;p&gt;The same over the API: supply on every GPU in /v1/index, with listed and free per marketplace. It starts with this release; earlier runs do not have it.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/4a6bd9d43bc213ad0f67bdba64d29fbab7c58e98"&gt;Commit 4a6bd9d&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.39.0: Your GPU job, as a receipt</title>
 <link>https://flopx.xyz/changelog#v0.39.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.39.0</guid>
-<pubDate>Tue, 08 Dec 2026 19:00:00 GMT</pubDate>
+<pubDate>Tue, 08 Dec 2026 18:00:00 GMT</pubDate>
 <description>&lt;p&gt;Your GPU job, as a receipt. A new page: pick a GPU, how many and for how long, and get the total at the live index price on a receipt you can download as an image or share. A link carries the same numbers.&lt;/p&gt;&lt;p&gt;The receipt also shows the same job at the cheapest and at the dearest marketplace of that run, and the time of the run it used. It is a reference price, not a quote.&lt;/p&gt;&lt;p&gt;The verification scripts now name themselves in requests (flopx-verify), so use of the API by verifiers can be told apart from other callers.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/869c9f586306db55fdd27814b7c64a0e83e9aa7a"&gt;Commit 869c9f5&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
