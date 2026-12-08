@@ -13,10 +13,12 @@ import { rpc } from "../src/swaps.js";
 import { decodeAnchor, anchorRoot, sha256, recompute, lookback } from "../src/proof.js";
 
 const API = process.env.FLOPX_API || "https://flopx.xyz";
+// Names itself, so the API can tell a verifier from other callers. Our own runs set FLOPX_UA=flopx-check to stay out of the usage count.
+const UA = { "user-agent": process.env.FLOPX_UA || "flopx-verify" };
 // A 24h window is a few hundred requests: when the API says slow down (429), wait and go on.
 const get = async (path) => {
   for (let i = 0; ; i++) {
-    const r = await fetch(API + path);
+    const r = await fetch(API + path, { headers: UA });
     if (r.status === 429 && i < 12) { await new Promise((ok) => setTimeout(ok, Math.min(60, Number(r.headers.get("retry-after")) || 10) * 1000)); continue; }
     if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
     return r;
