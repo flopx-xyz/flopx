@@ -1121,6 +1121,18 @@ tests.push(
     eq([again.credited, again.balanceMicro, chain.sent.length], [0, 60000, 1], "same authorization: no second settlement, spends the credit");
   }],
 
+  ["x402 exact: a dearer tool is charged its own price, and a smaller authorization is refused", async () => {
+    const acct = privateKeyToAccount("0x" + "55".repeat(32));
+    const db = x402Db(), chain = chainStub();
+    const pay = parsePayment(JSON.stringify({ payload: await signAuth(acct, { value: "500000" }) }));
+    const r = await chargeExact(db, chain.fetchFn, pay, { relayerKey: "33".repeat(32), price: 500000 });
+    eq([r.credited, r.balanceMicro, chain.sent.length], [500000, 0, 1], "a $0.50 export takes the whole $0.50");
+    const small = parsePayment(JSON.stringify({ payload: await signAuth(acct, { value: "100000" }) }));
+    let msg = ""; try { await chargeExact(x402Db(), chainStub().fetchFn, small, { relayerKey: "33".repeat(32), price: 500000 }); } catch (e) { msg = e.message; }
+    ok(/below the price \(500000/.test(msg), msg);
+    eq(paymentRequired("https://x/v1/export?gpu=all", null, { exact: true, priceMicro: 2000000 }).accepts[0], { scheme: "exact", network: "eip155:4663", amount: "2000000", asset: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", payTo: "0x363f561a75cDE69E15306792c217a9c443c1caFe", maxTimeoutSeconds: 600, extra: { name: "Global Dollar", version: "1", decimals: 6, priceUsd: 2 } });
+  }],
+
   ["x402 exact: an authorization used elsewhere is refused", async () => {
     const acct = privateKeyToAccount("0x" + "44".repeat(32));
     const pay = parsePayment(JSON.stringify({ payload: await signAuth(acct) }));

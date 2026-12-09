@@ -750,14 +750,18 @@ const PAID = [
  * @returns {Promise<{response?: Response, paid?: {payer:string, balanceMicro:number, tx?:string}}>}
  */
 async function gate(request, env, url, fetchFn, tool) {
-  const payTo = env.X402_PAY_TO || PAY_TO, exact = !!env.X402_RELAYER_KEY && tool.micro === PRICE_MICRO;
+  // The standard "exact" scheme is offered on every paid tool, at that tool's price, when the relayer is set.
+  const payTo = env.X402_PAY_TO || PAY_TO, exact = !!env.X402_RELAYER_KEY;
   const ethUsd = () => ethUsdNow(env.DB, fetchFn);
   const xflopUsd = () => xflopBurnUsd(env.DB, ethUsd);
   const need = async (error, balanceMicro) => ({ response: paymentRequiredResponse(paymentRequired(url.origin + url.pathname + url.search, await ethUsd(), { payTo, error, balanceMicro, exact, xflopUsd: await xflopUsd(), priceMicro: tool.micro, description: tool.what }), CORS) });
   const pay = parsePayment(request.headers.get("payment-signature") || request.headers.get("x-payment"));
   if (!pay) return need(`payment required: ${usd(tool.micro)} USD, or ${usd(tool.micro * (1 - XFLOP_DISCOUNT))} USD by burning XFLOP`);
-  if (pay.kind !== "transfer") return need("this tool takes the flopx-transfer scheme (see howToPay)");
-  try { return { paid: { ...(await charge(env.DB, fetchFn, pay, ethUsd, { payTo, xflopUsdFn: xflopUsd, price: tool.micro })), tx: pay.txHash } }; }
+  if (pay.kind === "exact" && !exact) return need("the exact scheme is not enabled here; use flopx-transfer (see howToPay)");
+  try {
+    if (pay.kind === "exact") return { paid: await chargeExact(env.DB, fetchFn, pay, { relayerKey: env.X402_RELAYER_KEY, payTo, price: tool.micro }) };
+    return { paid: { ...(await charge(env.DB, fetchFn, pay, ethUsd, { payTo, xflopUsdFn: xflopUsd, price: tool.micro })), tx: pay.txHash } };
+  }
   catch (e) {
     if (!(e instanceof PaymentError)) { console.warn(`x402 charge failed: ${e.message}`); return { response: json({ error: "could not check the payment on-chain, retry in a minute" }, 502, 0) }; }
     return need(e.message, e.balanceMicro);

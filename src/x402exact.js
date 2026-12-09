@@ -34,10 +34,10 @@ export const authId = (a) => `3009:${a.from.toLowerCase()}:${a.nonce.toLowerCase
  * Check an "exact" payment without touching the chain.
  * @param {{authorization:any, signature:string}} pay @returns {Promise<string>} the payer address, lowercase
  */
-export async function verifyExact(pay, { payTo = PAY_TO, now = Date.now() } = {}) {
+export async function verifyExact(pay, { payTo = PAY_TO, now = Date.now(), price = PRICE_MICRO } = {}) {
   const a = pay.authorization, t = Math.floor(now / 1000);
   if (a.to.toLowerCase() !== payTo.toLowerCase()) throw new PaymentError(`authorization must pay ${payTo}`);
-  if (BigInt(a.value) < BigInt(PRICE_MICRO)) throw new PaymentError(`authorization value is below the price (${PRICE_MICRO} base units of USDG)`);
+  if (BigInt(a.value) < BigInt(price)) throw new PaymentError(`authorization value is below the price (${price} base units of USDG)`);
   if (BigInt(a.validAfter) > BigInt(t)) throw new PaymentError("authorization is not valid yet");
   if (BigInt(a.validBefore) < BigInt(t + 30)) throw new PaymentError("authorization expired or expires within 30 seconds");
   let signer;
@@ -55,11 +55,11 @@ export async function verifyExact(pay, { payTo = PAY_TO, now = Date.now() } = {}
  * Charge one answer with an "exact" payment: settle it on-chain once, credit it, then take the price.
  * @param {D1Database} db @param {typeof fetch} fetchFn
  * @param {{authorization:any, signature:string}} pay
- * @param {{relayerKey:string, payTo?:string, now?:number}} o
+ * @param {{relayerKey:string, payTo?:string, now?:number, price?:number}} o  price in USDG base units; the default is one answer
  * @returns {Promise<{payer:string, balanceMicro:number, credited:number, tx:string}>}
  */
-export async function chargeExact(db, fetchFn, pay, { relayerKey, payTo = PAY_TO, now = Date.now() }) {
-  const payer = await verifyExact(pay, { payTo, now });
+export async function chargeExact(db, fetchFn, pay, { relayerKey, payTo = PAY_TO, now = Date.now(), price = PRICE_MICRO }) {
+  const payer = await verifyExact(pay, { payTo, now, price });
   const a = pay.authorization, id = authId(a);
   const seen = await db.prepare("SELECT tx FROM x402_payments WHERE tx = ?").bind(id).first();
   let credited = 0, tx = id;
@@ -68,7 +68,7 @@ export async function chargeExact(db, fetchFn, pay, { relayerKey, payTo = PAY_TO
     tx = s.tx;
     credited = await credit(db, { id, payer, asset: "USDG", amount: a.value, micro: Number(a.value), block: s.block, now });
   }
-  return { ...(await spend(db, payer, now)), credited, tx };
+  return { ...(await spend(db, payer, now, price)), credited, tx };
 }
 
 const call = async (fetchFn, method, params) => {

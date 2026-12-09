@@ -29,6 +29,10 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.48.2"><span class="ver">v0.48.2</span><time class="date" datetime="2026-12-09">2026-12-09</time></h2>
+    <ul>
+      <li><b>The standard x402 "exact" scheme on every paid tool.</b> Until now it was wired only for an AI answer. Custom baskets and both exports can now be paid the same way, each at its own price: the payer signs an EIP-3009 authorization for USDG and our relayer submits it, so the payer needs no gas. It is offered in the 402 response when the relayer is on; the <code>flopx-transfer</code> scheme keeps working either way.</li>
+    </ul>
     <h2 id="v0.48.1"><span class="ver">v0.48.1</span><time class="date" datetime="2026-12-09">2026-12-09</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/fcce3b66f39873ba5b755131c029067b14517e5a" target="_blank" rel="noopener">commit fcce3b6</a></h2>
     <ul>
       <li><b>Exports as JSON.</b> <code>GET /v1/export</code> takes <code>&amp;format=json</code> and returns the same CSV text in a <code>csv</code> field, with the row count and the column names, for callers that only read JSON. To stay under 1 MB the JSON form of <code>gpu=all</code> covers the last 30 days; the CSV form still covers 90. Same price, and the free <code>&amp;preview</code> works with it.</li>
