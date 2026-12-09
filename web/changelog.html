@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <h2 id="v0.46.0"><span class="ver">v0.46.0</span><time class="date" datetime="2026-12-09">2026-12-09</time></h2>
+    <h2 id="v0.46.0"><span class="ver">v0.46.0</span><time class="date" datetime="2026-12-09">2026-12-09</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/32b060fae7443d52b17e1f059ba762c9f5f8c4ac" target="_blank" rel="noopener">commit 32b060f</a></h2>
     <ul>
       <li><b>Price move or a new marketplace? The chart now says which.</b> The index is a median across marketplaces, so it also moves when a marketplace joins or leaves. Under every price history chart there is now a line with two numbers: the move of the index, and the move of the same marketplaces against themselves. When the set changed, it names the marketplace, the day, and how far that one step moved the index. <a class="acc" href="/v1/history/H100_SXM?range=7d">GET /v1/history/{gpu}</a> returns the same in a new <code>moves</code> field.</li>
       <li><b>The quantum calculator counts gates.</b> On the <a class="acc" href="quantum.html">quantum prices</a> page you can now enter the number of one-qubit and two-qubit gates in your circuit. IonQ Aria 1 and IonQ Forte on Azure Quantum, which charge every gate once per shot with a minimum per program, are priced next to the AWS Braket machines. IonQ Forte is in the list twice, once for each cloud. One task is counted as one program, without error mitigation.</li>
