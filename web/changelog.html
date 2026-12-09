@@ -29,6 +29,11 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.48.0"><span class="ver">v0.48.0</span><time class="date" datetime="2026-12-09">2026-12-09</time></h2>
+    <ul>
+      <li><b>Price check: is this GPU price cheap?</b> A new <a class="acc" href="check.html">page</a>: pick a GPU, enter a price per hour and see where it sits among the offers listed right now, for example "cheaper than 84% of the 99 L40S GPUs listed". The share is counted in GPUs listed, not in listings. Each check has its own link to share. Same answer as JSON: <a class="acc" href="/v1/check?gpu=H100_SXM&amp;price=3">GET /v1/check?gpu=&amp;price=</a>. These are on-demand asking prices; spot, reserved and contract rates are not in it, and the page says so.</li>
+      <li><b>How far is a rentable quantum computer from breaking a key?</b> A new <a class="acc" href="quantum-gap.html">page</a> puts two public things side by side: the qubit counts of the machines on today's price lists (12 to 256) and the published estimates of what it takes to break a 256-bit elliptic curve key or RSA-2048 (19,397 to 20 million qubits). Five papers from 2017 to 2026, each read at its source and linked. It explains why the count understates the gap, and it does not put a price on an attack.</li>
+    </ul>
     <h2 id="v0.47.0"><span class="ver">v0.47.0</span><time class="date" datetime="2026-12-09">2026-12-09</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/2f83cf860a0c1139d467edca1bf45d3ec4be7e6a" target="_blank" rel="noopener">commit 2f83cf8</a></h2>
     <ul>
       <li><b>Same machine, two clouds.</b> IonQ Forte is sold through AWS Braket and through Azure Quantum with two different bills: a fee per task and per shot in one, a fee per gate with a minimum per program in the other. A new block on the <a class="acc" href="quantum.html">quantum prices</a> page takes the numbers from the calculator, shows the bill in each cloud and draws a map of which one is cheaper, by shots per task and two-qubit gates. At today's list prices AWS is cheaper below about 319 shots per task, Azure above that for circuits of up to about 65 two-qubit gates, and AWS again for deeper circuits. List prices only: queues, limits and access differ between clouds.</li>

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU price check · FLOPX</title>
+<meta name="description" content="Is this GPU price cheap? Enter a GPU and a price per hour and see where it sits among the offers listed right now on open GPU marketplaces.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.pc-f{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:end;max-width:720px}
+.pc-f label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pc-f select,.pc-f input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:15px var(--mono)}
+.pc-f select:focus,.pc-f input:focus{outline:none;border-color:var(--text)}
+.pc-f button,.pc-act button,.pc-act a{cursor:pointer;border:1px solid #111;border-radius:99px;background:var(--hi);color:#111;padding:12px 22px;font:500 13px var(--mono);text-decoration:none}
+.pc-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.pc-act .ghost{background:transparent;color:var(--text);border-color:var(--border)}
+.pc-card{padding:30px 34px 26px;margin-top:22px}
+.pc-k{display:flex;justify-content:space-between;align-items:center;gap:16px;font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pc-k b{font-weight:500;color:#111;background:var(--hi);padding:3px 12px;border-radius:99px;white-space:nowrap}
+.qp .pc-card p.pc-v{font:700 64px/1 var(--head);text-transform:uppercase;color:var(--text);margin:22px 0 0;max-width:none}
+.pc-v u{text-decoration:none;background:linear-gradient(transparent 58%,var(--hi) 58%)}
+[data-theme="dark"] .pc-v u{background:none;color:var(--hi)}
+.qp .pc-card p.pc-s{font:17px/1.5 var(--body,inherit);color:var(--muted);margin:16px 0 0;max-width:760px}
+.pc-map{margin-top:26px}
+.pc-map svg{display:block;width:100%;height:auto}
+.pc-map text{font:500 13px var(--mono);fill:var(--muted)}
+.pc-map .bar{fill:var(--text);opacity:.28}
+.pc-map .bar.lo{opacity:.9}
+.pc-map .ax{stroke:var(--border)}
+.pc-map .you{stroke:var(--text);stroke-width:2.5}
+.pc-map .yout{font:700 20px var(--head);text-transform:uppercase;fill:var(--text)}
+.pc-map .idx{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 5}
+.pc-n{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:22px;border-top:1px solid var(--border)}
+.pc-n div{padding:18px 18px 4px 0}
+.pc-n span{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.pc-n b{display:block;margin-top:8px;font:700 34px/1 var(--head);color:var(--text);font-variant-numeric:tabular-nums}
+@media (max-width:800px){.pc-f{grid-template-columns:1fr 1fr}.pc-f button{grid-column:1/-1}.qp .pc-card p.pc-v{font-size:42px}.pc-n{grid-template-columns:1fr 1fr}.pc-card{padding:24px 20px}}
+</style>
+</head>
+<body data-page="Check">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx check --gpu H100 --price 3.00</div>
+  <h1>Is this GPU<br>price cheap?</h1>
+  <p class="lede">Someone says their GPUs are the cheapest. Enter the GPU and the price per hour and see where it sits among the offers listed right now on open marketplaces.</p>
+</div></section>
+
+<main class="wrap qp">
+  <section class="sec">
+    <div class="num-eb">01 / Check a price</div>
+    <form class="pc-f" id="pc-form">
+      <div><label for="pc-gpu">GPU</label><select id="pc-gpu"></select></div>
+      <div><label for="pc-price">USD per GPU-hour</label><input id="pc-price" inputmode="decimal" placeholder="3.00"></div>
+      <button type="submit">Check</button>
+    </form>
+    <div class="panel pc-card" id="pc-out" hidden></div>
+    <div class="pc-act" id="pc-act" hidden>
+      <button type="button" id="pc-copy">Copy link</button>
+      <a class="ghost" id="pc-x" target="_blank" rel="noopener">Post on X</a>
+      <a class="ghost" id="pc-api" target="_blank" rel="noopener">JSON</a>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / How to read this</div>
+    <p><b>It counts GPUs, not listings.</b> A host offering 40 GPUs at one price weighs forty times more than a host offering one. "Cheaper than 70%" means 70% of the GPUs listed right now ask more than the price you entered.</p>
+    <p><b>On-demand listings only.</b> These are asking prices on open GPU marketplaces, the same offers the FLOPX index is built from. Interruptible spot capacity, reserved rates and private contracts are not here, so a spot price will often look cheap next to them. Compare like with like.</p>
+    <p><b>A price is not the whole offer.</b> Reliability, network, storage, region and support differ. A cheaper GPU-hour is not always the cheaper job.</p>
+    <p class="small">Data: <a class="acc" href="/v1/check?gpu=H100_SXM&price=3">GET /v1/check?gpu=&amp;price=</a>. Offers are read every 5 minutes; marketplaces left out of the index for sitting far from all the others are left out here too. Not financial advice.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (v) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: v < 1 ? 3 : 2 });
+  const n = (v) => Number(v).toLocaleString("en-US");
+  const qs = new URLSearchParams(location.search);
+
+  function sentence(c) {
+    const g = esc(c.label), p = usd(c.price);
+    if (c.verdict === "no-offers") return [`No ${g} listed right now`, `There is nothing to compare ${p} with at the moment.`];
+    const of = `the ${n(c.units)} ${g} GPU${c.units === 1 ? "" : "s"} listed right now on ${c.marketplaces} marketplace${c.marketplaces === 1 ? "" : "s"}`;
+    if (c.verdict === "below-all") return [`${p} is <u>below every listing</u>`, `Cheaper than all of ${of}. The cheapest asks ${usd(c.cheapest)}.`];
+    if (c.verdict === "above-all") return [`${p} is <u>above every listing</u>`, `Dearer than all of ${of}. The dearest asks ${usd(c.dearest)}.`];
+    if (c.cheaperThanPct >= c.dearerThanPct) return [`${p} is cheaper than <u>${c.cheaperThanPct}%</u>`, `Of ${of}, ${c.cheaperThanPct}% ask more than ${p} and ${c.dearerThanPct}% ask less.`];
+    return [`${p} is dearer than <u>${c.dearerThanPct}%</u>`, `Of ${of}, ${c.dearerThanPct}% ask less than ${p} and ${c.cheaperThanPct}% ask more.`];
+  }
+
+  function chart(c) {
+    if (!c.levels.length) return "";
+    const W = 1000, H = 250, L = 10, R = 10, T = 44, B = 34;
+    const lo = Math.min(c.cheapest, c.price, c.index) * 0.92, hi = Math.max(c.dearest, c.price, c.index) * 1.06;
+    const x = (v) => L + (v - lo) / (hi - lo) * (W - L - R);
+    const BINS = 40, bins = new Array(BINS).fill(0);
+    for (const [p, u] of c.levels) bins[Math.min(BINS - 1, Math.floor((p - lo) / (hi - lo) * BINS))] += u;
+    const top = Math.max(...bins), bw = (W - L - R) / BINS, cut = (c.price - lo) / (hi - lo) * BINS;
+    const bars = bins.map((u, i) => u ? `<rect class="bar${i + 1 <= cut ? " lo" : ""}" x="${(L + i * bw + 2).toFixed(1)}" width="${(bw - 4).toFixed(1)}" y="${(H - B - Math.max(4, u / top * (H - T - B))).toFixed(1)}" height="${Math.max(4, u / top * (H - T - B)).toFixed(1)}" rx="3"/>` : "").join("");
+    const px = x(c.price), right = px > W - 220, ix = x(c.index);
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Listed ${esc(c.label)} GPUs by asking price, with ${usd(c.price)} marked">
+      <line class="ax" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${bars}
+      <line class="idx" x1="${ix}" x2="${ix}" y1="${T}" y2="${H - B}"/>
+      <line class="you" x1="${px}" x2="${px}" y1="${T - 10}" y2="${H - B}"/>
+      <text class="yout" x="${right ? px - 10 : px + 10}" y="${T - 14}" text-anchor="${right ? "end" : "start"}">${usd(c.price)}</text>
+      <text x="${L}" y="${H - 8}">${usd(c.cheapest)} cheapest</text>
+      <text x="${W - R}" y="${H - 8}" text-anchor="end">dearest ${usd(c.dearest)}</text>
+      <text x="${Math.min(Math.max(ix, 190), W - 190)}" y="${H - 8}" text-anchor="middle">index ${usd(c.index)}</text></svg>`;
+  }
+
+  function show(c, at) {
+    const [head, sub] = sentence(c);
+    const vs = c.vsIndexPct == null ? "–" : (c.vsIndexPct > 0 ? "+" : c.vsIndexPct < 0 ? "−" : "") + Math.abs(c.vsIndexPct).toFixed(1) + "%";
+    $("pc-out").innerHTML = `<div class="pc-k"><span>${esc(c.label)} · price check</span><b>${at ? esc(at.slice(0, 16).replace("T", " ")) + " UTC" : "Live"}</b></div>
+      <p class="pc-v">${head}</p><p class="pc-s">${sub}${c.thin && c.units ? " Few GPUs are listed, so the share says little." : ""}</p>
+      <div class="pc-map">${chart(c)}</div>
+      <div class="pc-n"><div><span>Your price</span><b>${usd(c.price)}</b></div><div><span>FLOPX index</span><b>${usd(c.index)}</b></div><div><span>Against the index</span><b>${vs}</b></div><div><span>Cheapest listed</span><b>${c.cheapest == null ? "–" : usd(c.cheapest)}</b></div></div>`;
+    $("pc-out").hidden = false;
+    const link = `https://flopx.xyz/check?gpu=${encodeURIComponent(c.gpu)}&price=${c.price}`;
+    const plain = sentence(c).map((s) => s.replace(/<[^>]+>/g, "")).join(". ").replace(/\.\./g, ".");
+    $("pc-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(`${c.label} at ${usd(c.price)} per GPU-hour: ${plain.replace(/^\$[\d.,]+ is /, "")}\n\n${link}`);
+    $("pc-api").href = BASE + `/v1/check?gpu=${encodeURIComponent(c.gpu)}&price=${c.price}`;
+    $("pc-copy").onclick = () => navigator.clipboard.writeText(link).then(() => { $("pc-copy").textContent = "Copied"; setTimeout(() => ($("pc-copy").textContent = "Copy link"), 1500); });
+    $("pc-act").hidden = false;
+  }
+
+  function run(push) {
+    const gpu = $("pc-gpu").value, price = Number(String($("pc-price").value).replace(",", ".").replace(/[^0-9.]/g, ""));
+    if (!gpu || !(price > 0)) return;
+    if (push) history.replaceState(null, "", `?gpu=${encodeURIComponent(gpu)}&price=${price}`);
+    fetch(BASE + `/v1/check?gpu=${encodeURIComponent(gpu)}&price=${price}`).then((r) => r.json()).then((j) => {
+      if (j.error) { $("pc-out").innerHTML = `<p class="pc-s">${esc(j.error)}</p>`; $("pc-out").hidden = false; return; }
+      show(j, j.updatedAt);
+    }).catch(() => { $("pc-out").innerHTML = `<p class="pc-s">Could not load /v1/check.</p>`; $("pc-out").hidden = false; });
+  }
+
+  fetch(BASE + "/v1/index").then((r) => r.json()).then((d) => {
+    $("pc-gpu").innerHTML = d.gpus.map((g) => `<option value="${esc(g.gpu)}">${esc(g.label)} · index ${usd(g.index)}</option>`).join("");
+    const want = (qs.get("gpu") || d.headline || "").toUpperCase(), hit = d.gpus.find((g) => g.gpu === want) || d.gpus.find((g) => g.gpu.startsWith(want));
+    if (hit) $("pc-gpu").value = hit.gpu;
+    const row = d.gpus.find((g) => g.gpu === $("pc-gpu").value);
+    $("pc-price").value = qs.get("price") || (row ? row.index.toFixed(2) : "");
+    run(false);
+  });
+  $("pc-form").addEventListener("submit", (e) => { e.preventDefault(); run(true); });
+  $("pc-gpu").addEventListener("change", () => run(true));
+})();
+</script>
+</body>
+</html>

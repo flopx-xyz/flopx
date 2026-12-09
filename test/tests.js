@@ -23,6 +23,7 @@ import * as spheron from "../src/adapters/spheron.js";
 import { collect, ADAPTERS } from "../src/collect.js";
 import { handle, store, smoothRun, toCandles, sourceKey, bucketPoints } from "../src/worker.js";
 import { seriesMoves } from "../src/moves.js";
+import { priceCheck, findGpuId } from "../src/check.js";
 import { decodeSwap, parseGtTrades, GT_LOG_BASE, fetchSwaps } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
@@ -570,6 +571,21 @@ tests.push(
     eq(t.multipleOfH100, { min: 1000, max: 2880 });
     eq(quantumTable(null, null).multipleOfH100, null, "no GPU index, no comparison");
     eq([g.qubits, g.perHourPerQubit], [20, 150], "reserved hour divided by the qubits the maker states");
+  }],
+  ["price check: a price is placed among the GPUs listed, not among the listings", () => {
+    const row = { gpu: "H100_SXM", label: "H100 SXM", index: 3, excluded: ["far"] };
+    const obs = [["a", "H100_SXM", 2, 10, 5], ["a", "H100_SXM", 3, 30, 30], ["b", "H100_SXM", 4, 60, 10], ["far", "H100_SXM", 0.2, 500, 500], ["a", "A100_SXM", 1, 99, 99]];
+    const c = priceCheck(obs, row, 3.5, { a: "Alpha", b: "Beta" });
+    eq([c.units, c.marketplaces, c.cheaperThanPct, c.dearerThanPct, c.verdict], [100, 2, 60, 40, "cheaper-than-most"], "60 of 100 GPUs ask more than $3.50");
+    eq([c.cheapest, c.dearest, c.vsIndexPct], [2, 4, 16.67]);
+    eq(c.byMarketplace.map((m) => [m.name, m.cheapest, m.units]), [["Alpha", 2, 40], ["Beta", 4, 60]]);
+    eq(c.levels, [[2, 10], [3, 30], [4, 60]]);
+    eq(priceCheck(obs, row, 1.5).verdict, "below-all");
+    eq(priceCheck(obs, row, 9).verdict, "above-all");
+    eq(priceCheck(obs, row, 3).cheaperThanPct, 60, "an offer at the same price is neither cheaper nor dearer");
+    const none = priceCheck(obs, { gpu: "B300", label: "B300", index: 10 }, 9);
+    eq([none.verdict, none.units, none.thin], ["no-offers", 0, true]);
+    eq([findGpuId("h100"), findGpuId("H100 SXM"), findGpuId("rtx-4090"), findGpuId("nope"), findGpuId("")], ["H100_SXM", "H100_SXM", "RTX4090", null, null]);
   }],
   ["index moves: a marketplace joining is not counted as a price move", () => {
     const h = 3_600_000, t0 = Date.UTC(2026, 11, 2);

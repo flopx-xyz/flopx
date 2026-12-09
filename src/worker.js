@@ -23,6 +23,7 @@ import { report, reportPeriod } from "./report.js";
 import { settlement, settlementTime, WINDOWS } from "./settlement.js";
 import { history as runHistory } from "./uptime.js";
 import { seriesMoves } from "./moves.js";
+import { priceCheck, findGpuId } from "./check.js";
 import { volatility } from "./volatility.js";
 import { buildCloud, fetchList, MAX_AGE as CLOUD_MAX_AGE } from "./cloud.js";
 import { count as countHit } from "./usage.js";
@@ -400,6 +401,21 @@ export async function handle(request, env, fetchFn = fetch) {
       }
       if (p === "/v1/baskets") return json(await baskets(env.DB), 200, 300);
       if (p === "/v1/gpus") return json({ gpus: GPUS, headline: HEADLINE }, 200, 3600);
+      if (p === "/v1/check") {
+        // Where a quoted price sits among the offers of the latest run. One row of raw_runs, plus the current index.
+        const gpu = findGpuId(url.searchParams.get("gpu")), price = Number(url.searchParams.get("price"));
+        if (!gpu) return json({ error: "unknown gpu", gpus: GPUS.map((g) => g.id) }, 404);
+        if (!(price > 0) || price > 10_000) return json({ error: "price must be USD per GPU-hour, above 0" }, 400, 0);
+        const data = await latestIndex(env.DB);
+        const row = data?.gpus.find((g) => g.gpu === gpu);
+        if (!row) return json({ error: "no data for this gpu yet" }, 503, 0);
+        const raw = await env.DB.prepare("SELECT ts, data FROM raw_runs ORDER BY ts DESC LIMIT 1").first();
+        let obs = [];
+        try { obs = JSON.parse(String(raw?.data || "{}")).observations ?? []; } catch { /* no raw run kept: answered as no offers */ }
+        const names = Object.fromEntries((data.providers ?? []).map((x) => [x.id, x.name]));
+        return json({ ...priceCheck(obs, row, price, names), updatedAt: raw?.ts ? new Date(Number(raw.ts)).toISOString() : data.updatedAt,
+          note: "Shares are counted in GPUs listed, not in listings. On-demand asking prices on open marketplaces; spot, reserved and contract rates are not included." }, 200, 60);
+      }
       if (p === "/v1/index") {
         const data = await latestIndex(env.DB);
         return data ? json(data) : json({ error: "no data yet" }, 503, 0);
