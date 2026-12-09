@@ -30,6 +30,16 @@ export function quantumCost(systems, tasks, shots) {
     .map((s) => ({ system: s.system, via: s.via, perTask: s.perTask, perShot: s.perShot, cost: Math.round((tasks * s.perTask + tasks * shots * s.perShot) * 100) / 100 }))
     .sort((a, b) => a.cost - b.cost);
 }
+/** Cost on systems billed per gate (IonQ on Azure): every gate once per shot, with a minimum per program. One task = one program. */
+export function quantumGateCost(systems, tasks, shots, gates1q, gates2q) {
+  return systems.filter((s) => s.per1qGateShot > 0 && s.per2qGateShot > 0 && s.perProgramMin > 0)
+    .map((s) => {
+      const raw = shots * (gates1q * s.per1qGateShot + gates2q * s.per2qGateShot), atMinimum = raw < s.perProgramMin;
+      return { system: s.system, via: s.via, per1qGateShot: s.per1qGateShot, per2qGateShot: s.per2qGateShot, perProgramMin: s.perProgramMin, atMinimum, cost: Math.round(tasks * (atMinimum ? s.perProgramMin : raw) * 100) / 100 };
+    })
+    .sort((a, b) => a.cost - b.cost);
+}
+const count = (x) => { const v = Math.round(Number(x)); return Number.isFinite(v) && v >= 0 ? Math.min(v, 1e9) : null; };
 const whole = (x, d) => { const v = Math.round(Number(x)); return Number.isFinite(v) && v > 0 ? Math.min(v, 1e9) : d; };
 const money = (x) => "$" + Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -119,27 +129,36 @@ const TOOLS = [
   },
   {
     name: "quantum_cost",
-    description: "Cost of a quantum experiment (tasks x shots per task) on every quantum computer billed per task and per shot (AWS Braket on demand), cheapest first. Optionally one system, e.g. \"IonQ Forte\". The machines differ in what they can run, so the cheapest is not always an option.",
+    description: "Cost of a quantum experiment (tasks x shots per task) on every quantum computer billed per task and per shot (AWS Braket on demand), cheapest first. Give gates_1q and gates_2q (gates in one circuit) to also price IonQ on Azure Quantum, which charges every gate once per shot with a minimum per program. Optionally one system, e.g. \"IonQ Forte\". The machines differ in what they can run, so the cheapest is not always an option.",
     inputSchema: {
       type: "object",
       properties: {
         tasks: { type: "number", description: "number of tasks (circuits submitted)", default: 1 },
         shots: { type: "number", description: "shots per task", default: 1000 },
         system: { type: "string", description: "optional system name, e.g. IQM Garnet" },
+        gates_1q: { type: "number", description: "optional: one-qubit gates in one circuit, for systems billed per gate" },
+        gates_2q: { type: "number", description: "optional: two-qubit gates in one circuit, for systems billed per gate" },
       },
     },
-    async run({ tasks, shots, system }) {
+    async run({ tasks, shots, system, gates_1q, gates_2q }) {
       const t = whole(tasks, 1), sh = whole(shots, 1000);
+      const g1 = count(gates_1q), g2 = count(gates_2q), gated = g1 != null || g2 != null;
       const d = await api("/v1/quantum");
       let rows = quantumCost(d.systems, t, sh);
+      if (gated) rows = [...rows, ...quantumGateCost(d.systems, t, sh, g1 ?? 0, g2 ?? 0)].sort((a, b) => a.cost - b.cost);
       if (system) {
         const k = norm(system);
         const hit = rows.filter((r) => norm(r.system) === k || norm(r.system).includes(k));
         if (!hit.length) return { text: `Unknown system "${system}". Billed per task and shot: ${rows.map((r) => r.system).join(", ")}`, isError: true };
         rows = hit;
       }
-      const lines = rows.map((r) => `${r.system} (${r.via}): ${money(r.cost)} = ${t} x $${r.perTask} + ${t * sh} x $${r.perShot}`);
-      return { text: `${t} task(s) of ${sh} shot(s), on-demand list prices:\n` + lines.join("\n") + `\nReceipt: https://flopx.xyz/receipt?q=${encodeURIComponent(rows[0].system)}&tasks=${t}&shots=${sh}`, data: rows };
+      const lines = rows.map((r) => r.perProgramMin
+        ? `${r.system} (${r.via}): ${money(r.cost)} = ` + (r.atMinimum ? `${t} x $${r.perProgramMin} minimum per program` : `${t} x ${sh} shots x (${g1 ?? 0} x $${r.per1qGateShot} + ${g2 ?? 0} x $${r.per2qGateShot})`)
+        : `${r.system} (${r.via}): ${money(r.cost)} = ${t} x $${r.perTask} + ${t * sh} x $${r.perShot}`);
+      const rc = rows.find((r) => r.perTask);
+      return { text: `${t} task(s) of ${sh} shot(s)${gated ? `, ${g1 ?? 0} one-qubit and ${g2 ?? 0} two-qubit gates per circuit` : ""}, list prices:\n` + lines.join("\n")
+        + (gated ? "\nPer-gate systems: one task is counted as one program, without error mitigation." : "")
+        + (rc ? `\nReceipt: https://flopx.xyz/receipt?q=${encodeURIComponent(rc.system)}&tasks=${t}&shots=${sh}` : ""), data: rows };
     },
   },
   {

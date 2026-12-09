@@ -63,8 +63,9 @@
     if (!m.sourceChangesTotal) return `<p class="mu small moves" style="margin-top:16px;line-height:1.6">Index ${sg(m.indexChange)} over this period. The set of marketplaces did not change, so this is a price move.</p>`;
     const c = m.sourceChanges[0];
     const what = [c.joined.length ? esc(c.joined.join(", ")) + " joined" : "", c.left.length ? esc(c.left.join(", ")) + " left" : ""].filter(Boolean).join(", ");
-    const more = m.sourceChangesTotal > 1 ? ` ${m.sourceChangesTotal} such changes in this period, the latest:` : "";
     const lfl = m.likeForLike == null ? "" : ` <b>Same marketplaces: ${sg(m.likeForLike)}.</b>`;
+    if (m.sourceChangesTotal > 3) return `<p class="mu small moves" style="margin-top:16px;line-height:1.6">Index ${sg(m.indexChange)} over this period.${lfl} The set of marketplaces in the index changed ${m.sourceChangesTotal} times in this period, last on ${day(c.at)}, so the index move is not a clean price move. Read the second number.</p>`;
+    const more = m.sourceChangesTotal > 1 ? ` ${m.sourceChangesTotal} such changes in this period, the latest:` : "";
     return `<p class="mu small moves" style="margin-top:16px;line-height:1.6">Index ${sg(m.indexChange)} over this period.${lfl} Part of the index move is the set of marketplaces changing, not prices.${more} ${what} on ${day(c.at)}${c.changePct == null ? "" : `, which moved the index ${sg(c.changePct)} in one step`}.</p>`;
   }
 

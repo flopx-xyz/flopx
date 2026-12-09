@@ -1,6 +1,6 @@
 # FLOPX
 
-> FLOPX is an open GPU spot price index: one price in USD per GPU-hour for each GPU model, computed every 5 minutes from open GPU marketplaces. Read-only JSON API, no key, CORS open.
+> FLOPX is an open GPU spot price index: one price in USD per GPU-hour for each GPU model, computed every 5 minutes from open GPU marketplaces. "Spot" here means the price right now: the index uses on-demand listings only; interruptible "spot instance" offers and reserved or contract rates are excluded. Read-only JSON API, no key, CORS open.
 
 ## API
 
