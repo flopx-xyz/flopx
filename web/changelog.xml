@@ -8,31 +8,38 @@
 <language>en</language>
 <lastBuildDate>Wed, 09 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.48.1: Exports as JSON</title>
+<link>https://flopx.xyz/changelog#v0.48.1</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.48.1</guid>
+<pubDate>Wed, 09 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Exports as JSON. GET /v1/export takes &amp;amp;format=json and returns the same CSV text in a csv field, with the row count and the column names, for callers that only read JSON. To stay under 1 MB the JSON form of gpu=all covers the last 30 days; the CSV form still covers 90. Same price, and the free &amp;amp;preview works with it.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/fcce3b66f39873ba5b755131c029067b14517e5a"&gt;Commit fcce3b6&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.48.0: Price check: is this GPU price cheap?</title>
 <link>https://flopx.xyz/changelog#v0.48.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.48.0</guid>
-<pubDate>Wed, 09 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Wed, 09 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;Price check: is this GPU price cheap? A new page: pick a GPU, enter a price per hour and see where it sits among the offers listed right now, for example "cheaper than 84% of the 99 L40S GPUs listed". The share is counted in GPUs listed, not in listings. Each check has its own link to share. Same answer as JSON: GET /v1/check?gpu=&amp;amp;price=. These are on-demand asking prices; spot, reserved and contract rates are not in it, and the page says so.&lt;/p&gt;&lt;p&gt;How far is a rentable quantum computer from breaking a key? A new page puts two public things side by side: the qubit counts of the machines on today's price lists (12 to 256) and the published estimates of what it takes to break a 256-bit elliptic curve key or RSA-2048 (19,397 to 20 million qubits). Five papers from 2017 to 2026, each read at its source and linked. It explains why the count understates the gap, and it does not put a price on an attack.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/3b60551dc56b9551330a72b0c9d6fc0aca1cb7e7"&gt;Commit 3b60551&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.47.0: Same machine, two clouds</title>
 <link>https://flopx.xyz/changelog#v0.47.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.47.0</guid>
-<pubDate>Wed, 09 Dec 2026 22:00:00 GMT</pubDate>
+<pubDate>Wed, 09 Dec 2026 21:00:00 GMT</pubDate>
 <description>&lt;p&gt;Same machine, two clouds. IonQ Forte is sold through AWS Braket and through Azure Quantum with two different bills: a fee per task and per shot in one, a fee per gate with a minimum per program in the other. A new block on the quantum prices page takes the numbers from the calculator, shows the bill in each cloud and draws a map of which one is cheaper, by shots per task and two-qubit gates. At today's list prices AWS is cheaper below about 319 shots per task, Azure above that for circuits of up to about 65 two-qubit gates, and AWS again for deeper circuits. List prices only: queues, limits and access differ between clouds.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/2f83cf860a0c1139d467edca1bf45d3ec4be7e6a"&gt;Commit 2f83cf8&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.46.1: The line under the chart is easier to read</title>
 <link>https://flopx.xyz/changelog#v0.46.1</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.46.1</guid>
-<pubDate>Wed, 09 Dec 2026 21:00:00 GMT</pubDate>
+<pubDate>Wed, 09 Dec 2026 20:00:00 GMT</pubDate>
 <description>&lt;p&gt;The line under the chart is easier to read. When the set of marketplaces changed many times in the period, the line now gives the count and the last day, and no longer singles out one step.&lt;/p&gt;&lt;p&gt;MCP: quantum_cost counts gates. With gates_1q and gates_2q the tool also prices IonQ on Azure Quantum, which charges every gate once per shot with a minimum per program. In the repository now; in the npm package with its next release.&lt;/p&gt;&lt;p&gt;llms.txt now says what "spot" means here: the price right now, from on-demand listings only. Interruptible and contract rates are not in the index.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/783acced061c37f878b0feb89f2eccef86d0c71e"&gt;Commit 783acce&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.46.0: Price move or a new marketplace? The chart now says which</title>
 <link>https://flopx.xyz/changelog#v0.46.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.46.0</guid>
-<pubDate>Wed, 09 Dec 2026 20:00:00 GMT</pubDate>
+<pubDate>Wed, 09 Dec 2026 19:00:00 GMT</pubDate>
 <description>&lt;p&gt;Price move or a new marketplace? The chart now says which. The index is a median across marketplaces, so it also moves when a marketplace joins or leaves. Under every price history chart there is now a line with two numbers: the move of the index, and the move of the same marketplaces against themselves. When the set changed, it names the marketplace, the day, and how far that one step moved the index. GET /v1/history/{gpu} returns the same in a new moves field.&lt;/p&gt;&lt;p&gt;The quantum calculator counts gates. On the quantum prices page you can now enter the number of one-qubit and two-qubit gates in your circuit. IonQ Aria 1 and IonQ Forte on Azure Quantum, which charge every gate once per shot with a minimum per program, are priced next to the AWS Braket machines. IonQ Forte is in the list twice, once for each cloud. One task is counted as one program, without error mitigation.&lt;/p&gt;&lt;p&gt;The quantum cost guide now says that linking shot speed to price is our reading: the providers do not explain their prices.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/32b060fae7443d52b17e1f059ba762c9f5f8c4ac"&gt;Commit 32b060f&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
