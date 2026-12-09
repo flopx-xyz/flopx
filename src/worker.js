@@ -22,6 +22,7 @@ import { badgeSvg, badgeGpu } from "./badge.js";
 import { report, reportPeriod } from "./report.js";
 import { settlement, settlementTime, WINDOWS } from "./settlement.js";
 import { history as runHistory } from "./uptime.js";
+import { seriesMoves } from "./moves.js";
 import { volatility } from "./volatility.js";
 import { buildCloud, fetchList, MAX_AGE as CLOUD_MAX_AGE } from "./cloud.js";
 import { count as countHit } from "./usage.js";
@@ -146,11 +147,25 @@ export function toCandles(points, step) {
 async function history(db, gpu, range) {
   const [span, bucket] = RANGES[range];
   const since = Date.now() - span;
-  const sql = bucket
-    ? "SELECT (ts / ?1) * ?1 AS t, AVG(idx) AS v FROM points WHERE gpu = ?2 AND ts >= ?3 GROUP BY t ORDER BY t"
-    : "SELECT ts AS t, idx AS v FROM points WHERE gpu = ?2 AND ts >= ?3 AND ?1 = 0 ORDER BY t";
-  const { results } = await db.prepare(sql).bind(bucket, gpu, since).all();
-  return results.map((r) => [r.t, Math.round(r.v * 1e4) / 1e4]);
+  // One read of the runs in range: the same rows the bucketed average needs, plus which marketplaces were in each run.
+  const { results } = await db.prepare("SELECT ts, idx, by_provider FROM points WHERE gpu = ? AND ts >= ? ORDER BY ts").bind(gpu, since).all();
+  const lastRun = await db.prepare("SELECT providers FROM runs ORDER BY ts DESC LIMIT 1").all();
+  const names = {};
+  try { for (const p of JSON.parse(lastRun?.results?.[0]?.providers || "[]")) names[p.id] = p.name; } catch { /* ids are shown instead */ }
+  const rows = results.map((r) => { let by = {}; try { by = JSON.parse(r.by_provider || "{}"); } catch { /* no sources known for this run */ } return { ts: r.ts, idx: r.idx, by }; });
+  return { points: bucketPoints(rows.map((r) => [r.ts, r.idx]), bucket), moves: seriesMoves(rows, names) };
+}
+
+/** Average time-ordered [ts, v] points into buckets of `bucket` ms (0 = keep every point). */
+export function bucketPoints(points, bucket) {
+  const r4 = (v) => Math.round(v * 1e4) / 1e4;
+  if (!bucket) return points.map(([t, v]) => [t, r4(v)]);
+  const out = [];
+  for (const [ts, v] of points) {
+    const t = Math.floor(ts / bucket) * bucket, last = out[out.length - 1];
+    if (last && last[0] === t) { last[1] += v; last[2]++; } else out.push([t, v, 1]);
+  }
+  return out.map(([t, sum, n]) => [t, r4(sum / n)]);
 }
 
 /**
@@ -489,7 +504,9 @@ export async function handle(request, env, fetchFn = fetch) {
         const gpu = h[1], range = url.searchParams.get("range") ?? "7d";
         if (!GPU_BY_ID[gpu]) return json({ error: "unknown gpu", gpus: GPUS.map((g) => g.id) }, 404);
         if (!RANGES[range]) return json({ error: "range must be one of " + Object.keys(RANGES).join(", ") }, 400);
-        return json({ gpu, range, points: await history(env.DB, gpu, range) }, 200, 60);
+        const hist = await history(env.DB, gpu, range);
+        // moves: why the series moved. indexChange is first to last; likeForLike leaves out marketplaces joining or leaving.
+        return json({ gpu, range, points: hist.points, moves: hist.moves }, 200, 60);
       }
       if (p === "/v1/token/ohlcv") {
         const tf = url.searchParams.get("tf") ?? "15m";

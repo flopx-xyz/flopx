@@ -5,7 +5,7 @@
 ## API
 
 - GET https://flopx.xyz/v1/index : latest index for every GPU. Fields per GPU: gpu (id), label, vram (GB), index (USD per GPU-hour), min, max, providers, offers (GPUs listed), available (GPUs rentable right now, or null), byProvider ({provider: price}, each the median of that provider's run medians over the last hour; index = median of these), rawByProvider ({provider: median of this run}), change24h (percent, or null when there is no point 24h ago or the set of sources changed since then), sourcesChanged24h (true when a source joined or left in the last 24h). Top level: updatedAt (ISO time), method, headline, providers (source status).
-- GET https://flopx.xyz/v1/history/{gpu}?range=24h|7d|30d|90d : points as [timestamp_ms, price].
+- GET https://flopx.xyz/v1/history/{gpu}?range=24h|7d|30d|90d : points as [timestamp_ms, price]. Also moves: indexChange (first to last, %), likeForLike (median of each marketplace's own change, %), sourceChanges (when a marketplace joined or left the index and how far that step moved it). Quote likeForLike, not indexChange, when asked how much prices moved.
 - GET https://flopx.xyz/v1/fit?model={id}&quant=fp16|fp8|int8|int4&ctx={tokens}&batch={n} (or ?gb={memory}) : memory needed (needGb: weights, kv, total) and setups: cheapest n x GPU (n = 1,2,4,8) that fit, with perHour, perMonth, available, rentableNow. Rentable setups come first.
 - GET https://flopx.xyz/v1/models : model ids for /v1/fit (llama-3.1-8b, llama-3.1-70b, llama-3.1-405b, qwen2.5-32b, qwen2.5-72b, mistral-7b, mixtral-8x7b, gemma-2-27b, deepseek-v3, flux.1-dev).
 - GET https://flopx.xyz/v1/gpus : catalog of GPU ids with label, vram, tier.

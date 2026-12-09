@@ -36,7 +36,9 @@
 .ql-none b{display:block;font:700 26px/1.15 var(--head);text-transform:uppercase;color:var(--text)}
 .ql-none span{display:block;margin-top:10px;font:13px/1.5 var(--mono);color:var(--muted)}
 @media (max-width:900px){.ql-row{grid-template-columns:1fr auto;gap:8px 16px}.ql{padding:6px 20px}}
-.qc-f{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px}
+.qc-f{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:900px}
+.qc-name small{display:block;margin-top:7px;font:500 11px var(--mono);letter-spacing:.12em;color:var(--muted)}
+@media (max-width:700px){.qc-f{grid-template-columns:1fr 1fr}}
 .qc-f label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .qc-f input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:15px var(--mono)}
 .qc-f input:focus{outline:none;border-color:var(--text)}
@@ -74,6 +76,8 @@
     <div class="qc-f">
       <div><label for="qc-t">Tasks</label><input id="qc-t" inputmode="numeric" value="10"></div>
       <div><label for="qc-s">Shots per task</label><input id="qc-s" inputmode="numeric" value="1000"></div>
+      <div><label for="qc-g1">1-qubit gates</label><input id="qc-g1" inputmode="numeric" value="40"></div>
+      <div><label for="qc-g2">2-qubit gates</label><input id="qc-g2" inputmode="numeric" value="20"></div>
     </div>
     <div class="panel qc-list" id="qc-rows"><div class="mu" style="padding:20px 0">Loading…</div></div>
     <p class="small" id="qc-note" style="margin-top:16px">&nbsp;</p>
@@ -151,17 +155,30 @@
     const billed = aws.filter((x) => x.perTask > 0 && x.perShot > 0);
     const int = (id, d) => { const v = Math.round(Number(String($(id).value).replace(/[ ,]/g, ""))); return Number.isFinite(v) && v > 0 ? Math.min(v, 1e9) : d; };
     const n = (x) => Number(x).toLocaleString("en-US");
+    // gate-billed systems (IonQ on Azure): every gate is charged once per shot, with a minimum per program
+    const gated = other.filter((x) => x.per1qGateShot > 0 && x.per2qGateShot > 0 && x.perProgramMin > 0);
+    const nat = (id, d) => { const v = Math.round(Number(String($(id).value).replace(/[ ,]/g, ""))); return Number.isFinite(v) && v >= 0 ? Math.min(v, 1e9) : d; };
     const calc = () => {
-      const t = int("qc-t", 1), sh = int("qc-s", 1);
-      const rows = billed.map((x) => ({ x, cost: t * x.perTask + t * sh * x.perShot })).sort((a, b) => a.cost - b.cost);
+      const t = int("qc-t", 1), sh = int("qc-s", 1), g1 = nat("qc-g1", 0), g2 = nat("qc-g2", 0);
+      const rows = billed.map((x) => ({ x, cost: t * x.perTask + t * sh * x.perShot,
+        how: `${n(t)} × ${usd(x.perTask)} + ${n(t * sh)} × ${shot(x.perShot)} · <a href="receipt.html?q=${encodeURIComponent(x.system)}&tasks=${t}&shots=${sh}">receipt</a>` }));
+      for (const x of gated) {
+        const raw = sh * (g1 * x.per1qGateShot + g2 * x.per2qGateShot), min = raw < x.perProgramMin;
+        rows.push({ x, cost: t * (min ? x.perProgramMin : raw),
+          how: min ? `${n(t)} × ${usd(x.perProgramMin, 2)} minimum per program: the gates alone come to ${usd(raw, 2)}`
+            : `${n(t)} × ${n(sh)} shots × (${n(g1)} × ${shot(x.per1qGateShot)} + ${n(g2)} × ${shot(x.per2qGateShot)})` });
+      }
+      rows.sort((a, b) => a.cost - b.cost);
       const top = rows[rows.length - 1].cost;
-      $("qc-rows").innerHTML = rows.map(({ x, cost }) => `<div class="qc-row"><div class="qc-name">${esc(x.system)}</div>
+      $("qc-rows").innerHTML = rows.map(({ x, cost, how }) => `<div class="qc-row"><div class="qc-name">${esc(x.system)}<small>${esc(x.via)}</small></div>
         <div class="qc-bar"><i style="width:${((cost / top) * 100).toFixed(1)}%"></i></div>
-        <div class="qc-how">${n(t)} × ${usd(x.perTask)} + ${n(t * sh)} × ${shot(x.perShot)} · <a href="receipt.html?q=${encodeURIComponent(x.system)}&tasks=${t}&shots=${sh}">receipt</a></div>
+        <div class="qc-how">${how}</div>
         <div class="qc-n">${usd(cost, 2)}</div></div>`).join("");
-      $("qc-note").textContent = `${n(t)} task${t === 1 ? "" : "s"} of ${n(sh)} shot${sh === 1 ? "" : "s"}: ${usd(rows[0].cost, 2)} on ${rows[0].x.system}, ${usd(top, 2)} on ${rows[rows.length - 1].x.system}, ${Math.round(top / rows[0].cost)} times apart. On-demand list prices of AWS Braket: a fee per task plus a fee per shot. The machines differ in what they can run, so the cheapest is not always an option.`;
+      const two = rows.filter((r) => r.x.system === "IonQ Forte").sort((a, b) => a.cost - b.cost);
+      const same = two.length === 2 && two[0].cost > 0 ? ` IonQ Forte is here twice: ${usd(two[0].cost, 2)} through ${two[0].x.via} and ${usd(two[1].cost, 2)} through ${two[1].x.via}.` : "";
+      $("qc-note").textContent = `${n(t)} task${t === 1 ? "" : "s"} of ${n(sh)} shot${sh === 1 ? "" : "s"}: ${usd(rows[0].cost, 2)} on ${rows[0].x.system}, ${usd(top, 2)} on ${rows[rows.length - 1].x.system}, ${Math.round(top / rows[0].cost)} times apart.${same} AWS Braket charges a fee per task plus a fee per shot and does not count gates. IonQ on Azure charges every gate once per shot, with a minimum per program and without error mitigation; one task is counted as one program. List prices. The machines differ in what they can run, so the cheapest is not always an option.`;
     };
-    for (const id of ["qc-t", "qc-s"]) $(id).addEventListener("input", calc);
+    for (const id of ["qc-t", "qc-s", "qc-g1", "qc-g2"]) $(id).addEventListener("input", calc);
     calc();
     $("q-other").innerHTML = other.map((s) => `<tr><td>${esc(s.system)}</td><td>${esc(s.via)}</td><td class="mono">${s.perHour ? usd(s.perHour) : s.perMonth ? usd(s.perMonth) + "/mo" : s.perHourEur ? "€" + Number(s.perHourEur).toLocaleString("en-US") : "–"}</td><td class="note">${esc(s.note)} · <a class="acc" href="${esc(s.source)}" target="_blank" rel="noopener">${esc(host(s.source))}</a>, checked ${esc(q.checked)}</td></tr>`).join("");
   }).catch(() => { $("q-aws").innerHTML = `<tr><td colspan="7" class="mu">Could not load /v1/quantum.</td></tr>`; });

@@ -7,7 +7,7 @@
   async function chart(g, live) {
     if (!live) { $("tabs").style.display = "none"; $("chart").innerHTML = `<div class="empty">History builds once the collector is live (every 5 minutes).<br>This page is showing the ${esc(new Date(FX._d.updatedAt).toISOString().slice(0, 10))} snapshot.</div>`; return; }
     const pts = await FX.history(g.gpu, range);
-    $("chart").innerHTML = pts.length >= 2 ? FX.barsSvg(pts) : `<div class="empty">Collecting history: ${pts.length} point(s) so far.</div>`;
+    $("chart").innerHTML = pts.length >= 2 ? FX.barsSvg(pts) + FX.movesNote(pts) : `<div class="empty">Collecting history: ${pts.length} point(s) so far.</div>`;
   }
 
   async function main() {

@@ -48,7 +48,24 @@
     if (!location.protocol.startsWith("http")) return [];
     const r = await fetch(`/v1/history/${gpu}?range=${range}`);
     if (!r.ok) return [];
-    return (await r.json()).points || [];
+    const j = await r.json();
+    const pts = j.points || [];
+    pts.moves = j.moves || null;
+    return pts;
+  }
+
+  // Under a chart: how much of the move is price, and how much is a marketplace joining or leaving the index.
+  function movesNote(pts) {
+    const m = pts && pts.moves;
+    if (!m || m.indexChange == null) return "";
+    const sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + "%";
+    const day = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+    if (!m.sourceChangesTotal) return `<p class="mu small moves" style="margin-top:16px;line-height:1.6">Index ${sg(m.indexChange)} over this period. The set of marketplaces did not change, so this is a price move.</p>`;
+    const c = m.sourceChanges[0];
+    const what = [c.joined.length ? esc(c.joined.join(", ")) + " joined" : "", c.left.length ? esc(c.left.join(", ")) + " left" : ""].filter(Boolean).join(", ");
+    const more = m.sourceChangesTotal > 1 ? ` ${m.sourceChangesTotal} such changes in this period, the latest:` : "";
+    const lfl = m.likeForLike == null ? "" : ` <b>Same marketplaces: ${sg(m.likeForLike)}.</b>`;
+    return `<p class="mu small moves" style="margin-top:16px;line-height:1.6">Index ${sg(m.indexChange)} over this period.${lfl} Part of the index move is the set of marketplaces changing, not prices.${more} ${what} on ${day(c.at)}${c.changePct == null ? "" : `, which moved the index ${sg(c.changePct)} in one step`}.</p>`;
   }
 
   /** Fuzzy GPU lookup: "h100", "4090", "a100 40", "rtx pro" ... */
@@ -167,5 +184,5 @@
     el.innerHTML = `<svg width="620" height="370">${g}</svg>`;
   }
 
-  window.FX = { load, history, findGpu, usd, esc, pname, avail, availPct, availBar, barsSvg, providerBars, heldNote, header, footer, motif, PROVIDER_NAMES };
+  window.FX = { load, history, movesNote, findGpu, usd, esc, pname, avail, availPct, availBar, barsSvg, providerBars, heldNote, header, footer, motif, PROVIDER_NAMES };
 })();

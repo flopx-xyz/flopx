@@ -21,13 +21,14 @@ import * as lium from "../src/adapters/lium.js";
 import * as nosana from "../src/adapters/nosana.js";
 import * as spheron from "../src/adapters/spheron.js";
 import { collect, ADAPTERS } from "../src/collect.js";
-import { handle, store, smoothRun, toCandles, sourceKey } from "../src/worker.js";
+import { handle, store, smoothRun, toCandles, sourceKey, bucketPoints } from "../src/worker.js";
+import { seriesMoves } from "../src/moves.js";
 import { decodeSwap, parseGtTrades, GT_LOG_BASE, fetchSwaps } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, AWS_DEVICES } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, AWS_DEVICES } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -569,6 +570,31 @@ tests.push(
     eq(t.multipleOfH100, { min: 1000, max: 2880 });
     eq(quantumTable(null, null).multipleOfH100, null, "no GPU index, no comparison");
     eq([g.qubits, g.perHourPerQubit], [20, 150], "reserved hour divided by the qubits the maker states");
+  }],
+  ["index moves: a marketplace joining is not counted as a price move", () => {
+    const h = 3_600_000, t0 = Date.UTC(2026, 11, 2);
+    const rows = [
+      { ts: t0, idx: 2.8, by: { lium: 2.8 } },
+      { ts: t0 + h, idx: 2.8, by: { lium: 2.8 } },
+      { ts: t0 + 2 * h, idx: 3.7, by: { lium: 2.8, spheron: 4.6 } },
+      { ts: t0 + 3 * h, idx: 3.85, by: { lium: 2.94, spheron: 4.76 } },
+    ];
+    const m = seriesMoves(rows, { lium: "Lium", spheron: "Spheron" });
+    eq([m.indexChange, m.likeForLike], [37.5, 4.24], "index +37.5%, the two marketplaces +5% and +3.48%");
+    eq(m.sourceChanges.map((c) => [c.at, c.joined, c.left, c.changePct]), [["2026-12-02T02:00:00.000Z", ["Spheron"], [], 32.14]]);
+    const flat = seriesMoves(rows.slice(0, 2));
+    eq([flat.indexChange, flat.likeForLike, flat.sourceChangesTotal], [0, 0, 0], "same marketplaces, same price");
+    eq(seriesMoves(rows.slice(0, 1)).indexChange, null, "one point is not a move");
+    eq(bucketPoints([[0, 1], [10, 3], [70, 5]], 60), [[0, 2], [60, 5]], "bucketed average, as the chart draws it");
+    eq(bucketPoints([[7, 1.23456]], 0), [[7, 1.2346]]);
+  }],
+  ["quantum gate billing: gates times shots, never below the minimum per program", () => {
+    const forte = OTHER.find((o) => o.system === "IonQ Forte");
+    const small = gateCost(forte, 40, 20, 1000);
+    eq([small.atMinimum, Math.round(small.cost * 100) / 100], [false, 29], "40 one-qubit and 20 two-qubit gates, 1,000 shots");
+    const tiny = gateCost(forte, 4, 2, 100);
+    eq([tiny.atMinimum, tiny.cost], [true, 25.7899], "a tiny program pays the minimum");
+    eq(OTHER.filter((o) => o.per1qGateShot > 0).map((o) => o.system), ["IonQ Aria 1", "IonQ Forte"]);
   }],
   ["quantum price log: only prices that really moved are recorded, newest first", () => {
     const snap = (garnet, at) => ({ fetchedAt: at, devices: { Garnet: garnet, Aquila: { perTask: 0.3, perShot: 0.01, perHour: 2500 } } });

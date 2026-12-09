@@ -157,7 +157,7 @@ index = median of provider prices (one vote per provider);\noffers outside 0.25Ã
     const el = $("chart");
     if (!LIVE) { $("tabs").style.display = "none"; el.innerHTML = FX.providerBars(h) + `<p class="mu small" style="margin-top:18px">History builds once the collector is live (every 5 minutes). Shown: per-provider medians from the snapshot.</p>`; return; }
     const pts = await FX.history(h.gpu, range);
-    el.innerHTML = pts.length >= 2 ? FX.barsSvg(pts) : `<div class="empty">Collecting history: ${pts.length} point(s) so far. The chart fills in every 5 minutes.</div>` + FX.providerBars(h);
+    el.innerHTML = pts.length >= 2 ? FX.barsSvg(pts) + FX.movesNote(pts) : `<div class="empty">Collecting history: ${pts.length} point(s) so far. The chart fills in every 5 minutes.</div>` + FX.providerBars(h);
   }
 
   // ---------- board ----------
