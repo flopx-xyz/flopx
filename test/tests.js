@@ -28,7 +28,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, AWS_DEVICES } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -595,6 +595,16 @@ tests.push(
     const tiny = gateCost(forte, 4, 2, 100);
     eq([tiny.atMinimum, tiny.cost], [true, 25.7899], "a tiny program pays the minimum");
     eq(OTHER.filter((o) => o.per1qGateShot > 0).map((o) => o.system), ["IonQ Aria 1", "IonQ Forte"]);
+  }],
+  ["quantum, one machine in two clouds: where the cheaper one flips", () => {
+    const aws = { perTask: 0.3, perShot: 0.08 }, az = OTHER.find((o) => o.system === "IonQ Forte");
+    const small = twoClouds(aws, az, 4, 2, 100);
+    eq([small.cheaper, Math.round(small.perTask * 100) / 100, small.perGate], ["perTask", 8.3, 25.7899], "a small job pays the minimum per program");
+    const big = twoClouds(aws, az, 40, 20, 1000);
+    eq([big.cheaper, Math.round(big.perTask * 100) / 100, Math.round(big.perGate * 100) / 100], ["perGate", 80.3, 29]);
+    eq(Math.round(big.minShots), 319, "below about 319 shots the per-task cloud wins for any circuit");
+    eq(Math.floor(big.maxGates2q), 65, "with 40 one-qubit gates, up to 65 two-qubit gates at 1,000 shots");
+    eq(twoClouds(aws, az, 40, 90, 1000).cheaper, "perTask", "a deep circuit is cheaper where gates are not counted");
   }],
   ["quantum price log: only prices that really moved are recorded, newest first", () => {
     const snap = (garnet, at) => ({ fetchedAt: at, devices: { Garnet: garnet, Aquila: { perTask: 0.3, perShot: 0.01, perHour: 2500 } } });

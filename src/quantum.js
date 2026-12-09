@@ -91,6 +91,26 @@ export function gateCost(s, gates1q, gates2q, shots) {
 }
 
 /**
+ * The same machine sold two ways: per task and shot (a + b per shot) and per gate with a minimum per program.
+ * Returns where the cheaper one flips. Below minShots the per-task cloud is always cheaper, because the other
+ * charges its minimum. Above it the per-gate cloud is cheaper while the gates of one shot cost less than
+ * the shot fee plus the task fee spread over the shots.
+ * @param {{perTask:number, perShot:number}} t  @param {{perProgramMin:number, per1qGateShot:number, per2qGateShot:number}} g
+ */
+export function twoClouds(t, g, gates1q, gates2q, shots) {
+  const perTask = t.perTask + t.perShot * shots;
+  const gateShot = gates1q * g.per1qGateShot + gates2q * g.per2qGateShot;
+  const perGate = Math.max(g.perProgramMin, shots * gateShot);
+  return {
+    perTask, perGate, cheaper: perTask === perGate ? null : perTask < perGate ? "perTask" : "perGate",
+    // shots per task where the minimum per program equals the per-task bill
+    minShots: (g.perProgramMin - t.perTask) / t.perShot,
+    // most two-qubit gates the per-gate cloud can carry and still be cheaper at this many shots (may be negative)
+    maxGates2q: (t.perShot + t.perTask / shots - gates1q * g.per1qGateShot) / g.per2qGateShot,
+  };
+}
+
+/**
  * Pull per-task, per-shot and reservation-hour prices for AWS_DEVICES out of AWS price list documents.
  * @param {any[]} docs  parsed AWS Price List JSON, one per region
  */
