@@ -29,6 +29,11 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.49.0"><span class="ver">v0.49.0</span><time class="date" datetime="2026-12-09">2026-12-09</time></h2>
+    <ul>
+      <li><b>A paid-only route for AI answers: <code>POST /v1/ask/paid</code>.</b> It has no free daily answers. Without a payment it always returns HTTP 402 with the price, whatever the request body, so a marketplace that resells the answer sees the same behaviour on every call. <code>POST /v1/ask</code> keeps its free daily limit.</li>
+      <li><b>A shorter export: <code>/v1/export?days=N</code>.</b> Any whole number of days up to the usual window (30, or 90 for the CSV of all GPUs). The price does not change. It is for callers with a cap on answer size: <code>gpu=all&amp;format=json&amp;days=7</code> is about 0.2 MB. A wrong value is refused with 400 before any payment.</li>
+    </ul>
     <h2 id="v0.48.2"><span class="ver">v0.48.2</span><time class="date" datetime="2026-12-09">2026-12-09</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/3eda22e7e442170bb885e0e40c6fd42b64df53d6" target="_blank" rel="noopener">commit 3eda22e</a></h2>
     <ul>
       <li><b>The standard x402 "exact" scheme on every paid tool.</b> Until now it was wired only for an AI answer. Custom baskets and both exports can now be paid the same way, each at its own price: the payer signs an EIP-3009 authorization for USDG and our relayer submits it, so the payer needs no gas. It is offered in the 402 response when the relayer is on; the <code>flopx-transfer</code> scheme keeps working either way.</li>

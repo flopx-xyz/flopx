@@ -159,6 +159,7 @@ curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limi
       <tr><td><code>GET /v1/baskets/custom?gpus=H100_SXM,H200,B200</code></td><td>$0.10</td><td>$0.075</td><td>A basket index of your own 2 to 12 GPUs: level, high, low and hourly series, base 100, same method as <a class="acc" href="indices.html">the FLOPX indices</a>. Optional <code>&amp;name=</code>.</td></tr>
       <tr><td><code>GET /v1/export?gpu=H100_SXM</code></td><td>$0.50</td><td>$0.375</td><td>CSV of one GPU: every 5-minute run of the last 30 days (price, min, max, sources, offers, GPUs rentable).</td></tr>
       <tr><td><code>GET /v1/export?gpu=all</code></td><td>$2.00</td><td>$1.50</td><td>CSV of every GPU: hourly averages of the last 90 days.</td></tr>
+      <tr><td><code>POST /v1/ask/paid</code></td><td>$0.02</td><td>$0.015</td><td>One AI answer with no free tier: always 402 until paid. Add <code>&amp;days=N</code> to either export for a shorter window at the same price.</td></tr>
     </tbody></table>
     <p>Add <code>&amp;preview</code> to an export URL for the first 12 rows, free. If a paid call fails on our side, the charge is returned to your credit.</p>
 

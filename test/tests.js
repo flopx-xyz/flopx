@@ -787,6 +787,27 @@ tests.push(
     eq([body.x402Version, body.accepts[0].asset.toLowerCase(), hdr.accepts[0].amount], [2, USDG, "20000"]);
     ok(/daily free limit/.test(body.error) && r.headers.get("access-control-expose-headers").includes("payment-required"), "message and CORS");
   }],
+  ["/v1/ask/paid has no free tier: always 402, exact first when the relayer is set", async () => {
+    const down = async () => new Response("down", { status: 500 });
+    const env = { DEEPSEEK_API_KEY: "k", X402_RELAYER_KEY: "0x" + "1".repeat(64), DB: x402Db() };
+    // No body at all, as a listing checker would send it: still a payment request and never a free answer or a 400.
+    for (const init of [{ method: "POST" }, { method: "POST", body: JSON.stringify({ question: "cheapest H100?" }) }, {}]) {
+      const r = await handle(new Request("https://flopx.xyz/v1/ask/paid", { ...init, headers: { "sec-fetch-site": "same-origin" } }), env, down);
+      eq(r.status, 402);
+      const hdr = JSON.parse(atob(r.headers.get("payment-required")));
+      eq([hdr.accepts[0].scheme, hdr.accepts[0].amount, hdr.resource.url], ["exact", "20000", "https://flopx.xyz/v1/ask/paid"]);
+    }
+    const off = await handle(new Request("https://flopx.xyz/v1/ask/paid", { method: "POST", headers: { "sec-fetch-site": "same-origin" } }), { DEEPSEEK_API_KEY: "k", DB: x402Db() }, down);
+    eq(JSON.parse(atob(off.headers.get("payment-required"))).accepts[0].scheme, "flopx-transfer");
+  }],
+  ["/v1/export days: a shorter window, refused before any payment when it is not 1 to 30", async () => {
+    const env = { DB: x402Db() }, h = { "sec-fetch-site": "same-origin" };
+    for (const d of ["0", "31", "7.5", "abc", "-1"]) eq((await handle(new Request(`https://flopx.xyz/v1/export?gpu=all&format=json&days=${d}`, { headers: h }), env)).status, 400);
+    eq((await handle(new Request("https://flopx.xyz/v1/export?gpu=all&days=90", { headers: h }), env)).status, 402);
+    const r = await handle(new Request("https://flopx.xyz/v1/export?gpu=all&format=json&days=7", { headers: h }), env);
+    eq(r.status, 402);
+    eq(JSON.parse(atob(r.headers.get("payment-required"))).accepts[0].amount, "2000000");
+  }],
 );
 
 tests.push(

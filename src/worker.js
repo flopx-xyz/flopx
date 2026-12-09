@@ -224,7 +224,7 @@ export async function handle(request, env, fetchFn = fetch) {
         return r.status === 200 ? json({ key: r.key, account: r.account }, 200, 0) : json({ error: r.error }, r.status, 0);
       }
       const alertsPath = p === "/v1/alerts" || p.startsWith("/v1/alerts/");
-      if (request.method !== "GET" && !(p === "/v1/ask" && request.method === "POST") && !(alertsPath && ["POST", "DELETE"].includes(request.method))) return json({ error: "method not allowed" }, 405);
+      if (request.method !== "GET" && !((p === "/v1/ask" || p === "/v1/ask/paid") && request.method === "POST") && !(alertsPath && ["POST", "DELETE"].includes(request.method))) return json({ error: "method not allowed" }, 405);
 
       // Access tiers and rate limits.
       const key = keyFrom(request, url);
@@ -261,8 +261,15 @@ export async function handle(request, env, fetchFn = fetch) {
         if (id && request.method === "DELETE") return (await deleteAlert(env.DB, acc.address, id)) ? json({ deleted: id }, 200, 0) : json({ error: "no such alert" }, 404, 0);
         return json({ error: "use GET or POST /v1/alerts, DELETE /v1/alerts/{id}" }, 405, 0);
       }
-      if (p === "/v1/ask") {
+      if (p === "/v1/ask" || p === "/v1/ask/paid") {
         const enabled = !!env.DEEPSEEK_API_KEY;
+        const paidOnly = p === "/v1/ask/paid";
+        const askPay = paidOnly ? parsePayment(request.headers.get("payment-signature") || request.headers.get("x-payment")) : null;
+        if (paidOnly && !askPay) {
+          const eth = await ethUsdNow(env.DB, fetchFn);
+          return paymentRequiredResponse(paymentRequired(url.origin + p, eth, { payTo: env.X402_PAY_TO || PAY_TO, exact: !!env.X402_RELAYER_KEY, xflopUsd: await xflopBurnUsd(env.DB, () => eth),
+            error: `payment required: ${usd(PRICE_MICRO)} USD per answer. This route has no free answers; POST /v1/ask has a free daily limit.` }), CORS);
+        }
         if (request.method === "GET") return json({ enabled, model: env.DEEPSEEK_MODEL || DEFAULT_MODEL, limitsPerDay: ASK_LIMITS, usage: "POST {\"question\": \"...\"}",
           x402: { priceUsd: usd(PRICE_MICRO), network: NETWORK, payTo: env.X402_PAY_TO || PAY_TO, assets: { USDG, ETH: "native", XFLOP: XFLOP_TOKEN }, burnTo: DEAD, schemes: env.X402_RELAYER_KEY ? ["exact", "flopx-transfer"] : ["flopx-transfer"], docs: "https://flopx.xyz/docs#x402" } }, 200, 60);
         if (!enabled) return json({ error: "Ask FLOPX is not switched on yet" }, 503, 0);
@@ -270,17 +277,17 @@ export async function handle(request, env, fetchFn = fetch) {
         const question = cleanQuestion(body.question);
         if (question.length < 3) return json({ error: "send {\"question\": \"...\"} (3 to 500 characters)" }, 400, 0);
         const qid = acc ? acc.address : "ip:" + (request.headers.get("cf-connecting-ip") || "unknown");
-        const remaining = await takeQuota(env.DB, qid, ASK_LIMITS[tier]);
+        const remaining = paidOnly ? -1 : await takeQuota(env.DB, qid, ASK_LIMITS[tier]);
         // Over the free daily limit: answer only with an x402 payment (HTTP 402 tells the agent how to pay).
         let paid = null;
         if (remaining < 0) {
           const payTo = env.X402_PAY_TO || PAY_TO;
           const ethUsd = () => ethUsdNow(env.DB, fetchFn);
           const xflopUsd = () => xflopBurnUsd(env.DB, ethUsd);
-          const limitMsg = `daily free limit reached: ${ASK_LIMITS[tier]} questions a day for tier ${tier}. Pay $${usd(PRICE_MICRO)} per answer with x402, or hold XFLOP for more a day (100k: ${ASK_LIMITS.supporter}, 1M: ${ASK_LIMITS.holder}, 5M: ${ASK_LIMITS.pro}).`;
+          const limitMsg = paidOnly ? `payment required: ${usd(PRICE_MICRO)} USD per answer` : `daily free limit reached: ${ASK_LIMITS[tier]} questions a day for tier ${tier}. Pay $${usd(PRICE_MICRO)} per answer with x402, or hold XFLOP for more a day (100k: ${ASK_LIMITS.supporter}, 1M: ${ASK_LIMITS.holder}, 5M: ${ASK_LIMITS.pro}).`;
           const pay = parsePayment(request.headers.get("payment-signature") || request.headers.get("x-payment"));
           const exact = !!env.X402_RELAYER_KEY;
-          if (!pay) return paymentRequiredResponse(paymentRequired(url.origin + "/v1/ask", await ethUsd(), { payTo, error: limitMsg, exact, xflopUsd: await xflopUsd() }), CORS);
+          if (!pay) return paymentRequiredResponse(paymentRequired(url.origin + p, await ethUsd(), { payTo, error: limitMsg, exact, xflopUsd: await xflopUsd() }), CORS);
           try {
             if (pay.kind === "exact") {
               if (!exact) throw new PaymentError("the exact scheme is not enabled here; use flopx-transfer (see howToPay)");
@@ -289,7 +296,7 @@ export async function handle(request, env, fetchFn = fetch) {
           }
           catch (e) {
             if (!(e instanceof PaymentError)) { console.warn(`x402 charge failed: ${e.message}`); return json({ error: "could not check the payment on-chain, retry in a minute" }, 502, 0); }
-            return paymentRequiredResponse(paymentRequired(url.origin + "/v1/ask", await ethUsd(), { payTo, error: e.message, balanceMicro: e.balanceMicro, exact, xflopUsd: await xflopUsd() }), CORS);
+            return paymentRequiredResponse(paymentRequired(url.origin + p, await ethUsd(), { payTo, error: e.message, balanceMicro: e.balanceMicro, exact, xflopUsd: await xflopUsd() }), CORS);
           }
         }
         const idx = await latestIndex(env.DB);
@@ -326,10 +333,12 @@ export async function handle(request, env, fetchFn = fetch) {
         // so for every GPU at once it covers the last 30 days and not 90.
         const asJson = url.searchParams.get("format") === "json";
         const tool = PAID.find((t) => t.id === (all ? "export-all" : "export-gpu"));
+        const maxDays = all && !asJson ? 90 : 30, dq = url.searchParams.get("days");
+        if (dq != null && !(/^\d{1,2}$/.test(dq) && Number(dq) >= 1 && Number(dq) <= maxDays)) return json({ error: `send days as a whole number from 1 to ${maxDays}, or leave it out for ${maxDays}` }, 400, 0);
         let paid = null;
         if (!preview) { const g = await gate(request, env, url, fetchFn, tool); if (g.response) return g.response; paid = g.paid; }
         try {
-          const days = all && !asJson ? 90 : 30, since = Date.now() - days * DAY;
+          const days = dq != null ? Number(dq) : maxDays, since = Date.now() - days * DAY;
           const { results } = all
             ? await env.DB.prepare(`SELECT gpu, (ts / ${HOUR}) * ${HOUR} AS ts, AVG(idx) AS idx, MIN(min) AS min, MAX(max) AS max, AVG(providers) AS providers, AVG(offers) AS offers, AVG(available) AS available FROM points WHERE ts >= ? GROUP BY gpu, (ts / ${HOUR}) ORDER BY ts, gpu${preview ? " LIMIT 12" : ""}`).bind(since).all()
             : await env.DB.prepare(`SELECT gpu, ts, idx, min, max, providers, offers, available FROM points WHERE gpu = ? AND ts >= ? ORDER BY ts${preview ? " LIMIT 12" : ""}`).bind(id, since).all();
@@ -340,7 +349,7 @@ export async function handle(request, env, fetchFn = fetch) {
             if (paid) out.headers.set("payment-response", paymentResponse(paid.payer, paid.tx, paid.balanceMicro));
             return out;
           }
-          const res = new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "content-disposition": `attachment; filename="flopx-${all ? "all-hourly-90d" : id + "-30d"}${preview ? "-preview" : ""}.csv"`, ...CORS } });
+          const res = new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "content-disposition": `attachment; filename="flopx-${all ? "all-hourly-" + days + "d" : id + "-" + days + "d"}${preview ? "-preview" : ""}.csv"`, ...CORS } });
           if (paid) res.headers.set("payment-response", paymentResponse(paid.payer, paid.tx, paid.balanceMicro));
           return res;
         } catch (e) {
