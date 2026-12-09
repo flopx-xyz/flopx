@@ -322,16 +322,24 @@ export async function handle(request, env, fetchFn = fetch) {
         const id = String(url.searchParams.get("gpu") || "").toUpperCase(), all = id === "ALL";
         if (!all && !GPU_BY_ID[id]) return json({ error: "send ?gpu=<id from /v1/gpus> or ?gpu=all" }, 400, 0);
         const preview = url.searchParams.has("preview");
+        // format=json: the same CSV inside a JSON object, for callers that only take JSON. Kept under 1 MB,
+        // so for every GPU at once it covers the last 30 days and not 90.
+        const asJson = url.searchParams.get("format") === "json";
         const tool = PAID.find((t) => t.id === (all ? "export-all" : "export-gpu"));
         let paid = null;
         if (!preview) { const g = await gate(request, env, url, fetchFn, tool); if (g.response) return g.response; paid = g.paid; }
         try {
-          const since = Date.now() - (all ? 90 : 30) * DAY;
+          const days = all && !asJson ? 90 : 30, since = Date.now() - days * DAY;
           const { results } = all
             ? await env.DB.prepare(`SELECT gpu, (ts / ${HOUR}) * ${HOUR} AS ts, AVG(idx) AS idx, MIN(min) AS min, MAX(max) AS max, AVG(providers) AS providers, AVG(offers) AS offers, AVG(available) AS available FROM points WHERE ts >= ? GROUP BY gpu, (ts / ${HOUR}) ORDER BY ts, gpu${preview ? " LIMIT 12" : ""}`).bind(since).all()
             : await env.DB.prepare(`SELECT gpu, ts, idx, min, max, providers, offers, available FROM points WHERE gpu = ? AND ts >= ? ORDER BY ts${preview ? " LIMIT 12" : ""}`).bind(id, since).all();
           const n = (x, d = 4) => (x == null ? "" : String(Math.round(Number(x) * 10 ** d) / 10 ** d));
           const csv = "time_utc,gpu,usd_per_gpu_hour,min,max,providers,offers,rentable_now\n" + (results ?? []).map((r) => [new Date(Number(r.ts)).toISOString(), r.gpu, n(r.idx), n(r.min), n(r.max), n(r.providers, 1), n(r.offers, 0), n(r.available, 0)].join(",")).join("\n") + "\n";
+          if (asJson) {
+            const out = json({ gpu: all ? "all" : id, days, step: all ? "1h" : "5m", preview, rows: (results ?? []).length, columns: ["time_utc", "gpu", "usd_per_gpu_hour", "min", "max", "providers", "offers", "rentable_now"], csv }, 200, 0);
+            if (paid) out.headers.set("payment-response", paymentResponse(paid.payer, paid.tx, paid.balanceMicro));
+            return out;
+          }
           const res = new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "content-disposition": `attachment; filename="flopx-${all ? "all-hourly-90d" : id + "-30d"}${preview ? "-preview" : ""}.csv"`, ...CORS } });
           if (paid) res.headers.set("payment-response", paymentResponse(paid.payer, paid.tx, paid.balanceMicro));
           return res;

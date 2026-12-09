@@ -29,6 +29,10 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.48.1"><span class="ver">v0.48.1</span><time class="date" datetime="2026-12-09">2026-12-09</time></h2>
+    <ul>
+      <li><b>Exports as JSON.</b> <code>GET /v1/export</code> takes <code>&amp;format=json</code> and returns the same CSV text in a <code>csv</code> field, with the row count and the column names, for callers that only read JSON. To stay under 1 MB the JSON form of <code>gpu=all</code> covers the last 30 days; the CSV form still covers 90. Same price, and the free <code>&amp;preview</code> works with it.</li>
+    </ul>
     <h2 id="v0.48.0"><span class="ver">v0.48.0</span><time class="date" datetime="2026-12-09">2026-12-09</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/3b60551dc56b9551330a72b0c9d6fc0aca1cb7e7" target="_blank" rel="noopener">commit 3b60551</a></h2>
     <ul>
       <li><b>Price check: is this GPU price cheap?</b> A new <a class="acc" href="check.html">page</a>: pick a GPU, enter a price per hour and see where it sits among the offers listed right now, for example "cheaper than 84% of the 99 L40S GPUs listed". The share is counted in GPUs listed, not in listings. Each check has its own link to share. Same answer as JSON: <a class="acc" href="/v1/check?gpu=H100_SXM&amp;price=3">GET /v1/check?gpu=&amp;price=</a>. These are on-demand asking prices; spot, reserved and contract rates are not in it, and the page says so.</li>
