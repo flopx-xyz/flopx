@@ -29,6 +29,11 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.50.1"><span class="ver">v0.50.1</span><time class="date" datetime="2026-12-10">2026-12-10</time></h2>
+    <ul>
+      <li><b>MCP: <code>price_check</code>.</b> An AI assistant can now answer "I was quoted $4 for an H100, is that a lot?" by itself, for one GPU or a set of them. It reads <code>/v1/check</code> and answers in plain sentences.</li>
+      <li><b>The price check chart is readable on a phone.</b> Its labels used to shrink to a few pixels on a narrow screen. The chart is now drawn for the width it is shown at.</li>
+    </ul>
     <h2 id="v0.50.0"><span class="ver">v0.50.0</span><time class="date" datetime="2026-12-10">2026-12-10</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/3a3234a4856054c1c15ff30117f78a8494685c73" target="_blank" rel="noopener">commit 3a3234a</a></h2>
     <ul>
       <li><b>Price check for more than one GPU.</b> The cheapest listings hold only so many GPUs. Enter how many you need on <a href="/check">Price check</a> and the page takes the listed GPUs in order of price and shows the average for the whole set next to your quote, per hour and over a month. In the API: <code>/v1/check?gpu=&amp;price=&amp;count=</code> adds <code>fill</code>. A listed GPU may already be rented, so the figure is a floor.</li>

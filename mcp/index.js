@@ -39,6 +39,18 @@ export function quantumGateCost(systems, tasks, shots, gates1q, gates2q) {
     })
     .sort((a, b) => a.cost - b.cost);
 }
+/** One /v1/check answer as plain sentences. */
+export function checkText(d) {
+  const p = usd(d.price);
+  if (d.verdict === "no-offers") return `No ${d.label} is listed right now, so there is nothing to compare ${p} with. FLOPX index: ${usd(d.index)}/h.`;
+  const lines = [`${d.label} at ${p}/h: ${d.cheaperThanPct}% of the ${d.units} GPUs listed on ${d.marketplaces} marketplace(s) ask more, ${d.dearerThanPct}% ask less. Cheapest ${usd(d.cheapest)}, dearest ${usd(d.dearest)}, FLOPX index ${usd(d.index)} (${d.vsIndexPct > 0 ? "+" : ""}${d.vsIndexPct}% against it).`];
+  if (d.thin) lines.push("Few GPUs are listed, so the shares say little.");
+  const f = d.fill;
+  if (f && f.filled) lines.push(`${f.enough ? `The cheapest ${f.filled}` : `Only ${f.filled} of ${f.count} are listed; they`} average ${usd(f.avgPrice)}/h (${usd(f.perHour)}/h for the set, the last one asks ${usd(f.topPrice)}). The quote is ${Math.abs(f.vsQuotePct)}% ${f.vsQuotePct >= 0 ? "above" : "below"} that average. A listed GPU may already be rented.`);
+  else if (f) lines.push(`None are listed to fill ${f.count}.`);
+  lines.push(`Page: https://flopx.xyz/check?gpu=${d.gpu}&price=${d.price}${f && f.count > 1 ? `&count=${f.count}` : ""}`);
+  return lines.join("\n");
+}
 const count = (x) => { const v = Math.round(Number(x)); return Number.isFinite(v) && v >= 0 ? Math.min(v, 1e9) : null; };
 const whole = (x, d) => { const v = Math.round(Number(x)); return Number.isFinite(v) && v > 0 ? Math.min(v, 1e9) : d; };
 const money = (x) => "$" + Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -64,6 +76,26 @@ const TOOLS = [
       if (!g) return { text: `Unknown GPU "${gpu}". Tracked: ${d.gpus.map((x) => x.label).join(", ")}`, isError: true };
       const by = Object.entries(g.byProvider || {}).map(([p, v]) => `${p} ${usd(v)}`).join(", ");
       return { text: `${g.label} (${g.vram} GB): index ${usd(g.index)}/h, range ${usd(g.min)}-${usd(g.max)}, ${g.offers} offers from ${g.providers} provider(s) [${by}], ${g.available ?? "n/a"} rentable now. Updated ${d.updatedAt}.`, data: g };
+    },
+  },
+  {
+    name: "price_check",
+    description: "Is a quoted GPU rental price cheap? Places a USD price per GPU-hour among the on-demand offers listed right now: the share of listed GPUs asking more and less, the cheapest and dearest, and the FLOPX index. Give count to price a whole set: the average of the cheapest N listed GPUs, taken in order of price. A listed GPU may already be rented, so that average is a floor.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        gpu: { type: "string", description: "GPU name or FLOPX id, e.g. H100, RTX 4090" },
+        price: { type: "number", description: "the quoted price, USD per GPU-hour" },
+        count: { type: "number", description: "optional: how many GPUs are needed" },
+      },
+      required: ["gpu", "price"],
+    },
+    async run({ gpu, price, count: n }) {
+      const p = Number(price), c = whole(n, 0);
+      if (!(p > 0)) return { text: "price must be USD per GPU-hour, above 0", isError: true };
+      const d = await api(`/v1/check?gpu=${encodeURIComponent(gpu)}&price=${p}${c > 0 ? `&count=${Math.min(c, 10000)}` : ""}`);
+      if (d.error) return { text: d.error, isError: true };
+      return { text: checkText(d), data: d };
     },
   },
   {
@@ -184,7 +216,7 @@ async function onMessage({ id, method, params }) {
         protocolVersion: params?.protocolVersion || "2025-06-18",
         capabilities: { tools: {} },
         serverInfo: { name: "flopx", version: VERSION },
-        instructions: "FLOPX is an open GPU-hour price index. Use gpu_prices / gpu_price for fair rental prices and fit_model to size and price a deployment. quantum_prices / quantum_cost give list prices of cloud quantum computers and the cost of an experiment.",
+        instructions: "FLOPX is an open GPU-hour price index. Use gpu_prices / gpu_price for fair rental prices and fit_model to size and price a deployment. price_check tells whether a quoted price is cheap among the offers listed now, for one GPU or a set. quantum_prices / quantum_cost give list prices of cloud quantum computers and the cost of an experiment.",
       });
     case "ping":
       return reply(id, {});
