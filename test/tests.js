@@ -29,7 +29,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, FIDELITY } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -626,6 +626,19 @@ tests.push(
     const a = sameMachine(sys, 1000, 40, 20)[0], b = sameMachine(em, 1000, 40, 20)[0];
     eq([a.cheaper, a.minShots, b.cheaper, b.clouds[1].cost, b.minShots], ["Azure Quantum", 319, "AWS Braket", 168.2, 2099], "the cheaper cloud flips back");
     eq(budgetBuys(forte(em), 100, 1, 40, 20).shots, 0, "100 dollars no longer reaches the minimum");
+  }],
+  ["clean shots: the bill divided by the share of shots with no gate error", () => {
+    eq(cleanShare({ f1: 1, f2: 0.99 }, 0, 0), 1, "no gates, nothing to fail");
+    eq(Math.round(cleanShare({ f1: 0.999, f2: 0.99 }, 10, 10) * 1e4) / 1e4, 0.8954);
+    const sys = quantumTable(null, null).systems, rows = cleanTable(sys, 1000, 40, 20);
+    eq(rows.some((r) => r.system === "QuEra Aquila" || r.system.startsWith("IBM")), false, "no gates or no price per shot: left out");
+    eq(rows.length, 7, "six AWS and Azure rows with gates, IonQ Forte twice");
+    eq(rows.map((r) => r.perCleanShot), [...rows.map((r) => r.perCleanShot)].sort((a, b) => a - b), "cheapest clean shot first");
+    const aqt = rows.find((r) => r.system === "AQT IBEX-Q1");
+    eq([aqt.cost, aqt.cleanShare, aqt.cleanShots, aqt.perShot, aqt.perCleanShot, aqt.halfDepth2q], [23.8, 0.7593, 759, 0.0238, 0.031343, 51]);
+    for (const r of rows) eq(r.perCleanShot >= r.perShot, true, "a clean shot never costs less than a shot");
+    eq(cleanTable(sys, 1000, 0, 0).every((r) => r.cleanShare === 1 && r.perCleanShot === r.perShot), true);
+    eq(Object.keys(FIDELITY).every((k) => sys.some((x) => x.system === k && x.fidelity)), true, "every fidelity row is on a system");
   }],
   ["price check with a count: the cheapest listed GPUs are taken first", () => {
     const row = { gpu: "H100_SXM", label: "H100 SXM", index: 3 };

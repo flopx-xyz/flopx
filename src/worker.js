@@ -12,7 +12,7 @@ import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier } from "./access.js";
-import { fetchBraket, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation } from "./quantum.js";
+import { fetchBraket, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, FIDELITY_CHECKED } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
 import { baskets, basketRows, customBasket } from "./baskets.js";
@@ -521,6 +521,18 @@ export async function handle(request, env, fetchFn = fetch) {
         const em = url.searchParams.get("mitigation") === "1";
         return json({ usd: usdB, tasks, gates1q: g1, gates2q: g2, mitigation: em, rows: budgetTable(em ? withMitigation(t.systems) : t.systems, usdB, tasks, g1, g2), updatedAt: t.updatedAt ?? null, checked: t.checked,
           note: "List prices. shots = shots per task (per program on systems billed per gate, which need gates_1q and gates_2q). needs = the least these tasks cost on that system. seconds = QPU runtime on systems billed by time. Systems sold by subscription or by a reserved hour only are left out." }, 200, 300);
+      }
+      if (p === "/v1/quantum/clean") {
+        // What a shot with no gate error costs: the bill for one task divided by the share of shots the stated gate fidelities leave clean.
+        const num = (k, d) => { const v = url.searchParams.get(k); return v == null || v === "" ? d : Number(v); };
+        const shots = num("shots", 1000), g1 = num("gates_1q", 0), g2 = num("gates_2q", 0);
+        if (!Number.isInteger(shots) || shots < 1 || shots > 1e6) return json({ error: "shots must be a whole number from 1 to 1000000" }, 400, 0);
+        if (![g1, g2].every((g) => Number.isInteger(g) && g >= 0 && g <= 1e5)) return json({ error: "gates_1q and gates_2q must be whole numbers from 0 to 100000" }, 400, 0);
+        const qrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum'").first().catch(() => null);
+        const t = quantumTable(qrow ? JSON.parse(String(qrow.v)) : null, null);
+        const em = url.searchParams.get("mitigation") === "1";
+        return json({ shots, gates1q: g1, gates2q: g2, mitigation: em, rows: cleanTable(em ? withMitigation(t.systems) : t.systems, shots, g1, g2), updatedAt: t.updatedAt ?? null, checked: t.checked, fidelityChecked: FIDELITY_CHECKED,
+          note: "An estimate, not a measurement. cleanShare = f1^gates_1q * f2^gates_2q: the share of shots in which no gate failed if gate errors are independent. f1 and f2 are the gate fidelities each maker states, measured in its own way on its own date. Readout errors, idle errors, crosstalk and the extra gates a machine with limited connectivity needs are not counted; error mitigation and the algorithm's own tolerance are not credited. perCleanShot = the bill for one task of these shots divided by the clean shots. List prices." }, 200, 300);
       }
       if (p === "/v1/quantum/clouds") {
         // Machines sold in more than one cloud: the bill for one task in each, and where the cheaper one flips.

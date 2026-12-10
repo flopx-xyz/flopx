@@ -209,6 +209,25 @@ const TOOLS = [
     },
   },
   {
+    name: "quantum_clean",
+    description: "Estimated price of a shot with no gate error on each quantum computer: the bill for one task divided by the share of shots the maker's stated gate fidelities leave clean (f1^gates_1q * f2^gates_2q). Also the two-qubit depth at which half the shots are lost. An estimate, not a measurement: readout, idle errors and routing overhead are not counted.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        shots: { type: "number", description: "shots in one task", default: 1000 },
+        gates_1q: { type: "number", description: "one-qubit gates in one circuit", default: 0 },
+        gates_2q: { type: "number", description: "two-qubit gates in one circuit", default: 0 },
+      },
+      required: ["gates_2q"],
+    },
+    async run({ shots, gates_1q, gates_2q }) {
+      const sh = Math.min(whole(shots, 1000), 1e6), g1 = Math.min(count(gates_1q) ?? 0, 1e5), g2 = Math.min(count(gates_2q) ?? 0, 1e5);
+      const d = await api(`/v1/quantum/clean?shots=${sh}&gates_1q=${g1}&gates_2q=${g2}`);
+      const lines = d.rows.map((r) => `${r.system} (${r.via}): ${(r.cleanShare * 100).toFixed(1)}% of shots with no gate error, $${r.perCleanShot} per clean shot ($${r.perShot} per shot, ${money(r.cost)} for the task); half the shots are lost at ${r.halfDepth2q} two-qubit gates.`);
+      return { text: `One task of ${sh} shot(s), ${g1} one-qubit and ${g2} two-qubit gates, cheapest clean shot first:\n` + lines.join("\n") + `\nEstimate from stated gate fidelities (checked ${d.fidelityChecked}); readout, idle errors and routing overhead are not counted, so real numbers are lower.\nPage: https://flopx.xyz/quantum`, data: d.rows };
+    },
+  },
+  {
     name: "quantum_clouds",
     description: "Quantum computers sold in more than one cloud (IonQ Forte and Rigetti Cepheus on AWS Braket and Azure Quantum): the bill for one task in each cloud and where the cheaper one flips. Give shots per task and, for clouds billed per gate, gates_1q and gates_2q of one circuit. List prices.",
     inputSchema: {

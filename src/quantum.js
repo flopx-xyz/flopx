@@ -80,6 +80,48 @@ export const OTHER = [
 ];
 
 /**
+ * Gate fidelities as the maker (or the cloud that sells the machine) states them: f1 = one-qubit gate, f2 = two-qubit gate.
+ * Medians or averages from randomized benchmarking, measured by each maker in its own way and on its own date,
+ * so they are comparable only roughly. Checked by hand on FIDELITY_CHECKED.
+ */
+export const FIDELITY_CHECKED = "2026-12-10";
+export const FIDELITY = {
+  "IonQ Forte": { f1: 0.9998, f2: 0.996, source: "https://ionq.com/quantum-systems/forte" },
+  "IonQ Aria 1": { f1: 0.9994, f2: 0.994, source: "https://ionq.com/quantum-systems/aria" },
+  "IQM Garnet": { f1: 0.9992, f2: 0.9951, source: "https://aws.amazon.com/braket/quantum-computers/iqm/" },
+  "IQM Emerald": { f1: 0.9993, f2: 0.995, source: "https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-new-54-qubit-superconducting-quantum-processor-from-iqm" },
+  "Rigetti Cepheus": { f1: 0.999, f2: 0.995, source: "https://investors.rigetti.com/news-releases/news-release-details/rigetti-computing-reports-third-quarter-2026-financial-results" },
+  "AQT IBEX-Q1": { f1: 0.99966, f2: 0.987, source: "https://quantumcomputingreport.com/amazon-braket-integrates-aqt-ibex-q1-securing-first-eu-hosted-trapped-ion-system/" },
+};
+
+/** Share of shots in which no gate failed, if gate errors are independent: f1^gates1q * f2^gates2q. Readout is not counted. */
+export function cleanShare(f, gates1q, gates2q) {
+  return Math.pow(f.f1, gates1q) * Math.pow(f.f2, gates2q);
+}
+
+/**
+ * The price of a shot in which no gate failed, for one task on every system that has a price per shot or per gate
+ * and stated gate fidelities. halfDepth2q = two-qubit gates at which half the shots still have no gate error
+ * (with these one-qubit gates). Cheapest clean shot first.
+ */
+export function cleanTable(systems, shots = 1000, gates1q = 0, gates2q = 0) {
+  const r = (v, d) => Math.round(v * 10 ** d) / 10 ** d, rows = [];
+  for (const s of systems) {
+    const f = FIDELITY[s.system];
+    if (!f) continue;
+    let cost = null;
+    if (s.perTask > 0 && s.perShot > 0) cost = s.perTask + s.perShot * shots;
+    else if (s.per1qGateShot > 0 && s.perProgramMin > 0) cost = gateCost(s, gates1q, gates2q, shots).cost;
+    if (cost == null) continue;
+    const share = cleanShare(f, gates1q, gates2q), left = 0.5 / Math.pow(f.f1, gates1q);
+    rows.push({ system: s.system, via: s.via, cost: r(cost, 2), cleanShare: r(share, 4), cleanShots: Math.floor(shots * share + 1e-9),
+      perShot: r(cost / shots, 6), perCleanShot: r(cost / (shots * share), 6),
+      halfDepth2q: left >= 1 ? 0 : Math.floor(Math.log(left) / Math.log(f.f2)), f1: f.f1, f2: f.f2, source: f.source });
+  }
+  return rows.sort((a, b) => a.perCleanShot - b.perCleanShot);
+}
+
+/**
  * The same systems with error mitigation switched on where the price list has a line for it: on the per-gate
  * rows the gate prices stay and the minimum per program rises. Rows without such a line are returned as they are.
  */
@@ -234,13 +276,14 @@ export function quantumTable(live, h100, log = null) {
       source: AWS_SOURCE, live: !!live?.devices?.[d.device],
     };
   });
-  const systems = [...aws, ...OTHER.map((o) => ({ ...o, live: false }))];
+  const systems = [...aws, ...OTHER.map((o) => ({ ...o, live: false }))].map((s) => (FIDELITY[s.system] ? { ...s, fidelity: FIDELITY[s.system] } : s));
   const hours = systems.map((s) => s.perHour).filter((x) => x > 0);
   const gpu = h100?.index ?? null;
   return {
     updatedAt: live?.fetchedAt ? new Date(live.fetchedAt).toISOString() : null,
     awsPublishedAt: live?.publishedAt ?? null,
     checked: CHECKED,
+    fidelityChecked: FIDELITY_CHECKED,
     unit: "USD",
     perHourRange: hours.length ? { min: Math.min(...hours), max: Math.max(...hours) } : null,
     h100SxmPerHour: gpu,
