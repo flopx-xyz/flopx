@@ -72,8 +72,8 @@ export const OTHER = [
   { provider: "IBM", system: "IBM Quantum (Flex)", via: "IBM Quantum Platform", perHour: 72 * 60, hourKind: "runtime", commitment: true, note: "$72 per minute, from 400 minutes a year", source: "https://www.ibm.com/quantum/products" },
   { provider: "IBM", system: "IBM Quantum (Premium)", via: "IBM Quantum Platform", perHour: 48 * 60, hourKind: "runtime", commitment: true, note: "$48 per minute, from 5,200 minutes, on a rolling window", source: "https://www.ibm.com/quantum/products" },
   { provider: "Rigetti", system: "Rigetti Cepheus", via: "Azure Quantum", perHour: 0.02 * 100 * 3600, hourKind: "runtime", note: "$0.02 per 10 ms of job execution time", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
-  { provider: "IonQ", system: "IonQ Aria 1", via: "Azure Quantum", perProgramMin: 12.4166, perProgramMinEm: 97.5, per1qGateShot: 0.00022, per2qGateShot: 0.000975, perHour: null, hourKind: null, note: "gate-based: $0.000220 per 1-qubit-gate shot, $0.000975 per 2-qubit-gate shot; minimum $12.42 per program ($97.50 with error mitigation)", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
-  { provider: "IonQ", system: "IonQ Forte", via: "Azure Quantum", perProgramMin: 25.7899, perProgramMinEm: 168.2, per1qGateShot: 0.0001645, per2qGateShot: 0.001121, perHour: null, hourKind: null, note: "gate-based: $0.0001645 per 1-qubit-gate shot, $0.001121 per 2-qubit-gate shot; minimum $25.79 per program ($168.20 with error mitigation)", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
+  { provider: "IonQ", system: "IonQ Aria 1", via: "Azure Quantum", perProgramMin: 12.4166, perProgramMinEm: 97.5, per1qGateShot: 0.00022, per2qGateShot: 0.000975, perHour: null, hourKind: null, note: "gate-based: $0.000220 per 1-qubit-gate shot, $0.000975 per 2-qubit-gate shot; minimum per program $97.50 with error mitigation, which is on by default, or $12.42 with it switched off", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
+  { provider: "IonQ", system: "IonQ Forte", via: "Azure Quantum", perProgramMin: 25.7899, perProgramMinEm: 168.195, per1qGateShot: 0.0001645, per2qGateShot: 0.001121, perHour: null, hourKind: null, note: "gate-based: $0.0001645 per 1-qubit-gate shot, $0.001121 per 2-qubit-gate shot; minimum per program $168.20 with error mitigation, which is on by default, or $25.79 with it switched off", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "Quantinuum", system: "Quantinuum H2 (Standard)", via: "Azure Quantum", perMonth: 125_000, perHour: null, hourKind: null, note: "monthly subscription, 10k HQCs", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "Quantinuum", system: "Quantinuum H2 (Premium)", via: "Azure Quantum", perMonth: 175_000, perHour: null, hourKind: null, note: "monthly subscription, 17k HQCs with priority access", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "Pasqal", system: "Pasqal Fresnel", via: "Azure Quantum", perHourEur: 3000, perHour: null, hourKind: null, note: "EUR 3,000 per QPU hour, priced in euros and not converted here", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
@@ -122,8 +122,9 @@ export function cleanTable(systems, shots = 1000, gates1q = 0, gates2q = 0) {
 }
 
 /**
- * The same systems with error mitigation switched on where the price list has a line for it: on the per-gate
- * rows the gate prices stay and the minimum per program rises. Rows without such a line are returned as they are.
+ * The same systems with error mitigation on where the price list has a line for it: on the per-gate
+ * rows the gate prices stay and the minimum per program rises. Azure Quantum has it on by default for IonQ,
+ * so this is the bill a program gets unless it switches mitigation off. Rows without such a line are returned as they are.
  */
 export function withMitigation(systems) {
   return systems.map((s) => (s.perProgramMinEm > 0 ? { ...s, perProgramMin: s.perProgramMinEm, mitigation: true } : s));

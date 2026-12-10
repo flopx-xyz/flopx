@@ -61,7 +61,7 @@ export function cloudsText(d) {
       + ` Below ${r.minShots} shots per task ${a.via} is cheaper for any circuit.` + (r.maxGates2q != null ? ` At this size ${b.via} is cheaper up to ${r.maxGates2q} two-qubit gates.` : "");
     return `${r.system}: ${a.via} ${m(a.cost)}. ${b.via} bills ${m(b.perSecond)} per second the job runs, so it is cheaper only if the job finishes in under ${r.breakEvenSeconds} s (${r.breakEvenMsPerShot} ms a shot). No price list says how long a job runs.`;
   });
-  return `One task of ${d.shots} shot(s), ${d.gates1q} one-qubit and ${d.gates2q} two-qubit gates${d.mitigation ? ", error mitigation on in the per-gate cloud" : ""}, list prices:\n` + lines.join("\n")
+  return `One task of ${d.shots} shot(s), ${d.gates1q} one-qubit and ${d.gates2q} two-qubit gates${d.mitigation ? ", error mitigation on in the per-gate cloud (its default)" : ", error mitigation switched off in the per-gate cloud"}, list prices:\n` + lines.join("\n")
     + "\nSame machine does not mean same service: queues, limits and access differ between clouds.\nPage: https://flopx.xyz/quantum";
 }
 const count = (x) => { const v = Math.round(Number(x)); return Number.isFinite(v) && v >= 0 ? Math.min(v, 1e9) : null; };
@@ -183,7 +183,7 @@ const TOOLS = [
         system: { type: "string", description: "optional system name, e.g. IQM Garnet" },
         gates_1q: { type: "number", description: "optional: one-qubit gates in one circuit, for systems billed per gate" },
         gates_2q: { type: "number", description: "optional: two-qubit gates in one circuit, for systems billed per gate" },
-        error_mitigation: { type: "boolean", description: "optional: price systems billed per gate with error mitigation, which raises their minimum per program" },
+        error_mitigation: { type: "boolean", description: "optional, default true: IonQ on Azure Quantum has error mitigation on by default, which sets a higher minimum per program; false prices it switched off" },
       },
     },
     async run({ tasks, shots, system, gates_1q, gates_2q, error_mitigation }) {
@@ -191,7 +191,8 @@ const TOOLS = [
       const g1 = count(gates_1q), g2 = count(gates_2q), gated = g1 != null || g2 != null;
       const d = await api("/v1/quantum");
       let rows = quantumCost(d.systems, t, sh);
-      const sys = error_mitigation ? d.systems.map((s) => (s.perProgramMinEm > 0 ? { ...s, perProgramMin: s.perProgramMinEm } : s)) : d.systems;
+      const emOn = error_mitigation !== false;
+      const sys = emOn ? d.systems.map((s) => (s.perProgramMinEm > 0 ? { ...s, perProgramMin: s.perProgramMinEm } : s)) : d.systems;
       if (gated) rows = [...rows, ...quantumGateCost(sys, t, sh, g1 ?? 0, g2 ?? 0)].sort((a, b) => a.cost - b.cost);
       if (system) {
         const k = norm(system);
@@ -204,7 +205,7 @@ const TOOLS = [
         : `${r.system} (${r.via}): ${money(r.cost)} = ${t} x $${r.perTask} + ${t * sh} x $${r.perShot}`);
       const rc = rows.find((r) => r.perTask);
       return { text: `${t} task(s) of ${sh} shot(s)${gated ? `, ${g1 ?? 0} one-qubit and ${g2 ?? 0} two-qubit gates per circuit` : ""}, list prices:\n` + lines.join("\n")
-        + (gated ? "\nPer-gate systems: one task is counted as one program, " + (error_mitigation ? "with error mitigation (a higher minimum per program)." : "without error mitigation.") : "")
+        + (gated ? "\nPer-gate systems: one task is counted as one program, " + (emOn ? "with error mitigation on, the default on Azure Quantum (a higher minimum per program)." : "with error mitigation switched off.") : "")
         + (rc ? `\nReceipt: https://flopx.xyz/receipt?q=${encodeURIComponent(rc.system)}&tasks=${t}&shots=${sh}` : ""), data: rows };
     },
   },
@@ -236,12 +237,12 @@ const TOOLS = [
         shots: { type: "number", description: "shots in one task", default: 1000 },
         gates_1q: { type: "number", description: "one-qubit gates in one circuit", default: 0 },
         gates_2q: { type: "number", description: "two-qubit gates in one circuit", default: 0 },
-        error_mitigation: { type: "boolean", description: "price the per-gate cloud with error mitigation, which raises its minimum per program", default: false },
+        error_mitigation: { type: "boolean", description: "IonQ on Azure Quantum has error mitigation on by default, which sets a higher minimum per program; false prices it switched off", default: true },
       },
     },
     async run({ shots, gates_1q, gates_2q, error_mitigation }) {
       const sh = Math.min(whole(shots, 1000), 1e6), g1 = Math.min(count(gates_1q) ?? 0, 1e6), g2 = Math.min(count(gates_2q) ?? 0, 1e6);
-      const d = await api(`/v1/quantum/clouds?shots=${sh}&gates_1q=${g1}&gates_2q=${g2}${error_mitigation ? "&mitigation=1" : ""}`);
+      const d = await api(`/v1/quantum/clouds?shots=${sh}&gates_1q=${g1}&gates_2q=${g2}${error_mitigation === false ? "&mitigation=0" : ""}`);
       return { text: cloudsText(d), data: d.machines };
     },
   },

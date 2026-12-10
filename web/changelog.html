@@ -29,6 +29,10 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.54.1"><span class="ver">v0.54.1</span><time class="date" datetime="2026-12-10">2026-12-10</time></h2>
+    <ul>
+      <li><b>Correction: error mitigation is on by default.</b> On Azure Quantum, IonQ programs run with error mitigation unless it is switched off, and the minimum per program is then $97.50 on Aria 1 and $168.20 on Forte. Since v0.53.0 our calculator had it the other way round and started from the lower minimum, which understated the Azure bill for IonQ in the calculator, the budget, the comparison of two clouds and the price of a clean shot. The checkbox on <a href="/quantum">Quantum prices</a> is now on by default; in the API <code>mitigation=0</code> prices it switched off. One task of 1,000 shots on IonQ Forte: $168.20 on Azure Quantum by default, $80.30 on AWS Braket, $29.00 on Azure Quantum with mitigation off.</li>
+    </ul>
     <h2 id="v0.54.0"><span class="ver">v0.54.0</span><time class="date" datetime="2026-12-10">2026-12-10</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/add0f5b64815d0e100ed017192d0e30af079e28f" target="_blank" rel="noopener">commit add0f5b</a></h2>
     <ul>
       <li><b>What does a clean shot cost?</b> A cheap shot on a noisy machine is not a cheap answer. A new section on <a href="/quantum">Quantum prices</a> divides the bill by the share of shots in which no gate failed, from the gate fidelities each maker states and your circuit, and shows the price of 1,000 such shots. For 1,000 shots with 200 two-qubit gates AQT IBEX-Q1 bills $23.80 and keeps about 7% of the shots, IonQ Forte on AWS Braket bills $80.30 and keeps about 45%: $330 against $180 per 1,000 clean shots. Each row also shows the depth at which half the shots are lost.</li>

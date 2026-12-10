@@ -620,7 +620,7 @@ tests.push(
   ["error mitigation raises the minimum per program on per-gate rows only", () => {
     const sys = quantumTable(null, null).systems, em = withMitigation(sys);
     const forte = (l) => l.find((x) => x.system === "IonQ Forte" && x.via === "Azure Quantum");
-    eq([forte(sys).perProgramMin, forte(em).perProgramMin, forte(em).per2qGateShot], [25.7899, 168.2, 0.001121], "gate prices stay");
+    eq([forte(sys).perProgramMin, forte(em).perProgramMin, forte(em).per2qGateShot], [25.7899, 168.195, 0.001121], "gate prices stay");
     eq(em.filter((x) => x.mitigation).map((x) => x.system), ["IonQ Aria 1", "IonQ Forte"]);
     eq(em.find((x) => x.via === "AWS Braket" && x.system === "IonQ Forte"), sys.find((x) => x.via === "AWS Braket" && x.system === "IonQ Forte"), "no line for it on the per-shot cloud");
     const a = sameMachine(sys, 1000, 40, 20)[0], b = sameMachine(em, 1000, 40, 20)[0];
