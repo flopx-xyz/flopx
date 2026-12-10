@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <h2 id="v0.54.1"><span class="ver">v0.54.1</span><time class="date" datetime="2026-12-10">2026-12-10</time></h2>
+    <h2 id="v0.54.1"><span class="ver">v0.54.1</span><time class="date" datetime="2026-12-10">2026-12-10</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/75618bac3750398f3c0b725fa99d6ae70487f792" target="_blank" rel="noopener">commit 75618ba</a></h2>
     <ul>
       <li><b>Correction: error mitigation is on by default.</b> On Azure Quantum, IonQ programs run with error mitigation unless it is switched off, and the minimum per program is then $97.50 on Aria 1 and $168.20 on Forte. Since v0.53.0 our calculator had it the other way round and started from the lower minimum, which understated the Azure bill for IonQ in the calculator, the budget, the comparison of two clouds and the price of a clean shot. The checkbox on <a href="/quantum">Quantum prices</a> is now on by default; in the API <code>mitigation=0</code> prices it switched off. One task of 1,000 shots on IonQ Forte: $168.20 on Azure Quantum by default, $80.30 on AWS Braket, $29.00 on Azure Quantum with mitigation off.</li>
     </ul>

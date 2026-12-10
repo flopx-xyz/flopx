@@ -8,45 +8,52 @@
 <language>en</language>
 <lastBuildDate>Thu, 10 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.54.1: Correction: error mitigation is on by default</title>
+<link>https://flopx.xyz/changelog#v0.54.1</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.54.1</guid>
+<pubDate>Thu, 10 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Correction: error mitigation is on by default. On Azure Quantum, IonQ programs run with error mitigation unless it is switched off, and the minimum per program is then $97.50 on Aria 1 and $168.20 on Forte. Since v0.53.0 our calculator had it the other way round and started from the lower minimum, which understated the Azure bill for IonQ in the calculator, the budget, the comparison of two clouds and the price of a clean shot. The checkbox on Quantum prices is now on by default; in the API mitigation=0 prices it switched off. One task of 1,000 shots on IonQ Forte: $168.20 on Azure Quantum by default, $80.30 on AWS Braket, $29.00 on Azure Quantum with mitigation off.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/75618bac3750398f3c0b725fa99d6ae70487f792"&gt;Commit 75618ba&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.54.0: What does a clean shot cost?</title>
 <link>https://flopx.xyz/changelog#v0.54.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.54.0</guid>
-<pubDate>Thu, 10 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Thu, 10 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;What does a clean shot cost? A cheap shot on a noisy machine is not a cheap answer. A new section on Quantum prices divides the bill by the share of shots in which no gate failed, from the gate fidelities each maker states and your circuit, and shows the price of 1,000 such shots. For 1,000 shots with 200 two-qubit gates AQT IBEX-Q1 bills $23.80 and keeps about 7% of the shots, IonQ Forte on AWS Braket bills $80.30 and keeps about 45%: $330 against $180 per 1,000 clean shots. Each row also shows the depth at which half the shots are lost.&lt;/p&gt;&lt;p&gt;An estimate, not a measurement. It multiplies the stated fidelities as if gate errors were independent. Readout errors, idle time, crosstalk and the extra gates a machine with limited connectivity needs are not counted, so real numbers are lower. Every fidelity has its source next to it, checked 10 December 2026. QuEra Aquila is analog and is not in this section.&lt;/p&gt;&lt;p&gt;In the API and for assistants. /v1/quantum/clean?shots=&amp;amp;gates_1q=&amp;amp;gates_2q=; the MCP tool quantum_clean; /v1/quantum now carries the stated fidelities on each row.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/add0f5b64815d0e100ed017192d0e30af079e28f"&gt;Commit add0f5b&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.53.0: Error mitigation in the quantum calculator</title>
 <link>https://flopx.xyz/changelog#v0.53.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.53.0</guid>
-<pubDate>Thu, 10 Dec 2026 22:00:00 GMT</pubDate>
+<pubDate>Thu, 10 Dec 2026 21:00:00 GMT</pubDate>
 <description>&lt;p&gt;Error mitigation in the quantum calculator. On IonQ through Azure Quantum it raises the least a program can cost: from $25.79 to $168.20 on IonQ Forte and from $12.42 to $97.50 on IonQ Aria 1. The price of a gate stays the same. A checkbox on Quantum prices now applies it to the cost of an experiment, to what a budget buys and to the comparison of two clouds, where the cheaper cloud for IonQ Forte then flips at 2,099 shots and not at 319.&lt;/p&gt;&lt;p&gt;In the API and for assistants. mitigation=1 on /v1/quantum/clouds and /v1/quantum/budget; error_mitigation in the MCP tools quantum_cost and quantum_clouds. The AWS Braket price list has no line for it, so that bill does not change here.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/4ae926fe6cb08bbfdc48fbe6c621eee270fb06ba"&gt;Commit 4ae926f&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.52.0: Same machine, two clouds</title>
 <link>https://flopx.xyz/changelog#v0.52.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.52.0</guid>
-<pubDate>Thu, 10 Dec 2026 21:00:00 GMT</pubDate>
+<pubDate>Thu, 10 Dec 2026 20:00:00 GMT</pubDate>
 <description>&lt;p&gt;Same machine, two clouds: Rigetti Cepheus added. AWS Braket bills it per task and shot, Azure Quantum bills the seconds a job runs. No price list says how long a job runs, so Quantum prices now shows the job time at which both bills are equal: for one task of 1,000 shots that is 363 ms. IonQ Forte keeps its map.&lt;/p&gt;&lt;p&gt;In the API and for assistants. /v1/quantum/clouds?shots=&amp;amp;gates_1q=&amp;amp;gates_2q= returns every machine sold in more than one cloud with the bill in each and where the cheaper one flips. The MCP server has the same answer as the tool quantum_clouds.&lt;/p&gt;&lt;p&gt;Fixed: in windows between 900 and 1,200 px wide the header ran past the right edge and the page scrolled sideways. The X button in the header is hidden at those widths.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/da5bd1187b231511edd161f90b340d6fa3b7034b"&gt;Commit da5bd11&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.51.0: What does a budget buy on a quantum computer?</title>
 <link>https://flopx.xyz/changelog#v0.51.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.51.0</guid>
-<pubDate>Thu, 10 Dec 2026 20:00:00 GMT</pubDate>
+<pubDate>Thu, 10 Dec 2026 19:00:00 GMT</pubDate>
 <description>&lt;p&gt;What does a budget buy on a quantum computer? The calculator on Quantum prices turned around: enter a sum and see how many shots it pays for on each machine. $100 in one task is 234,588 shots on Rigetti Cepheus and 1,246 on IonQ Forte through AWS Braket. Systems billed by runtime are shown as seconds of QPU time; subscriptions and plans with a yearly minimum are left out. In the API: /v1/quantum/budget?usd=. More shots is not more science: the machines differ in what they can run.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/ae551ea8289524f90b544aeda6a3655adc273b97"&gt;Commit ae551ea&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.50.1: MCP: price_check</title>
 <link>https://flopx.xyz/changelog#v0.50.1</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.50.1</guid>
-<pubDate>Thu, 10 Dec 2026 19:00:00 GMT</pubDate>
+<pubDate>Thu, 10 Dec 2026 18:00:00 GMT</pubDate>
 <description>&lt;p&gt;MCP: price_check. An AI assistant can now answer "I was quoted $4 for an H100, is that a lot?" by itself, for one GPU or a set of them. It reads /v1/check and answers in plain sentences.&lt;/p&gt;&lt;p&gt;The price check chart is readable on a phone. Its labels used to shrink to a few pixels on a narrow screen. The chart is now drawn for the width it is shown at.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/ed5a1d51e75162dc1c0ea067b19a2684ec3c0603"&gt;Commit ed5a1d5&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.50.0: Price check for more than one GPU</title>
 <link>https://flopx.xyz/changelog#v0.50.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.50.0</guid>
-<pubDate>Thu, 10 Dec 2026 18:00:00 GMT</pubDate>
+<pubDate>Thu, 10 Dec 2026 17:00:00 GMT</pubDate>
 <description>&lt;p&gt;Price check for more than one GPU. The cheapest listings hold only so many GPUs. Enter how many you need on Price check and the page takes the listed GPUs in order of price and shows the average for the whole set next to your quote, per hour and over a month. In the API: /v1/check?gpu=&amp;amp;price=&amp;amp;count= adds fill. A listed GPU may already be rented, so the figure is a floor.&lt;/p&gt;&lt;p&gt;Candles show when the sources changed. On Markets a small circle under a candle means a marketplace joined or left the index inside it, so a jump there may not be a price move. Hover to see which one. /v1/candles adds sourceChanges; the candle format is unchanged.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/3a3234a4856054c1c15ff30117f78a8494685c73"&gt;Commit 3a3234a&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
