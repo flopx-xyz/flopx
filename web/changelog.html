@@ -29,6 +29,11 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.53.0"><span class="ver">v0.53.0</span><time class="date" datetime="2026-12-10">2026-12-10</time></h2>
+    <ul>
+      <li><b>Error mitigation in the quantum calculator.</b> On IonQ through Azure Quantum it raises the least a program can cost: from $25.79 to $168.20 on IonQ Forte and from $12.42 to $97.50 on IonQ Aria 1. The price of a gate stays the same. A checkbox on <a href="/quantum">Quantum prices</a> now applies it to the cost of an experiment, to what a budget buys and to the comparison of two clouds, where the cheaper cloud for IonQ Forte then flips at 2,099 shots and not at 319.</li>
+      <li><b>In the API and for assistants.</b> <code>mitigation=1</code> on <code>/v1/quantum/clouds</code> and <code>/v1/quantum/budget</code>; <code>error_mitigation</code> in the MCP tools <code>quantum_cost</code> and <code>quantum_clouds</code>. The AWS Braket price list has no line for it, so that bill does not change here.</li>
+    </ul>
     <h2 id="v0.52.0"><span class="ver">v0.52.0</span><time class="date" datetime="2026-12-10">2026-12-10</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/da5bd1187b231511edd161f90b340d6fa3b7034b" target="_blank" rel="noopener">commit da5bd11</a></h2>
     <ul>
       <li><b>Same machine, two clouds: Rigetti Cepheus added.</b> AWS Braket bills it per task and shot, Azure Quantum bills the seconds a job runs. No price list says how long a job runs, so <a href="/quantum">Quantum prices</a> now shows the job time at which both bills are equal: for one task of 1,000 shots that is 363 ms. IonQ Forte keeps its map.</li>

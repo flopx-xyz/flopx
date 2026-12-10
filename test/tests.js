@@ -29,7 +29,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -616,6 +616,16 @@ tests.push(
     const small = sameMachine([aws, gate], 100, 40, 20)[0];
     eq([small.cheaper, small.clouds[1].cost, small.maxGates2q], ["AWS Braket", 25, null], "under minShots the minimum per program decides");
     eq(sameMachine([aws, { ...time, system: "F", commitment: true, hourKind: "reservation" }], 1000), [], "a reserved hour is not a second bill for one task");
+  }],
+  ["error mitigation raises the minimum per program on per-gate rows only", () => {
+    const sys = quantumTable(null, null).systems, em = withMitigation(sys);
+    const forte = (l) => l.find((x) => x.system === "IonQ Forte" && x.via === "Azure Quantum");
+    eq([forte(sys).perProgramMin, forte(em).perProgramMin, forte(em).per2qGateShot], [25.7899, 168.2, 0.001121], "gate prices stay");
+    eq(em.filter((x) => x.mitigation).map((x) => x.system), ["IonQ Aria 1", "IonQ Forte"]);
+    eq(em.find((x) => x.via === "AWS Braket" && x.system === "IonQ Forte"), sys.find((x) => x.via === "AWS Braket" && x.system === "IonQ Forte"), "no line for it on the per-shot cloud");
+    const a = sameMachine(sys, 1000, 40, 20)[0], b = sameMachine(em, 1000, 40, 20)[0];
+    eq([a.cheaper, a.minShots, b.cheaper, b.clouds[1].cost, b.minShots], ["Azure Quantum", 319, "AWS Braket", 168.2, 2099], "the cheaper cloud flips back");
+    eq(budgetBuys(forte(em), 100, 1, 40, 20).shots, 0, "100 dollars no longer reaches the minimum");
   }],
   ["price check with a count: the cheapest listed GPUs are taken first", () => {
     const row = { gpu: "H100_SXM", label: "H100 SXM", index: 3 };

@@ -12,7 +12,7 @@ import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier } from "./access.js";
-import { fetchBraket, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine } from "./quantum.js";
+import { fetchBraket, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
 import { baskets, basketRows, customBasket } from "./baskets.js";
@@ -518,7 +518,8 @@ export async function handle(request, env, fetchFn = fetch) {
         if (![g1, g2].every((g) => Number.isInteger(g) && g >= 0 && g <= 1e6)) return json({ error: "gates_1q and gates_2q must be whole numbers, 0 or more" }, 400, 0);
         const qrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum'").first().catch(() => null);
         const t = quantumTable(qrow ? JSON.parse(String(qrow.v)) : null, null);
-        return json({ usd: usdB, tasks, gates1q: g1, gates2q: g2, rows: budgetTable(t.systems, usdB, tasks, g1, g2), updatedAt: t.updatedAt ?? null, checked: t.checked,
+        const em = url.searchParams.get("mitigation") === "1";
+        return json({ usd: usdB, tasks, gates1q: g1, gates2q: g2, mitigation: em, rows: budgetTable(em ? withMitigation(t.systems) : t.systems, usdB, tasks, g1, g2), updatedAt: t.updatedAt ?? null, checked: t.checked,
           note: "List prices. shots = shots per task (per program on systems billed per gate, which need gates_1q and gates_2q). needs = the least these tasks cost on that system. seconds = QPU runtime on systems billed by time. Systems sold by subscription or by a reserved hour only are left out." }, 200, 300);
       }
       if (p === "/v1/quantum/clouds") {
@@ -529,8 +530,9 @@ export async function handle(request, env, fetchFn = fetch) {
         if (![g1, g2].every((g) => Number.isInteger(g) && g >= 0 && g <= 1e6)) return json({ error: "gates_1q and gates_2q must be whole numbers, 0 or more" }, 400, 0);
         const qrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum'").first().catch(() => null);
         const t = quantumTable(qrow ? JSON.parse(String(qrow.v)) : null, null);
-        return json({ shots, gates1q: g1, gates2q: g2, machines: sameMachine(t.systems, shots, g1, g2), updatedAt: t.updatedAt ?? null, checked: t.checked,
-          note: "List prices for one task of these shots. kind gates: the second cloud bills every gate once per shot with a minimum per program; below minShots the first cloud is cheaper for any circuit, above it the second is cheaper up to maxGates2q two-qubit gates. kind runtime: the second cloud bills the seconds a job runs, so it is cheaper only if the job finishes faster than breakEvenSeconds. Same machine does not mean same service: queues, limits and access differ between clouds." }, 200, 300);
+        const em = url.searchParams.get("mitigation") === "1";
+        return json({ shots, gates1q: g1, gates2q: g2, mitigation: em, machines: sameMachine(em ? withMitigation(t.systems) : t.systems, shots, g1, g2), updatedAt: t.updatedAt ?? null, checked: t.checked,
+          note: "List prices for one task of these shots. kind gates: the second cloud bills every gate once per shot with a minimum per program; below minShots the first cloud is cheaper for any circuit, above it the second is cheaper up to maxGates2q two-qubit gates. kind runtime: the second cloud bills the seconds a job runs, so it is cheaper only if the job finishes faster than breakEvenSeconds. Same machine does not mean same service: queues, limits and access differ between clouds. mitigation=1 prices the per-gate cloud with error mitigation, which raises its minimum per program; the other cloud's price list has no line for it." }, 200, 300);
       }
       if (p === "/v1/quantum") {
         const rows = (await env.DB.prepare("SELECT k, v FROM kv WHERE k IN ('quantum', 'quantum_log')").all().catch(() => null))?.results ?? [];

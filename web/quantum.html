@@ -42,6 +42,8 @@
 .qc-f label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .qc-f input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:15px var(--mono)}
 .qc-f input:focus{outline:none;border-color:var(--text)}
+.qc-em{display:flex;align-items:center;gap:10px;margin-top:14px;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+.qc-em input{width:18px;height:18px;accent-color:var(--text);margin:0}
 .qc-list{padding:6px 28px;margin-top:16px}
 .qc-row{display:grid;grid-template-columns:230px minmax(140px,1fr) 300px 190px;gap:28px;align-items:center;padding:20px 0;border-bottom:1px solid var(--border)}
 .qc-row:last-child{border-bottom:0}
@@ -90,6 +92,7 @@
       <div><label for="qc-g1">1-qubit gates</label><input id="qc-g1" inputmode="numeric" value="40"></div>
       <div><label for="qc-g2">2-qubit gates</label><input id="qc-g2" inputmode="numeric" value="20"></div>
     </div>
+    <label class="qc-em"><input type="checkbox" id="qc-em"> Error mitigation on IonQ through Azure Quantum</label>
     <div class="panel qc-list" id="qc-rows"><div class="mu" style="padding:20px 0">Loading…</div></div>
     <p class="small" id="qc-note" style="margin-top:16px">&nbsp;</p>
   </section>
@@ -183,7 +186,10 @@
     const int = (id, d) => { const v = Math.round(Number(String($(id).value).replace(/[ ,]/g, ""))); return Number.isFinite(v) && v > 0 ? Math.min(v, 1e9) : d; };
     const n = (x) => Number(x).toLocaleString("en-US");
     // gate-billed systems (IonQ on Azure): every gate is charged once per shot, with a minimum per program
-    const gated = other.filter((x) => x.per1qGateShot > 0 && x.per2qGateShot > 0 && x.perProgramMin > 0);
+    const gated0 = other.filter((x) => x.per1qGateShot > 0 && x.per2qGateShot > 0 && x.perProgramMin > 0);
+    // error mitigation: the gate prices stay, the minimum per program rises (same rule as src/quantum.js withMitigation)
+    let em = false, gated = gated0;
+    const setEm = () => { em = $("qc-em").checked; gated = gated0.map((x) => (em && x.perProgramMinEm > 0 ? { ...x, perProgramMin: x.perProgramMinEm } : x)); };
     const nat = (id, d) => { const v = Math.round(Number(String($(id).value).replace(/[ ,]/g, ""))); return Number.isFinite(v) && v >= 0 ? Math.min(v, 1e9) : d; };
     const calc = () => {
       const t = int("qc-t", 1), sh = int("qc-s", 1), g1 = nat("qc-g1", 0), g2 = nat("qc-g2", 0);
@@ -203,7 +209,7 @@
         <div class="qc-n">${usd(cost, 2)}</div></div>`).join("");
       const two = rows.filter((r) => r.x.system === "IonQ Forte").sort((a, b) => a.cost - b.cost);
       const same = two.length === 2 && two[0].cost > 0 ? ` IonQ Forte is here twice: ${usd(two[0].cost, 2)} through ${two[0].x.via} and ${usd(two[1].cost, 2)} through ${two[1].x.via}.` : "";
-      $("qc-note").textContent = `${n(t)} task${t === 1 ? "" : "s"} of ${n(sh)} shot${sh === 1 ? "" : "s"}: ${usd(rows[0].cost, 2)} on ${rows[0].x.system}, ${usd(top, 2)} on ${rows[rows.length - 1].x.system}, ${Math.round(top / rows[0].cost)} times apart.${same} AWS Braket charges a fee per task plus a fee per shot and does not count gates. IonQ on Azure charges every gate once per shot, with a minimum per program and without error mitigation; one task is counted as one program. List prices. The machines differ in what they can run, so the cheapest is not always an option.`;
+      $("qc-note").textContent = `${n(t)} task${t === 1 ? "" : "s"} of ${n(sh)} shot${sh === 1 ? "" : "s"}: ${usd(rows[0].cost, 2)} on ${rows[0].x.system}, ${usd(top, 2)} on ${rows[rows.length - 1].x.system}, ${Math.round(top / rows[0].cost)} times apart.${same} AWS Braket charges a fee per task plus a fee per shot and does not count gates. IonQ on Azure charges every gate once per shot, with a minimum per program${em ? ", here with error mitigation, which raises that minimum" : " and without error mitigation"}; one task is counted as one program. List prices. The machines differ in what they can run, so the cheapest is not always an option.`;
     };
     // 03: the calculator turned around. Same rules as src/quantum.js budgetBuys.
     const timed = other.filter((x) => x.perHour > 0 && x.hourKind === "runtime" && !x.commitment);
@@ -232,8 +238,9 @@
     };
     $("qb-usd").addEventListener("input", budget);
     // 04: a machine sold in two clouds, per task and shot in one and per gate in the other. Where does the cheaper one flip?
-    const pair = gated.map((g) => ({ g, a: billed.find((x) => x.system === g.system) })).find((p) => p.a);
+    const getPair = () => gated.map((g) => ({ g, a: billed.find((x) => x.system === g.system) })).find((p) => p.a);
     const two = (sh, g1, g2) => {
+      const pair = getPair();
       if (!pair) return;
       const { a, g } = pair, A = a.perTask, B = a.perShot, M = g.perProgramMin, P1 = g.per1qGateShot, P2 = g.per2qGateShot;
       const cA = A + B * sh, cG = Math.max(M, sh * (g1 * P1 + g2 * P2));
@@ -260,7 +267,7 @@
       const win = cA === cG ? null : cA < cG ? a : g, lose = win === a ? g : a, lo = Math.min(cA, cG), hi = Math.max(cA, cG);
       $("tw-v").textContent = win ? `${win.via}: ${usd(lo, 2)}. ${lose.via}: ${usd(hi, 2)}.` : `Both clouds: ${usd(cA, 2)}.`;
       $("tw-lede").innerHTML = `<b>${esc(a.system)}</b> is sold in two clouds with two different bills. ${esc(a.via)} charges ${usd(A)} per task and ${shot(B)} per shot and does not count gates. ${esc(g.via)} charges every gate once per shot, with a minimum of ${usd(M, 2)} per program. Which one is cheaper depends on the circuit. The map uses the numbers from the calculator above.`;
-      $("tw-note").textContent = `One task of ${n(sh)} shot${sh === 1 ? "" : "s"} with ${n(g1)} one-qubit and ${n(g2)} two-qubit gates. Below ${n(Math.ceil(s0))} shots per task ${a.via} is cheaper for any circuit, because ${g.via} charges its minimum. ` + (azOn ? `Above that, ${g.via} is cheaper for circuits of up to about ${n(top)} two-qubit gates (with ${n(g1)} one-qubit gates); deeper circuits are cheaper on ${a.via}.` : `With ${n(g1)} one-qubit gates the gates of one shot already cost more than a shot on ${a.via}, so ${a.via} is cheaper at any size.`) + ` The number of tasks does not change the answer. List prices, one task counted as one program, without error mitigation. Same machine does not mean same service: queues, limits and access differ between clouds.`;
+      $("tw-note").textContent = `One task of ${n(sh)} shot${sh === 1 ? "" : "s"} with ${n(g1)} one-qubit and ${n(g2)} two-qubit gates. Below ${n(Math.ceil(s0))} shots per task ${a.via} is cheaper for any circuit, because ${g.via} charges its minimum. ` + (azOn ? `Above that, ${g.via} is cheaper for circuits of up to about ${n(top)} two-qubit gates (with ${n(g1)} one-qubit gates); deeper circuits are cheaper on ${a.via}.` : `With ${n(g1)} one-qubit gates the gates of one shot already cost more than a shot on ${a.via}, so ${a.via} is cheaper at any size.`) + ` The number of tasks does not change the answer. List prices, one task counted as one program, ${em ? "with error mitigation on " + g.via : "without error mitigation"}. Same machine does not mean same service: queues, limits and access differ between clouds.`;
       // the same machine billed by runtime in another cloud: no price list says how long a job runs, so show the break-even time
       const rt = billed.map((x) => ({ x, r: other.find((o) => o.system === x.system && o.hourKind === "runtime" && o.perHour > 0) })).filter((p) => p.r);
       $("tw-rt").hidden = !rt.length;
@@ -271,7 +278,8 @@
       $("tw-sec").hidden = false;
     };
     const calc0 = calc;
-    const calcAll = () => { calc0(); budget(); two(int("qc-s", 1), nat("qc-g1", 0), nat("qc-g2", 0)); };
+    $("qc-em").addEventListener("change", () => calcAll());
+    const calcAll = () => { setEm(); calc0(); budget(); two(int("qc-s", 1), nat("qc-g1", 0), nat("qc-g2", 0)); };
     for (const id of ["qc-t", "qc-s", "qc-g1", "qc-g2"]) $(id).addEventListener("input", calcAll);
     two(int("qc-s", 1), nat("qc-g1", 0), nat("qc-g2", 0));
     calc(); budget();
