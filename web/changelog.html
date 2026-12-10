@@ -29,6 +29,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.52.0"><span class="ver">v0.52.0</span><time class="date" datetime="2026-12-10">2026-12-10</time></h2>
+    <ul>
+      <li><b>Same machine, two clouds: Rigetti Cepheus added.</b> AWS Braket bills it per task and shot, Azure Quantum bills the seconds a job runs. No price list says how long a job runs, so <a href="/quantum">Quantum prices</a> now shows the job time at which both bills are equal: for one task of 1,000 shots that is 363 ms. IonQ Forte keeps its map.</li>
+      <li><b>In the API and for assistants.</b> <code>/v1/quantum/clouds?shots=&amp;gates_1q=&amp;gates_2q=</code> returns every machine sold in more than one cloud with the bill in each and where the cheaper one flips. The MCP server has the same answer as the tool <code>quantum_clouds</code>.</li>
+      <li><b>Fixed:</b> in windows between 900 and 1,200 px wide the header ran past the right edge and the page scrolled sideways. The X button in the header is hidden at those widths.</li>
+    </ul>
     <h2 id="v0.51.0"><span class="ver">v0.51.0</span><time class="date" datetime="2026-12-10">2026-12-10</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/ae551ea8289524f90b544aeda6a3655adc273b97" target="_blank" rel="noopener">commit ae551ea</a></h2>
     <ul>
       <li><b>What does a budget buy on a quantum computer?</b> The calculator on <a href="/quantum">Quantum prices</a> turned around: enter a sum and see how many shots it pays for on each machine. $100 in one task is 234,588 shots on Rigetti Cepheus and 1,246 on IonQ Forte through AWS Braket. Systems billed by runtime are shown as seconds of QPU time; subscriptions and plans with a yearly minimum are left out. In the API: <code>/v1/quantum/budget?usd=</code>. More shots is not more science: the machines differ in what they can run.</li>

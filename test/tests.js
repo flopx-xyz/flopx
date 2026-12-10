@@ -29,7 +29,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -602,6 +602,20 @@ tests.push(
     eq(budgetBuys({ system: "Q", perMonth: 125000 }, 100), null, "subscriptions are left out");
     eq(budgetBuys({ ...time, commitment: true }, 96), null, "a plan with a yearly minimum is left out");
     eq(budgetTable([time, shot, gate], 100, 1, 40, 20).map((r) => [r.system, r.kind]), [["G", "shots"], ["S", "shots"], ["T", "seconds"]]);
+  }],
+  ["same machine in two clouds: per gate against per shot, and runtime against per shot", () => {
+    const aws = { system: "F", via: "AWS Braket", perTask: 0.3, perShot: 0.08 };
+    const gate = { system: "F", via: "Azure Quantum", perProgramMin: 25, per1qGateShot: 0.0002, per2qGateShot: 0.001 };
+    const aws2 = { system: "R", via: "AWS Braket", perTask: 0.3, perShot: 0.0005 };
+    const time = { system: "R", via: "Azure Quantum", perHour: 7200, hourKind: "runtime" };
+    const lone = { system: "L", via: "AWS Braket", perTask: 0.3, perShot: 0.01 };
+    const [f, r, ...rest] = sameMachine([aws, gate, aws2, time, lone], 1000, 40, 20);
+    eq(rest.length, 0, "a machine in one cloud is not compared");
+    eq(f, { system: "F", kind: "gates", clouds: [{ via: "AWS Braket", cost: 80.3 }, { via: "Azure Quantum", cost: 28 }], cheaper: "Azure Quantum", ratio: 2.87, minShots: 309, maxGates2q: 72 });
+    eq(r, { system: "R", kind: "runtime", clouds: [{ via: "AWS Braket", cost: 0.8 }, { via: "Azure Quantum", perSecond: 2 }], breakEvenSeconds: 0.4, breakEvenMsPerShot: 0.4 }, "0.80 buys 0.4 s at 2.00 a second");
+    const small = sameMachine([aws, gate], 100, 40, 20)[0];
+    eq([small.cheaper, small.clouds[1].cost, small.maxGates2q], ["AWS Braket", 25, null], "under minShots the minimum per program decides");
+    eq(sameMachine([aws, { ...time, system: "F", commitment: true, hourKind: "reservation" }], 1000), [], "a reserved hour is not a second bill for one task");
   }],
   ["price check with a count: the cheapest listed GPUs are taken first", () => {
     const row = { gpu: "H100_SXM", label: "H100 SXM", index: 3 };

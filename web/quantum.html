@@ -106,6 +106,7 @@
     <div class="num-eb">04 / Same machine, two clouds</div>
     <p id="tw-lede" style="max-width:820px">&nbsp;</p>
     <div class="panel tw"><p class="tw-v" id="tw-v">&nbsp;</p><div id="tw-map"></div></div>
+    <div class="panel qc-list" id="tw-rt" style="margin-top:16px" hidden></div>
     <p class="small" id="tw-note" style="margin-top:16px">&nbsp;</p>
   </section>
 
@@ -260,6 +261,13 @@
       $("tw-v").textContent = win ? `${win.via}: ${usd(lo, 2)}. ${lose.via}: ${usd(hi, 2)}.` : `Both clouds: ${usd(cA, 2)}.`;
       $("tw-lede").innerHTML = `<b>${esc(a.system)}</b> is sold in two clouds with two different bills. ${esc(a.via)} charges ${usd(A)} per task and ${shot(B)} per shot and does not count gates. ${esc(g.via)} charges every gate once per shot, with a minimum of ${usd(M, 2)} per program. Which one is cheaper depends on the circuit. The map uses the numbers from the calculator above.`;
       $("tw-note").textContent = `One task of ${n(sh)} shot${sh === 1 ? "" : "s"} with ${n(g1)} one-qubit and ${n(g2)} two-qubit gates. Below ${n(Math.ceil(s0))} shots per task ${a.via} is cheaper for any circuit, because ${g.via} charges its minimum. ` + (azOn ? `Above that, ${g.via} is cheaper for circuits of up to about ${n(top)} two-qubit gates (with ${n(g1)} one-qubit gates); deeper circuits are cheaper on ${a.via}.` : `With ${n(g1)} one-qubit gates the gates of one shot already cost more than a shot on ${a.via}, so ${a.via} is cheaper at any size.`) + ` The number of tasks does not change the answer. List prices, one task counted as one program, without error mitigation. Same machine does not mean same service: queues, limits and access differ between clouds.`;
+      // the same machine billed by runtime in another cloud: no price list says how long a job runs, so show the break-even time
+      const rt = billed.map((x) => ({ x, r: other.find((o) => o.system === x.system && o.hourKind === "runtime" && o.perHour > 0) })).filter((p) => p.r);
+      $("tw-rt").hidden = !rt.length;
+      $("tw-rt").innerHTML = rt.map(({ x, r }) => { const c = x.perTask + x.perShot * sh, ps = r.perHour / 3600, be = c / ps, per = be / sh * 1000;
+        return `<div class="qc-row"><div class="qc-name">${esc(x.system)}<small>${esc(x.via)} or ${esc(r.via)}</small></div><div class="qc-bar" style="visibility:hidden"></div>
+        <div class="qc-how">${esc(x.via)} bills ${usd(c, 2)} for this task. ${esc(r.via)} bills ${usd(ps, 2)} for every second the job runs, so it is cheaper only if the job finishes faster than this: ${per >= 10 ? per.toFixed(0) : per.toFixed(2)} ms a shot.</div>
+        <div class="qc-n">${be < 1 ? (be * 1000).toFixed(0) + " ms" : be.toFixed(1) + " s"}</div></div>`; }).join("");
       $("tw-sec").hidden = false;
     };
     const calc0 = calc;

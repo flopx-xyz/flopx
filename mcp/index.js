@@ -51,6 +51,19 @@ export function checkText(d) {
   lines.push(`Page: https://flopx.xyz/check?gpu=${d.gpu}&price=${d.price}${f && f.count > 1 ? `&count=${f.count}` : ""}`);
   return lines.join("\n");
 }
+/** One /v1/quantum/clouds answer as plain sentences. */
+export function cloudsText(d) {
+  const m = (x) => "$" + Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (!d.machines?.length) return "No machine is listed in more than one cloud right now.";
+  const lines = d.machines.map((r) => {
+    const [a, b] = r.clouds;
+    if (r.kind === "gates") return `${r.system}: ${a.via} ${m(a.cost)}, ${b.via} ${m(b.cost)}` + (r.cheaper ? `. ${r.cheaper} is cheaper, ${r.ratio}x.` : ". The same bill.")
+      + ` Below ${r.minShots} shots per task ${a.via} is cheaper for any circuit.` + (r.maxGates2q != null ? ` At this size ${b.via} is cheaper up to ${r.maxGates2q} two-qubit gates.` : "");
+    return `${r.system}: ${a.via} ${m(a.cost)}. ${b.via} bills ${m(b.perSecond)} per second the job runs, so it is cheaper only if the job finishes in under ${r.breakEvenSeconds} s (${r.breakEvenMsPerShot} ms a shot). No price list says how long a job runs.`;
+  });
+  return `One task of ${d.shots} shot(s), ${d.gates1q} one-qubit and ${d.gates2q} two-qubit gates, list prices:\n` + lines.join("\n")
+    + "\nSame machine does not mean same service: queues, limits and access differ between clouds.\nPage: https://flopx.xyz/quantum";
+}
 const count = (x) => { const v = Math.round(Number(x)); return Number.isFinite(v) && v >= 0 ? Math.min(v, 1e9) : null; };
 const whole = (x, d) => { const v = Math.round(Number(x)); return Number.isFinite(v) && v > 0 ? Math.min(v, 1e9) : d; };
 const money = (x) => "$" + Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -194,6 +207,23 @@ const TOOLS = [
     },
   },
   {
+    name: "quantum_clouds",
+    description: "Quantum computers sold in more than one cloud (IonQ Forte and Rigetti Cepheus on AWS Braket and Azure Quantum): the bill for one task in each cloud and where the cheaper one flips. Give shots per task and, for clouds billed per gate, gates_1q and gates_2q of one circuit. List prices.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        shots: { type: "number", description: "shots in one task", default: 1000 },
+        gates_1q: { type: "number", description: "one-qubit gates in one circuit", default: 0 },
+        gates_2q: { type: "number", description: "two-qubit gates in one circuit", default: 0 },
+      },
+    },
+    async run({ shots, gates_1q, gates_2q }) {
+      const sh = Math.min(whole(shots, 1000), 1e6), g1 = Math.min(count(gates_1q) ?? 0, 1e6), g2 = Math.min(count(gates_2q) ?? 0, 1e6);
+      const d = await api(`/v1/quantum/clouds?shots=${sh}&gates_1q=${g1}&gates_2q=${g2}`);
+      return { text: cloudsText(d), data: d.machines };
+    },
+  },
+  {
     name: "list_models",
     description: "Models that fit_model knows by id.",
     inputSchema: { type: "object", properties: {} },
@@ -216,7 +246,7 @@ async function onMessage({ id, method, params }) {
         protocolVersion: params?.protocolVersion || "2025-06-18",
         capabilities: { tools: {} },
         serverInfo: { name: "flopx", version: VERSION },
-        instructions: "FLOPX is an open GPU-hour price index. Use gpu_prices / gpu_price for fair rental prices and fit_model to size and price a deployment. price_check tells whether a quoted price is cheap among the offers listed now, for one GPU or a set. quantum_prices / quantum_cost give list prices of cloud quantum computers and the cost of an experiment.",
+        instructions: "FLOPX is an open GPU-hour price index. Use gpu_prices / gpu_price for fair rental prices and fit_model to size and price a deployment. price_check tells whether a quoted price is cheap among the offers listed now, for one GPU or a set. quantum_prices / quantum_cost give list prices of cloud quantum computers and the cost of an experiment; quantum_clouds compares the clouds that sell the same machine.",
       });
     case "ping":
       return reply(id, {});

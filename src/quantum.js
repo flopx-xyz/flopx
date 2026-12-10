@@ -142,6 +142,32 @@ export function twoClouds(t, g, gates1q, gates2q, shots) {
 }
 
 /**
+ * Every machine sold in more than one cloud, with the bill for one task in each.
+ * kind "gates": the other cloud bills per gate (see twoClouds). kind "runtime": the other cloud bills the seconds
+ * a job runs, which no price list can predict, so the answer is the job time at which both bills are equal.
+ * @param {object[]} systems  quantumTable().systems @param {number} [shots]  shots in one task
+ */
+export function sameMachine(systems, shots = 1000, gates1q = 0, gates2q = 0) {
+  const c = (v) => Math.round(v * 100) / 100, out = [];
+  for (const a of systems.filter((s) => s.perTask > 0 && s.perShot > 0)) {
+    for (const b of systems.filter((s) => s.system === a.system && s.via !== a.via)) {
+      const cost = a.perTask + a.perShot * shots;
+      if (b.per1qGateShot > 0 && b.per2qGateShot > 0 && b.perProgramMin > 0) {
+        const t = twoClouds(a, b, gates1q, gates2q, shots), lo = Math.min(t.perTask, t.perGate), hi = Math.max(t.perTask, t.perGate);
+        out.push({ system: a.system, kind: "gates", clouds: [{ via: a.via, cost: c(t.perTask) }, { via: b.via, cost: c(t.perGate) }],
+          cheaper: t.cheaper === "perTask" ? a.via : t.cheaper === "perGate" ? b.via : null, ratio: Math.round((hi / lo) * 100) / 100,
+          minShots: Math.ceil(t.minShots), maxGates2q: shots >= t.minShots ? Math.max(0, Math.floor(t.maxGates2q)) : null });
+      } else if (b.perHour > 0 && b.hourKind === "runtime") {
+        const perSecond = b.perHour / 3600, sec = cost / perSecond;
+        out.push({ system: a.system, kind: "runtime", clouds: [{ via: a.via, cost: c(cost) }, { via: b.via, perSecond: c(perSecond) }],
+          breakEvenSeconds: Math.round(sec * 1000) / 1000, breakEvenMsPerShot: Math.round((sec / shots) * 1e6) / 1000 });
+      }
+    }
+  }
+  return out;
+}
+
+/**
  * Pull per-task, per-shot and reservation-hour prices for AWS_DEVICES out of AWS price list documents.
  * @param {any[]} docs  parsed AWS Price List JSON, one per region
  */

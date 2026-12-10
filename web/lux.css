@@ -431,3 +431,6 @@ pre.code{border-radius:10px}
 
 /* dark theme: marker rows at full strength so the dark text on them stays readable */
 :root[data-theme="dark"] .mx td.lo,:root[data-theme="dark"] .res tr.best td{background:var(--hi)}
+/* between the phone layout and a full desktop the header ran past the right edge: tighten it */
+@media (min-width:901px) and (max-width:1200px){.navin{gap:18px}nav{gap:13px;letter-spacing:.07em}.navin .cta{gap:6px}.navin .cta .btn{padding:10px 11px;letter-spacing:.1em}.navin .cta .xbtn{display:none}}
+@media (min-width:901px) and (max-width:980px){nav{gap:10px}.navin{gap:14px}}
