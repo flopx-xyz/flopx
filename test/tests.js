@@ -29,7 +29,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -586,6 +586,22 @@ tests.push(
     const none = priceCheck(obs, { gpu: "B300", label: "B300", index: 10 }, 9);
     eq([none.verdict, none.units, none.thin], ["no-offers", 0, true]);
     eq([findGpuId("h100"), findGpuId("H100 SXM"), findGpuId("rtx-4090"), findGpuId("nope"), findGpuId("")], ["H100_SXM", "H100_SXM", "RTX4090", null, null]);
+  }],
+  ["quantum budget: what a sum of money buys, by the way each system bills", () => {
+    const shot = { system: "S", via: "AWS Braket", perTask: 0.3, perShot: 0.08 };
+    const gate = { system: "G", via: "Azure Quantum", perProgramMin: 25, per1qGateShot: 0.0002, per2qGateShot: 0.001 };
+    const time = { system: "T", via: "IBM", perHour: 5760, hourKind: "runtime" };
+    eq(budgetBuys(shot, 100), { kind: "shots", shots: 1246, spent: 99.98, needs: 0.38 }, "(100 - 0.30) / 0.08");
+    eq(budgetBuys(shot, 100, 10).shots, 121, "the task fee is paid ten times");
+    eq(budgetBuys(shot, 0.3).shots, 0, "the task fee alone buys no shot");
+    eq(budgetBuys(gate, 100, 1, 40, 20), { kind: "shots", shots: 3571, spent: 99.99, needs: 25 }, "0.028 a shot");
+    eq(budgetBuys(gate, 20, 1, 40, 20), { kind: "shots", shots: 0, spent: 0, needs: 25 }, "under the minimum per program");
+    eq(budgetBuys(gate, 25, 1, 40, 20), { kind: "shots", shots: 892, spent: 25, needs: 25 }, "the minimum is charged and its shots are yours");
+    eq(budgetBuys(gate, 100), null, "no gates given, no number");
+    eq(budgetBuys(time, 96), { kind: "seconds", seconds: 60 });
+    eq(budgetBuys({ system: "Q", perMonth: 125000 }, 100), null, "subscriptions are left out");
+    eq(budgetBuys({ ...time, commitment: true }, 96), null, "a plan with a yearly minimum is left out");
+    eq(budgetTable([time, shot, gate], 100, 1, 40, 20).map((r) => [r.system, r.kind]), [["G", "shots"], ["S", "shots"], ["T", "seconds"]]);
   }],
   ["price check with a count: the cheapest listed GPUs are taken first", () => {
     const row = { gpu: "H100_SXM", label: "H100 SXM", index: 3 };

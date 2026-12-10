@@ -12,7 +12,7 @@ import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier } from "./access.js";
-import { fetchBraket, quantumTable, diffBraket, appendLog, REFRESH_MS } from "./quantum.js";
+import { fetchBraket, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
 import { baskets, basketRows, customBasket } from "./baskets.js";
@@ -508,6 +508,18 @@ export async function handle(request, env, fetchFn = fetch) {
       if (p === "/v1/oracle") {
         const row = env.ORACLE_ADDRESS ? await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle'").first().catch(() => null) : null;
         return json({ chain: "Robinhood Chain", chainId: 4663, address: env.ORACLE_ADDRESS || null, live: !!(env.ORACLE_ADDRESS && env.ORACLE_KEY), lastRun: row ? JSON.parse(String(row.v)) : null, decimals: 6, deviation: DEVIATION, heartbeatSeconds: HEARTBEAT, source: "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" }, 200, 60);
+      }
+      if (p === "/v1/quantum/budget") {
+        // The calculator turned around: what a budget buys on each quantum computer, at list prices.
+        const num = (k, d) => { const v = url.searchParams.get(k); return v == null || v === "" ? d : Number(v); };
+        const usdB = num("usd", NaN), tasks = num("tasks", 1), g1 = num("gates_1q", 0), g2 = num("gates_2q", 0);
+        if (!(usdB > 0) || usdB > 1e7) return json({ error: "send ?usd=<budget in USD, above 0>" }, 400, 0);
+        if (!Number.isInteger(tasks) || tasks < 1 || tasks > 1e6) return json({ error: "tasks must be a whole number from 1 to 1000000" }, 400, 0);
+        if (![g1, g2].every((g) => Number.isInteger(g) && g >= 0 && g <= 1e6)) return json({ error: "gates_1q and gates_2q must be whole numbers, 0 or more" }, 400, 0);
+        const qrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum'").first().catch(() => null);
+        const t = quantumTable(qrow ? JSON.parse(String(qrow.v)) : null, null);
+        return json({ usd: usdB, tasks, gates1q: g1, gates2q: g2, rows: budgetTable(t.systems, usdB, tasks, g1, g2), updatedAt: t.updatedAt ?? null, checked: t.checked,
+          note: "List prices. shots = shots per task (per program on systems billed per gate, which need gates_1q and gates_2q). needs = the least these tasks cost on that system. seconds = QPU runtime on systems billed by time. Systems sold by subscription or by a reserved hour only are left out." }, 200, 300);
       }
       if (p === "/v1/quantum") {
         const rows = (await env.DB.prepare("SELECT k, v FROM kv WHERE k IN ('quantum', 'quantum_log')").all().catch(() => null))?.results ?? [];

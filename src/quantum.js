@@ -69,8 +69,8 @@ const AWS_FALLBACK = {
 /** Hand-checked list prices outside AWS. perHour is the time-based rate converted to one hour. */
 export const OTHER = [
   { provider: "IBM", system: "IBM Quantum (Pay-As-You-Go)", via: "IBM Quantum Platform", perHour: 96 * 60, hourKind: "runtime", note: "$96 per minute of QPU time, billed per second", source: "https://www.ibm.com/quantum/products" },
-  { provider: "IBM", system: "IBM Quantum (Flex)", via: "IBM Quantum Platform", perHour: 72 * 60, hourKind: "runtime", note: "$72 per minute, from 400 minutes a year", source: "https://www.ibm.com/quantum/products" },
-  { provider: "IBM", system: "IBM Quantum (Premium)", via: "IBM Quantum Platform", perHour: 48 * 60, hourKind: "runtime", note: "$48 per minute, from 5,200 minutes, on a rolling window", source: "https://www.ibm.com/quantum/products" },
+  { provider: "IBM", system: "IBM Quantum (Flex)", via: "IBM Quantum Platform", perHour: 72 * 60, hourKind: "runtime", commitment: true, note: "$72 per minute, from 400 minutes a year", source: "https://www.ibm.com/quantum/products" },
+  { provider: "IBM", system: "IBM Quantum (Premium)", via: "IBM Quantum Platform", perHour: 48 * 60, hourKind: "runtime", commitment: true, note: "$48 per minute, from 5,200 minutes, on a rolling window", source: "https://www.ibm.com/quantum/products" },
   { provider: "Rigetti", system: "Rigetti Cepheus", via: "Azure Quantum", perHour: 0.02 * 100 * 3600, hourKind: "runtime", note: "$0.02 per 10 ms of job execution time", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "IonQ", system: "IonQ Aria 1", via: "Azure Quantum", perProgramMin: 12.4166, per1qGateShot: 0.00022, per2qGateShot: 0.000975, perHour: null, hourKind: null, note: "gate-based: $0.000220 per 1-qubit-gate shot, $0.000975 per 2-qubit-gate shot; minimum $12.42 per program ($97.50 with error mitigation)", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "IonQ", system: "IonQ Forte", via: "Azure Quantum", perProgramMin: 25.7899, per1qGateShot: 0.0001645, per2qGateShot: 0.001121, perHour: null, hourKind: null, note: "gate-based: $0.0001645 per 1-qubit-gate shot, $0.001121 per 2-qubit-gate shot; minimum $25.79 per program ($168.20 with error mitigation)", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
@@ -88,6 +88,37 @@ export function gateCost(s, gates1q, gates2q, shots) {
   const raw = shots * (gates1q * s.per1qGateShot + gates2q * s.per2qGateShot);
   const atMinimum = raw < s.perProgramMin;
   return { cost: atMinimum ? s.perProgramMin : raw, raw, atMinimum };
+}
+
+/**
+ * What a budget buys on one system: the calculator turned around.
+ * Billed per task and shot: shots per task once the task fee is paid. Billed per gate: shots per program, where a
+ * program that costs less than the minimum is charged the minimum. Billed by runtime: seconds of QPU time.
+ * @param {object} s  one row of quantumTable().systems @param {number} usd  the whole budget @param {number} [tasks]  tasks (programs) it is split over
+ * @returns {{kind:"shots", shots:number, spent:number, needs:number}|{kind:"seconds", seconds:number}|null}  needs = the least this system costs for these tasks
+ */
+export function budgetBuys(s, usd, tasks = 1, gates1q = 0, gates2q = 0) {
+  const per = usd / tasks, c = (v) => Math.round(v * 100) / 100, EPS = 1e-9;
+  if (s.perTask > 0 && s.perShot > 0) {
+    const shots = Math.max(0, Math.floor((per - s.perTask) / s.perShot + EPS));
+    return { kind: "shots", shots, spent: shots ? c(tasks * (s.perTask + shots * s.perShot)) : 0, needs: c(tasks * (s.perTask + s.perShot)) };
+  }
+  if (s.per1qGateShot > 0 && s.per2qGateShot > 0 && s.perProgramMin > 0) {
+    const gs = gates1q * s.per1qGateShot + gates2q * s.per2qGateShot, needs = c(tasks * s.perProgramMin);
+    if (!(gs > 0)) return null; // no gates given: a shot costs nothing above the minimum, so there is no number to show
+    if (per + EPS < s.perProgramMin) return { kind: "shots", shots: 0, spent: 0, needs };
+    const shots = Math.floor(per / gs + EPS);
+    return { kind: "shots", shots, spent: c(tasks * Math.max(s.perProgramMin, shots * gs)), needs };
+  }
+  // a plan with a minimum yearly commitment cannot be bought with a small budget
+  if (s.perHour > 0 && s.hourKind === "runtime" && !s.commitment) return { kind: "seconds", seconds: Math.round((usd / s.perHour) * 3600 * 10) / 10 };
+  return null;
+}
+
+/** budgetBuys for every system that has an answer: most shots first, then the ones billed by runtime. */
+export function budgetTable(systems, usd, tasks = 1, gates1q = 0, gates2q = 0) {
+  const rows = systems.map((s) => ({ system: s.system, via: s.via, ...budgetBuys(s, usd, tasks, gates1q, gates2q) })).filter((r) => r.kind);
+  return [...rows.filter((r) => r.kind === "shots").sort((a, b) => b.shots - a.shots), ...rows.filter((r) => r.kind === "seconds").sort((a, b) => b.seconds - a.seconds)];
 }
 
 /**
