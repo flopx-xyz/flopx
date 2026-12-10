@@ -29,6 +29,11 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.50.0"><span class="ver">v0.50.0</span><time class="date" datetime="2026-12-10">2026-12-10</time></h2>
+    <ul>
+      <li><b>Price check for more than one GPU.</b> The cheapest listings hold only so many GPUs. Enter how many you need on <a href="/check">Price check</a> and the page takes the listed GPUs in order of price and shows the average for the whole set next to your quote, per hour and over a month. In the API: <code>/v1/check?gpu=&amp;price=&amp;count=</code> adds <code>fill</code>. A listed GPU may already be rented, so the figure is a floor.</li>
+      <li><b>Candles show when the sources changed.</b> On <a href="/markets">Markets</a> a small circle under a candle means a marketplace joined or left the index inside it, so a jump there may not be a price move. Hover to see which one. <code>/v1/candles</code> adds <code>sourceChanges</code>; the candle format is unchanged.</li>
+    </ul>
     <h2 id="v0.49.0"><span class="ver">v0.49.0</span><time class="date" datetime="2026-12-09">2026-12-09</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/b5bf3439b39da7b288b3c20ef9eba9fd712ea67d" target="_blank" rel="noopener">commit b5bf343</a></h2>
     <ul>
       <li><b>A paid-only route for AI answers: <code>POST /v1/ask/paid</code>.</b> It has no free daily answers. Without a payment it always returns HTTP 402 with the price, whatever the request body, so a marketplace that resells the answer sees the same behaviour on every call. <code>POST /v1/ask</code> keeps its free daily limit.</li>

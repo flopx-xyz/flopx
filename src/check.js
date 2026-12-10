@@ -21,7 +21,29 @@ const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 1e4) / 1
  * @param {number} price  USD per GPU-hour to check
  * @param {Record<string,string>} [names]  marketplace id -> display name
  */
-export function priceCheck(observations, row, price, names = {}) {
+/**
+ * Rent `count` GPUs taking the cheapest listed ones first: what that costs per hour and on average.
+ * @param {{p:number, n:number}[]} offers  sorted by price @param {number} count @param {number} price  the quote to compare with
+ */
+function fill(offers, count, price) {
+  let left = count, cost = 0, top = null;
+  for (const o of offers) { if (!left) break; const take = Math.min(left, o.n); cost += take * o.p; left -= take; top = o.p; }
+  const filled = count - left;
+  if (!filled) return { count, filled: 0, enough: false, avgPrice: null, topPrice: null, perHour: null, quotePerHour: r2(price * count), vsQuotePct: null };
+  const avg = cost / filled;
+  return {
+    count, filled, enough: left === 0,
+    // the average of the cheapest `filled` GPUs, and the dearest one you would have to take
+    avgPrice: r4(avg), topPrice: top,
+    perHour: r2(cost), quotePerHour: r2(price * filled),
+    vsQuotePct: r2((price / avg - 1) * 100),
+  };
+}
+
+/**
+ * @param {number} [count]  how many GPUs you need; adds `fill`
+ */
+export function priceCheck(observations, row, price, names = {}, count = 0) {
   const out = new Set(row.excluded ?? []);
   const offers = observations
     .filter((o) => o[1] === row.gpu && o[2] > 0 && !out.has(o[0]))
@@ -29,7 +51,7 @@ export function priceCheck(observations, row, price, names = {}) {
     .sort((a, b) => a.p - b.p);
   const units = offers.reduce((s, o) => s + o.n, 0);
   const base = { gpu: row.gpu, label: row.label, price, index: row.index, vsIndexPct: row.index > 0 ? r2((price / row.index - 1) * 100) : null, units, marketplaces: new Set(offers.map((o) => o.m)).size };
-  if (!units) return { ...base, verdict: "no-offers", cheaperThanPct: null, dearerThanPct: null, cheapest: null, dearest: null, levels: [], byMarketplace: [], thin: true };
+  if (!units) return { ...base, verdict: "no-offers", cheaperThanPct: null, dearerThanPct: null, cheapest: null, dearest: null, levels: [], byMarketplace: [], thin: true, ...(count > 0 ? { fill: fill([], count, price) } : {}) };
   let above = 0, below = 0;
   for (const o of offers) { if (o.p > price) above += o.n; else if (o.p < price) below += o.n; }
   const cheapest = offers[0].p, dearest = offers[offers.length - 1].p;
@@ -50,5 +72,6 @@ export function priceCheck(observations, row, price, names = {}) {
     byMarketplace: Object.entries(by).map(([id, v]) => ({ marketplace: id, name: names[id] ?? id, cheapest: v.cheapest, units: v.units })).sort((a, b) => a.cheapest - b.cheapest),
     // too few GPUs listed for the share to mean much
     thin: units < 10,
+    ...(count > 0 ? { fill: fill(offers, count, price) } : {}),
   };
 }

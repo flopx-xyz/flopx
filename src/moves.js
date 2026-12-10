@@ -5,6 +5,30 @@ const pct = (a, b) => Math.round((b / a - 1) * 1e4) / 100;
 const MAX_CHANGES = 20;
 
 /**
+ * Candle start times in which a marketplace joined or left the index, so a jump can be told from a price move.
+ * @param {{ts:number, by:Record<string, number>}[]} rows  sorted by ts @param {number} step  candle size in ms
+ * @param {Record<string, string>} [names]
+ * @returns {{t:number, joined:string[], left:string[]}[]}  oldest first, one entry per candle
+ */
+export function candleSourceChanges(rows, step, names = {}) {
+  const name = (id) => names[id] ?? id, ids = (r) => Object.keys(r.by).filter((id) => r.by[id] > 0);
+  /** @type {Map<number, {t:number, joined:Set<string>, left:Set<string>}>} */
+  const out = new Map();
+  for (let i = 1; i < rows.length; i++) {
+    const a = ids(rows[i - 1]), b = ids(rows[i]);
+    // a run with no source list (older rows) says nothing about a change
+    if (!a.length || !b.length) continue;
+    const joined = b.filter((id) => !a.includes(id)), left = a.filter((id) => !b.includes(id));
+    if (!joined.length && !left.length) continue;
+    const t = Math.floor(rows[i].ts / step) * step;
+    const e = out.get(t) ?? { t, joined: new Set(), left: new Set() };
+    joined.forEach((id) => e.joined.add(name(id))); left.forEach((id) => e.left.add(name(id)));
+    out.set(t, e);
+  }
+  return [...out.values()].map((e) => ({ t: e.t, joined: [...e.joined], left: [...e.left] }));
+}
+
+/**
  * Read a time-ordered series of one GPU and separate the two reasons its index moves.
  * indexChange is the plain first-to-last move. likeForLike is the median of each marketplace's own move,
  * from its first price in the series to its last, so a marketplace joining or leaving does not count as a price move.

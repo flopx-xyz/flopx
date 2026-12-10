@@ -22,7 +22,7 @@ import * as nosana from "../src/adapters/nosana.js";
 import * as spheron from "../src/adapters/spheron.js";
 import { collect, ADAPTERS } from "../src/collect.js";
 import { handle, store, smoothRun, toCandles, sourceKey, bucketPoints } from "../src/worker.js";
-import { seriesMoves } from "../src/moves.js";
+import { seriesMoves, candleSourceChanges } from "../src/moves.js";
 import { priceCheck, findGpuId } from "../src/check.js";
 import { decodeSwap, parseGtTrades, GT_LOG_BASE, fetchSwaps } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
@@ -586,6 +586,27 @@ tests.push(
     const none = priceCheck(obs, { gpu: "B300", label: "B300", index: 10 }, 9);
     eq([none.verdict, none.units, none.thin], ["no-offers", 0, true]);
     eq([findGpuId("h100"), findGpuId("H100 SXM"), findGpuId("rtx-4090"), findGpuId("nope"), findGpuId("")], ["H100_SXM", "H100_SXM", "RTX4090", null, null]);
+  }],
+  ["price check with a count: the cheapest listed GPUs are taken first", () => {
+    const row = { gpu: "H100_SXM", label: "H100 SXM", index: 3 };
+    const obs = [["a", "H100_SXM", 2, 10, 5], ["a", "H100_SXM", 3, 30, 30], ["b", "H100_SXM", 4, 60, 10]];
+    eq(priceCheck(obs, row, 3.5).fill, undefined, "no count, no fill");
+    const f = priceCheck(obs, row, 3.5, {}, 20).fill;
+    eq([f.count, f.filled, f.enough, f.avgPrice, f.topPrice, f.perHour, f.quotePerHour, f.vsQuotePct], [20, 20, true, 2.5, 3, 50, 70, 40], "10 at $2 and 10 at $3");
+    const big = priceCheck(obs, row, 3.5, {}, 500).fill;
+    eq([big.filled, big.enough, big.avgPrice, big.topPrice, big.quotePerHour, big.vsQuotePct], [100, false, 3.5, 4, 350, 0], "only 100 are listed");
+    const none = priceCheck(obs, { gpu: "B300", label: "B300", index: 10 }, 9, {}, 4).fill;
+    eq([none.filled, none.enough, none.avgPrice], [0, false, null]);
+  }],
+  ["candles: the ones in which a marketplace joined or left are listed", () => {
+    const h = 3_600_000, t0 = Date.UTC(2026, 11, 2);
+    const rows = [
+      { ts: t0, by: { lium: 2.8 } }, { ts: t0 + 300_000, by: { lium: 2.8 } },
+      { ts: t0 + h, by: { lium: 2.8, spheron: 4.6 } }, { ts: t0 + h + 300_000, by: { spheron: 4.6 } },
+      { ts: t0 + 2 * h, by: {} }, { ts: t0 + 3 * h, by: { spheron: 4.6 } },
+    ];
+    eq(candleSourceChanges(rows, h, { spheron: "Spheron" }), [{ t: t0 + h, joined: ["Spheron"], left: ["lium"] }], "one entry per candle; a run with no source list is skipped");
+    eq(candleSourceChanges(rows.slice(0, 2), h), []);
   }],
   ["index moves: a marketplace joining is not counted as a price move", () => {
     const h = 3_600_000, t0 = Date.UTC(2026, 11, 2);

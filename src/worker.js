@@ -22,7 +22,7 @@ import { badgeSvg, badgeGpu } from "./badge.js";
 import { report, reportPeriod } from "./report.js";
 import { settlement, settlementTime, WINDOWS } from "./settlement.js";
 import { history as runHistory } from "./uptime.js";
-import { seriesMoves } from "./moves.js";
+import { seriesMoves, candleSourceChanges } from "./moves.js";
 import { priceCheck, findGpuId } from "./check.js";
 import { volatility } from "./volatility.js";
 import { buildCloud, fetchList, MAX_AGE as CLOUD_MAX_AGE } from "./cloud.js";
@@ -423,6 +423,8 @@ export async function handle(request, env, fetchFn = fetch) {
         const gpu = findGpuId(url.searchParams.get("gpu")), price = Number(url.searchParams.get("price"));
         if (!gpu) return json({ error: "unknown gpu", gpus: GPUS.map((g) => g.id) }, 404);
         if (!(price > 0) || price > 10_000) return json({ error: "price must be USD per GPU-hour, above 0" }, 400, 0);
+        const cq = url.searchParams.get("count");
+        if (cq != null && !(/^\d{1,5}$/.test(cq) && Number(cq) >= 1 && Number(cq) <= 10_000)) return json({ error: "count must be a whole number of GPUs from 1 to 10000" }, 400, 0);
         const data = await latestIndex(env.DB);
         const row = data?.gpus.find((g) => g.gpu === gpu);
         if (!row) return json({ error: "no data for this gpu yet" }, 503, 0);
@@ -430,8 +432,8 @@ export async function handle(request, env, fetchFn = fetch) {
         let obs = [];
         try { obs = JSON.parse(String(raw?.data || "{}")).observations ?? []; } catch { /* no raw run kept: answered as no offers */ }
         const names = Object.fromEntries((data.providers ?? []).map((x) => [x.id, x.name]));
-        return json({ ...priceCheck(obs, row, price, names), updatedAt: raw?.ts ? new Date(Number(raw.ts)).toISOString() : data.updatedAt,
-          note: "Shares are counted in GPUs listed, not in listings. On-demand asking prices on open marketplaces; spot, reserved and contract rates are not included." }, 200, 60);
+        return json({ ...priceCheck(obs, row, price, names, cq ? Number(cq) : 0), updatedAt: raw?.ts ? new Date(Number(raw.ts)).toISOString() : data.updatedAt,
+          note: "Shares are counted in GPUs listed, not in listings. With count, fill takes the cheapest listed GPUs first; a listed GPU may already be rented. On-demand asking prices on open marketplaces; spot, reserved and contract rates are not included." }, 200, 60);
       }
       if (p === "/v1/index") {
         const data = await latestIndex(env.DB);
@@ -568,8 +570,11 @@ export async function handle(request, env, fetchFn = fetch) {
         if (!GPU_BY_ID[gpu]) return json({ error: "unknown gpu", gpus: GPUS.map((g) => g.id) }, 404);
         if (!INTERVALS[interval]) return json({ error: "interval must be one of " + Object.keys(INTERVALS).join(", ") }, 400);
         const [step, span] = INTERVALS[interval];
-        const { results } = await env.DB.prepare("SELECT ts, idx FROM points WHERE gpu = ? AND ts >= ? ORDER BY ts").bind(gpu, Date.now() - span).all();
-        return json({ gpu, interval, candles: toCandles(results.map((r) => [r.ts, r.idx]), step) }, 200, 60);
+        const { results } = await env.DB.prepare("SELECT ts, idx, by_provider FROM points WHERE gpu = ? AND ts >= ? ORDER BY ts").bind(gpu, Date.now() - span).all();
+        const names = Object.fromEntries(((await latestIndex(env.DB))?.providers ?? []).map((x) => [x.id, x.name]));
+        const rows = results.map((r) => { let by = {}; try { by = JSON.parse(r.by_provider || "{}"); } catch { /* no sources known for this run */ } return { ts: r.ts, by }; });
+        // sourceChanges: candles in which a marketplace joined or left the index. A jump there may not be a price move.
+        return json({ gpu, interval, candles: toCandles(results.map((r) => [r.ts, r.idx]), step), sourceChanges: candleSourceChanges(rows, step, names) }, 200, 60);
       }
       return json({ error: "not found" }, 404);
     } catch (e) {

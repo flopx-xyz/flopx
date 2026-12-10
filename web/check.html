@@ -13,7 +13,11 @@
 <link rel="stylesheet" href="lux.css?v=11">
 <script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <style>
-.pc-f{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:end;max-width:720px}
+.pc-f{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end;max-width:860px}
+.pc-fill{margin-top:22px;border-top:1px solid var(--border);padding-top:20px}
+.pc-fill h3{margin:0;font:700 34px/1.05 var(--head);text-transform:uppercase;color:var(--text)}
+.pc-fill h3 u{text-decoration:none;background:var(--hi);color:#111;padding:0 6px}
+.qp .pc-card .pc-fill p{font:17px/1.5 var(--body,inherit);color:var(--muted);margin:10px 0 0;max-width:760px}
 .pc-f label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .pc-f select,.pc-f input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:15px var(--mono)}
 .pc-f select:focus,.pc-f input:focus{outline:none;border-color:var(--text)}
@@ -57,6 +61,7 @@
     <form class="pc-f" id="pc-form">
       <div><label for="pc-gpu">GPU</label><select id="pc-gpu"></select></div>
       <div><label for="pc-price">USD per GPU-hour</label><input id="pc-price" inputmode="decimal" placeholder="3.00"></div>
+      <div><label for="pc-count">GPUs needed</label><input id="pc-count" inputmode="numeric" placeholder="1"></div>
       <button type="submit">Check</button>
     </form>
     <div class="panel pc-card" id="pc-out" hidden></div>
@@ -72,7 +77,8 @@
     <p><b>It counts GPUs, not listings.</b> A host offering 40 GPUs at one price weighs forty times more than a host offering one. "Cheaper than 70%" means 70% of the GPUs listed right now ask more than the price you entered.</p>
     <p><b>On-demand listings only.</b> These are asking prices on open GPU marketplaces, the same offers the FLOPX index is built from. Interruptible spot capacity, reserved rates and private contracts are not here, so a spot price will often look cheap next to them. Compare like with like.</p>
     <p><b>A price is not the whole offer.</b> Reliability, network, storage, region and support differ. A cheaper GPU-hour is not always the cheaper job.</p>
-    <p class="small">Data: <a class="acc" href="/v1/check?gpu=H100_SXM&price=3">GET /v1/check?gpu=&amp;price=</a>. Offers are read every 5 minutes; marketplaces left out of the index for sitting far from all the others are left out here too. Not financial advice.</p>
+    <p><b>Need more than one?</b> Enter how many GPUs you need. The cheapest listings hold only so many, so the page takes them in order of price and shows the average you would pay for the whole set, next to your quote.</p>
+    <p class="small">Data: <a class="acc" href="/v1/check?gpu=H100_SXM&price=3&count=8">GET /v1/check?gpu=&amp;price=&amp;count=</a>. Offers are read every 5 minutes; marketplaces left out of the index for sitting far from all the others are left out here too. Not financial advice.</p>
   </section>
 </main>
 
@@ -118,18 +124,33 @@
       <text x="${Math.min(Math.max(ix, 190), W - 190)}" y="${H - 8}" text-anchor="middle">index ${usd(c.index)}</text></svg>`;
   }
 
+  // Renting several GPUs: the cheapest listed ones run out, so the next ones cost more.
+  function fillBlock(c) {
+    const f = c.fill;
+    if (!f || f.count < 2) return "";
+    const g = esc(c.label);
+    if (!f.filled) return `<div class="pc-fill"><h3>No ${g} listed to rent</h3></div>`;
+    const many = `${n(f.filled)} ${g} GPUs`, month = Math.abs(f.quotePerHour - f.perHour) * 730;
+    const head = f.enough ? `The cheapest ${many} average <u>${usd(f.avgPrice)}</u>` : `Only ${n(f.filled)} of ${n(f.count)} are listed, averaging <u>${usd(f.avgPrice)}</u>`;
+    const cmp = Math.abs(f.vsQuotePct) < 0.5 ? `That is level with your price of ${usd(c.price)}.`
+      : f.vsQuotePct > 0 ? `Your price of ${usd(c.price)} is ${f.vsQuotePct.toFixed(0)}% above that: ${usd(f.quotePerHour)} an hour against ${usd(f.perHour)}, about $${n(Math.round(month))} more over a 730-hour month.`
+      : `Your price of ${usd(c.price)} is ${Math.abs(f.vsQuotePct).toFixed(0)}% below that: ${usd(f.quotePerHour)} an hour against ${usd(f.perHour)}, about $${n(Math.round(month))} less over a 730-hour month.`;
+    return `<div class="pc-fill"><h3>${head}</h3><p>Taking the cheapest listings first, the last GPU you would take asks ${usd(f.topPrice)}. ${cmp} A listed GPU may already be rented, so treat this as the floor.</p></div>`;
+  }
+
   function show(c, at) {
     const [head, sub] = sentence(c);
     const vs = c.vsIndexPct == null ? "–" : (c.vsIndexPct > 0 ? "+" : c.vsIndexPct < 0 ? "−" : "") + Math.abs(c.vsIndexPct).toFixed(1) + "%";
     $("pc-out").innerHTML = `<div class="pc-k"><span>${esc(c.label)} · price check</span><b>${at ? esc(at.slice(0, 16).replace("T", " ")) + " UTC" : "Live"}</b></div>
       <p class="pc-v">${head}</p><p class="pc-s">${sub}${c.thin && c.units ? " Few GPUs are listed, so the share says little." : ""}</p>
       <div class="pc-map">${chart(c)}</div>
-      <div class="pc-n"><div><span>Your price</span><b>${usd(c.price)}</b></div><div><span>FLOPX index</span><b>${usd(c.index)}</b></div><div><span>Against the index</span><b>${vs}</b></div><div><span>Cheapest listed</span><b>${c.cheapest == null ? "–" : usd(c.cheapest)}</b></div></div>`;
+      <div class="pc-n"><div><span>Your price</span><b>${usd(c.price)}</b></div><div><span>FLOPX index</span><b>${usd(c.index)}</b></div><div><span>Against the index</span><b>${vs}</b></div><div><span>Cheapest listed</span><b>${c.cheapest == null ? "–" : usd(c.cheapest)}</b></div></div>${fillBlock(c)}`;
     $("pc-out").hidden = false;
-    const link = `https://flopx.xyz/check?gpu=${encodeURIComponent(c.gpu)}&price=${c.price}`;
+    const cnt = c.fill && c.fill.count > 1 ? `&count=${c.fill.count}` : "";
+    const link = `https://flopx.xyz/check?gpu=${encodeURIComponent(c.gpu)}&price=${c.price}${cnt}`;
     const plain = sentence(c).map((s) => s.replace(/<[^>]+>/g, "")).join(". ").replace(/\.\./g, ".");
     $("pc-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(`${c.label} at ${usd(c.price)} per GPU-hour: ${plain.replace(/^\$[\d.,]+ is /, "")}\n\n${link}`);
-    $("pc-api").href = BASE + `/v1/check?gpu=${encodeURIComponent(c.gpu)}&price=${c.price}`;
+    $("pc-api").href = BASE + `/v1/check?gpu=${encodeURIComponent(c.gpu)}&price=${c.price}${cnt}`;
     $("pc-copy").onclick = () => navigator.clipboard.writeText(link).then(() => { $("pc-copy").textContent = "Copied"; setTimeout(() => ($("pc-copy").textContent = "Copy link"), 1500); });
     $("pc-act").hidden = false;
   }
@@ -137,8 +158,10 @@
   function run(push) {
     const gpu = $("pc-gpu").value, price = Number(String($("pc-price").value).replace(",", ".").replace(/[^0-9.]/g, ""));
     if (!gpu || !(price > 0)) return;
-    if (push) history.replaceState(null, "", `?gpu=${encodeURIComponent(gpu)}&price=${price}`);
-    fetch(BASE + `/v1/check?gpu=${encodeURIComponent(gpu)}&price=${price}`).then((r) => r.json()).then((j) => {
+    const count = Math.min(10000, Math.max(1, Math.round(Number(String($("pc-count").value).replace(/[^0-9]/g, "")) || 1)));
+    const cq = count > 1 ? `&count=${count}` : "";
+    if (push) history.replaceState(null, "", `?gpu=${encodeURIComponent(gpu)}&price=${price}${cq}`);
+    fetch(BASE + `/v1/check?gpu=${encodeURIComponent(gpu)}&price=${price}${cq}`).then((r) => r.json()).then((j) => {
       if (j.error) { $("pc-out").innerHTML = `<p class="pc-s">${esc(j.error)}</p>`; $("pc-out").hidden = false; return; }
       show(j, j.updatedAt);
     }).catch(() => { $("pc-out").innerHTML = `<p class="pc-s">Could not load /v1/check.</p>`; $("pc-out").hidden = false; });
@@ -150,6 +173,7 @@
     if (hit) $("pc-gpu").value = hit.gpu;
     const row = d.gpus.find((g) => g.gpu === $("pc-gpu").value);
     $("pc-price").value = qs.get("price") || (row ? row.index.toFixed(2) : "");
+    if (Number(qs.get("count")) > 1) $("pc-count").value = String(Math.round(Number(qs.get("count"))));
     run(false);
   });
   $("pc-form").addEventListener("submit", (e) => { e.preventDefault(); run(true); });

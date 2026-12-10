@@ -55,13 +55,20 @@
   }
 
   // ---------- candles ----------
+  let srcCh = new Map();
+  /** Text for a candle in which the set of marketplaces changed, or for the chart as a whole. */
+  function srcNote(t) {
+    const s = srcCh.get(t);
+    if (s) return ` · sources changed${s.joined.length ? ": " + esc(s.joined.join(", ")) + " joined" : ""}${s.left.length ? (s.joined.length ? "," : ":") + " " + esc(s.left.join(", ")) + " left" : ""}`;
+    return hover < 0 && srcCh.size ? ` · ○ marks ${srcCh.size} candle${srcCh.size === 1 ? "" : "s"} where a marketplace joined or left` : "";
+  }
   async function loadCandles() {
     let r = await fetchJson(`/v1/candles/${sel}?interval=${interval}`);
-    candles = r?.candles || [];
+    candles = r?.candles || []; srcCh = new Map((r?.sourceChanges || []).map((s) => [s.t, s]));
     // While history is young, show the finest interval that has a real shape.
     if (autoPick && LIVE && interval === "1h" && candles.length < 12) {
       interval = "5m"; for (const t of $("mk-int").children) t.classList.toggle("on", t.dataset.i === "5m");
-      r = await fetchJson(`/v1/candles/${sel}?interval=5m`); candles = r?.candles || [];
+      r = await fetchJson(`/v1/candles/${sel}?interval=5m`); candles = r?.candles || []; srcCh = new Map((r?.sourceChanges || []).map((s) => [s.t, s]));
     }
     autoPick = false;
     const empty = $("mk-empty");
@@ -95,6 +102,8 @@
       ctx.beginPath(); ctx.moveTo(x, y(h)); ctx.lineTo(x, y(l)); ctx.stroke();
       const top = y(Math.max(o, cl)), bot = y(Math.min(o, cl));
       ctx.fillRect(x - bw / 2, top, bw, Math.max(bot - top, 1.5));
+      // a marketplace joined or left the index inside this candle: a hollow dot under it
+      if (srcCh.has(t)) { ctx.beginPath(); ctx.arc(x, padT + ch - 5, 3.5, 0, Math.PI * 2); ctx.fillStyle = FXT.paper(); ctx.fill(); ctx.strokeStyle = FXT.ink(); ctx.stroke(); }
       if (i % Math.ceil(candles.length / 6) === 0) { ctx.fillStyle = "#6f6f76"; ctx.fillText(new Date(t).toISOString().slice(interval === "1d" ? 5 : 11, interval === "1d" ? 10 : 16), x - 14, H - 6); }
     });
     const last = candles[candles.length - 1], ly = y(last[4]);
@@ -105,7 +114,7 @@
       ctx.strokeStyle = `rgba(${FXT.rgb()},.25)`; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke();
     }
     const c = candles[hover >= 0 ? hover : candles.length - 1];
-    $("mk-ohlc").innerHTML = `${new Date(c[0]).toISOString().slice(0, 16).replace("T", " ")} O<b>${usd(c[1])}</b>H<b>${usd(c[2])}</b>L<b>${usd(c[3])}</b>C<b>${usd(c[4])}</b>n<b>${c[5]}</b>`;
+    $("mk-ohlc").innerHTML = `${new Date(c[0]).toISOString().slice(0, 16).replace("T", " ")} O<b>${usd(c[1])}</b>H<b>${usd(c[2])}</b>L<b>${usd(c[3])}</b>C<b>${usd(c[4])}</b>n<b>${c[5]}</b>${srcNote(c[0])}`;
     draw.geom = { x0, step };
   }
 
