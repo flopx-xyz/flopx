@@ -8,10 +8,17 @@
 <language>en</language>
 <lastBuildDate>Thu, 10 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.50.1: MCP: price_check</title>
+<link>https://flopx.xyz/changelog#v0.50.1</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.50.1</guid>
+<pubDate>Thu, 10 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;MCP: price_check. An AI assistant can now answer "I was quoted $4 for an H100, is that a lot?" by itself, for one GPU or a set of them. It reads /v1/check and answers in plain sentences.&lt;/p&gt;&lt;p&gt;The price check chart is readable on a phone. Its labels used to shrink to a few pixels on a narrow screen. The chart is now drawn for the width it is shown at.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/ed5a1d51e75162dc1c0ea067b19a2684ec3c0603"&gt;Commit ed5a1d5&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.50.0: Price check for more than one GPU</title>
 <link>https://flopx.xyz/changelog#v0.50.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.50.0</guid>
-<pubDate>Thu, 10 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Thu, 10 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;Price check for more than one GPU. The cheapest listings hold only so many GPUs. Enter how many you need on Price check and the page takes the listed GPUs in order of price and shows the average for the whole set next to your quote, per hour and over a month. In the API: /v1/check?gpu=&amp;amp;price=&amp;amp;count= adds fill. A listed GPU may already be rented, so the figure is a floor.&lt;/p&gt;&lt;p&gt;Candles show when the sources changed. On Markets a small circle under a candle means a marketplace joined or left the index inside it, so a jump there may not be a price move. Hover to see which one. /v1/candles adds sourceChanges; the candle format is unchanged.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/3a3234a4856054c1c15ff30117f78a8494685c73"&gt;Commit 3a3234a&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
