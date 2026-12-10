@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <h2 id="v0.52.0"><span class="ver">v0.52.0</span><time class="date" datetime="2026-12-10">2026-12-10</time></h2>
+    <h2 id="v0.52.0"><span class="ver">v0.52.0</span><time class="date" datetime="2026-12-10">2026-12-10</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/da5bd1187b231511edd161f90b340d6fa3b7034b" target="_blank" rel="noopener">commit da5bd11</a></h2>
     <ul>
       <li><b>Same machine, two clouds: Rigetti Cepheus added.</b> AWS Braket bills it per task and shot, Azure Quantum bills the seconds a job runs. No price list says how long a job runs, so <a href="/quantum">Quantum prices</a> now shows the job time at which both bills are equal: for one task of 1,000 shots that is 363 ms. IonQ Forte keeps its map.</li>
       <li><b>In the API and for assistants.</b> <code>/v1/quantum/clouds?shots=&amp;gates_1q=&amp;gates_2q=</code> returns every machine sold in more than one cloud with the bill in each and where the cheaper one flips. The MCP server has the same answer as the tool <code>quantum_clouds</code>.</li>
