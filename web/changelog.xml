@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Wed, 09 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 10 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.50.0: Price check for more than one GPU</title>
+<link>https://flopx.xyz/changelog#v0.50.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.50.0</guid>
+<pubDate>Thu, 10 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Price check for more than one GPU. The cheapest listings hold only so many GPUs. Enter how many you need on Price check and the page takes the listed GPUs in order of price and shows the average for the whole set next to your quote, per hour and over a month. In the API: /v1/check?gpu=&amp;amp;price=&amp;amp;count= adds fill. A listed GPU may already be rented, so the figure is a floor.&lt;/p&gt;&lt;p&gt;Candles show when the sources changed. On Markets a small circle under a candle means a marketplace joined or left the index inside it, so a jump there may not be a price move. Hover to see which one. /v1/candles adds sourceChanges; the candle format is unchanged.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/3a3234a4856054c1c15ff30117f78a8494685c73"&gt;Commit 3a3234a&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.49.0: A paid-only route for AI answers</title>
 <link>https://flopx.xyz/changelog#v0.49.0</link>
