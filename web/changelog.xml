@@ -8,31 +8,38 @@
 <language>en</language>
 <lastBuildDate>Fri, 11 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.58.1: The front page is back</title>
+<link>https://flopx.xyz/changelog#v0.58.1</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.58.1</guid>
+<pubDate>Fri, 11 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;The front page is back. v0.58.0 put the terminal on the front page. That was a mistake: flopx.xyz opens the page it had before, with the board, the chart, the heatmap and the calculator.&lt;/p&gt;&lt;p&gt;The terminal is its own page, in the look of the site. /terminal: every GPU index, the markets behind the selected price, quantum prices and the command line, with the same header, light and dark themes as every other page. After a command answers, the page follows the answer so it does not run off the screen. Terminal in the menu opens it.&lt;/p&gt;&lt;p&gt;Old addresses still work. /terminal-home goes to /terminal, /overview goes to the front page.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/51264ce25e72894e5c0cb0170b5100ac227a5a25"&gt;Commit 51264ce&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.58.0: The front page is a terminal</title>
 <link>https://flopx.xyz/changelog#v0.58.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.58.0</guid>
-<pubDate>Fri, 11 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Fri, 11 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;The front page is a terminal. flopx.xyz now opens on one screen: every GPU index with its 24-hour change and range, the markets behind the selected price, and the price of clean shots on quantum computers. Below it is a command line: check h100 2.80, need 1000 200, depth, quantum 1000 200, gpu, list, help. Buttons under it run the same commands, so it works on a phone.&lt;/p&gt;&lt;p&gt;The earlier front page moved. It is at /overview with everything it had: the board, the chart, the heatmap, the calculator. In the menu it is Index; Terminal is first. Links to its sections now point there.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/91afe4b4bd3bcf89474617ce20e16d8c41e30062"&gt;Commit 91afe4b&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.57.0: Send your circuit as a link</title>
 <link>https://flopx.xyz/changelog#v0.57.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.57.0</guid>
-<pubDate>Fri, 11 Dec 2026 22:00:00 GMT</pubDate>
+<pubDate>Fri, 11 Dec 2026 21:00:00 GMT</pubDate>
 <description>&lt;p&gt;Send your circuit as a link. On Quantum prices the numbers you type now live in the address of the page: tasks, shots, gates, budget, clean shots wanted and the error mitigation switch. Copy the address, or press Copy link to this circuit, and whoever opens it sees the same numbers.&lt;/p&gt;&lt;p&gt;Links to a section. #cost, #budget, #clean, #need and #clouds open the page at that section, for example /quantum?g2=200&amp;amp;clean=2000#need.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/a3aa784e0d052e976356fde63fe5646c362b1800"&gt;Commit a3aa784&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.56.0: MCP: quantum_need</title>
 <link>https://flopx.xyz/changelog#v0.56.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.56.0</guid>
-<pubDate>Fri, 11 Dec 2026 21:00:00 GMT</pubDate>
+<pubDate>Fri, 11 Dec 2026 20:00:00 GMT</pubDate>
 <description>&lt;p&gt;MCP: quantum_need. An AI assistant can now answer "how many shots do I have to buy to keep 1,000 clean ones?" by itself. It reads /v1/quantum/need and answers in plain sentences, one line per machine with the shots to buy and the bill.&lt;/p&gt;&lt;p&gt;A GitHub release for every version. Each version tag now gets a release on GitHub with its entry from this changelog as the notes, made automatically when the tag is pushed. Until now the tags were there but only one release was.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/653ccf8559b229221cbb6dca7c2a8b5b8ca8c17b"&gt;Commit 653ccf8&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.55.0: How many shots do you have to buy?</title>
 <link>https://flopx.xyz/changelog#v0.55.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.55.0</guid>
-<pubDate>Fri, 11 Dec 2026 20:00:00 GMT</pubDate>
+<pubDate>Fri, 11 Dec 2026 19:00:00 GMT</pubDate>
 <description>&lt;p&gt;How many shots do you have to buy? The clean-shot estimate on Quantum prices, turned around. Say how many shots with no gate error you want and a new section shows how many shots each machine has to run to leave that many, and the bill for one task of that size. For 1,000 clean shots through 40 one-qubit and 200 two-qubit gates: 2,248 shots on IonQ Forte, 2,837 on Rigetti Cepheus, 13,883 on AQT IBEX-Q1.&lt;/p&gt;&lt;p&gt;An estimate and an average. A real run gives a few more or a few less. One task is priced; clouds limit the shots in a task, and each extra task adds its fee. Readout errors, idle time, crosstalk and routing gates are not counted, so real machines need more shots than this.&lt;/p&gt;&lt;p&gt;In the API. /v1/quantum/need?clean_shots=&amp;amp;gates_1q=&amp;amp;gates_2q=.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/f79bf0f0ac5ad12f04285807eaa174e382b3b7a7"&gt;Commit f79bf0f&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
