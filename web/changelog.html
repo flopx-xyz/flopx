@@ -29,6 +29,11 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.57.0"><span class="ver">v0.57.0</span><time class="date" datetime="2026-12-11">2026-12-11</time></h2>
+    <ul>
+      <li><b>Send your circuit as a link.</b> On <a href="/quantum">Quantum prices</a> the numbers you type now live in the address of the page: tasks, shots, gates, budget, clean shots wanted and the error mitigation switch. Copy the address, or press <b>Copy link to this circuit</b>, and whoever opens it sees the same numbers.</li>
+      <li><b>Links to a section.</b> <code>#cost</code>, <code>#budget</code>, <code>#clean</code>, <code>#need</code> and <code>#clouds</code> open the page at that section, for example <a href="/quantum?g2=200&amp;clean=2000#need">/quantum?g2=200&amp;clean=2000#need</a>.</li>
+    </ul>
     <h2 id="v0.56.0"><span class="ver">v0.56.0</span><time class="date" datetime="2026-12-11">2026-12-11</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/653ccf8559b229221cbb6dca7c2a8b5b8ca8c17b" target="_blank" rel="noopener">commit 653ccf8</a></h2>
     <ul>
       <li><b>MCP: <code>quantum_need</code>.</b> An AI assistant can now answer "how many shots do I have to buy to keep 1,000 clean ones?" by itself. It reads <code>/v1/quantum/need</code> and answers in plain sentences, one line per machine with the shots to buy and the bill.</li>
