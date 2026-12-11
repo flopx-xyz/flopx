@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Thu, 10 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Fri, 11 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.55.0: How many shots do you have to buy?</title>
+<link>https://flopx.xyz/changelog#v0.55.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.55.0</guid>
+<pubDate>Fri, 11 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;How many shots do you have to buy? The clean-shot estimate on Quantum prices, turned around. Say how many shots with no gate error you want and a new section shows how many shots each machine has to run to leave that many, and the bill for one task of that size. For 1,000 clean shots through 40 one-qubit and 200 two-qubit gates: 2,248 shots on IonQ Forte, 2,837 on Rigetti Cepheus, 13,883 on AQT IBEX-Q1.&lt;/p&gt;&lt;p&gt;An estimate and an average. A real run gives a few more or a few less. One task is priced; clouds limit the shots in a task, and each extra task adds its fee. Readout errors, idle time, crosstalk and routing gates are not counted, so real machines need more shots than this.&lt;/p&gt;&lt;p&gt;In the API. /v1/quantum/need?clean_shots=&amp;amp;gates_1q=&amp;amp;gates_2q=.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/f79bf0f0ac5ad12f04285807eaa174e382b3b7a7"&gt;Commit f79bf0f&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.54.1: Correction: error mitigation is on by default</title>
 <link>https://flopx.xyz/changelog#v0.54.1</link>
