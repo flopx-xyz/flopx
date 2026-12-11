@@ -122,6 +122,28 @@ export function cleanTable(systems, shots = 1000, gates1q = 0, gates2q = 0) {
 }
 
 /**
+ * Where a dearer, cleaner machine starts to give cheaper clean shots than a cheaper, noisier one.
+ * For every pair billed per task and shot where one machine costs less for the task and the other states a better
+ * two-qubit fidelity: the number of two-qubit gates from which the dearer one wins on price per clean shot.
+ * A pair is left out if the dearer machine wins from the first gate, or only at a depth where it has less than one
+ * clean shot left in the task: a crossing nobody can use. Machines billed per gate are not compared, their bill moves with depth.
+ * @returns {{cheaper:string, cheaperVia:string, cleaner:string, cleanerVia:string, gates2q:number, cleanShare:number}[]}  shallowest crossing first
+ */
+export function cleanCross(systems, shots = 1000, gates1q = 0) {
+  const rows = [], out = [];
+  for (const s of systems) { const f = FIDELITY[s.system]; if (f && s.perTask > 0 && s.perShot > 0) rows.push({ s, f, cost: s.perTask + s.perShot * shots, k: Math.pow(f.f1, gates1q) }); }
+  for (const a of rows) for (const b of rows) {
+    if (!(a.cost < b.cost && b.f.f2 > a.f.f2)) continue;
+    const g = Math.log((b.cost / b.k) / (a.cost / a.k)) / Math.log(b.f.f2 / a.f.f2);
+    if (!(g > 0)) continue;
+    const gates = Math.floor(g) + 1, share = b.k * Math.pow(b.f.f2, gates);
+    if (shots * share < 1) continue;
+    out.push({ cheaper: a.s.system, cheaperVia: a.s.via, cleaner: b.s.system, cleanerVia: b.s.via, gates2q: gates, cleanShare: Math.round(share * 1e4) / 1e4 });
+  }
+  return out.sort((x, y) => x.gates2q - y.gates2q);
+}
+
+/**
  * The clean-shot table turned around: how many shots to buy so that, on average, `clean` of them have no gate error,
  * and what one task of that many shots costs. Same rule as cleanTable: cleanShare = f1^gates1q * f2^gates2q.
  * A share so small that the task would pass a billion shots gives shots and cost of null.

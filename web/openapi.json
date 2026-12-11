@@ -2106,7 +2106,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{ shots, gates1q, gates2q, mitigation, rows: [{system, via, cost, cleanShare, cleanShots, perShot, perCleanShot, halfDepth2q, f1, f2, source}] cheapest clean shot first, updatedAt, checked, fidelityChecked, note }. cleanShare = f1^gates_1q * f2^gates_2q from the fidelities each maker states. halfDepth2q = two-qubit gates at which half the shots are lost. Readout, idle errors, crosstalk and routing gates are not counted."
+            "description": "{ shots, gates1q, gates2q, mitigation, rows: [{system, via, cost, cleanShare, cleanShots, perShot, perCleanShot, halfDepth2q, f1, f2, source}] cheapest clean shot first, crossings: [{cheaper, cheaperVia, cleaner, cleanerVia, gates2q, cleanShare}], updatedAt, checked, fidelityChecked, note }. crossings = where a dearer machine with a better stated two-qubit fidelity gives cheaper clean shots from gates2q gates on. cleanShare = f1^gates_1q * f2^gates_2q from the fidelities each maker states. halfDepth2q = two-qubit gates at which half the shots are lost. Readout, idle errors, crosstalk and routing gates are not counted."
           },
           "400": {
             "description": "{ error }: a parameter is missing or out of range"

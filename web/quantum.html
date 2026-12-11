@@ -274,7 +274,17 @@
         <div class="qc-how">${pc(share)} of shots with no gate error · ${usd(cost, 2)} for the task · half the shots are lost at ${n(half)} two-qubit gates · <a href="${esc(f.source)}" target="_blank" rel="noopener">fidelity: ${esc(host(f.source))}</a></div>
         <div class="qc-n">${share * sh < 1 ? "–" : usd(per * 1000, 2)}</div></div>`).join("");
       const a = rows[0], z = [...rows].sort((p, q) => q.share - p.share)[0];
-      $("qk-note").textContent = `One task of ${n(sh)} shot${sh === 1 ? "" : "s"} with ${n(g1)} one-qubit and ${n(g2)} two-qubit gates. Cheapest clean shot: ${a.x.system} (${a.x.via}). Most shots kept: ${z.x.system}, ${pc(z.share)}. The bar is the share of shots with no gate error. `
+      // where a dearer, cleaner machine starts to give cheaper clean shots. Same rule as src/quantum.js cleanCross.
+      const cross = [];
+      for (const p of billed) for (const q of billed) { const fp = p.fidelity, fq = q.fidelity; if (!fp || !fq) continue;
+        const cp = p.perTask + p.perShot * sh, cq = q.perTask + q.perShot * sh, kp = Math.pow(fp.f1, g1), kq = Math.pow(fq.f1, g1);
+        if (!(cp < cq && fq.f2 > fp.f2)) continue;
+        const g = Math.log((cq / kq) / (cp / kp)) / Math.log(fq.f2 / fp.f2); if (!(g > 0)) continue;
+        const gates = Math.floor(g) + 1; if (sh * kq * Math.pow(fq.f2, gates) < 1) continue;
+        cross.push({ p, q, gates }); }
+      cross.sort((x, y) => x.gates - y.gates);
+      const crossText = cross.map((c) => `From ${n(c.gates)} two-qubit gates on, ${c.q.system} gives cheaper clean shots than ${c.p.system}, though its bill is larger. `).join("");
+      $("qk-note").textContent = crossText + `One task of ${n(sh)} shot${sh === 1 ? "" : "s"} with ${n(g1)} one-qubit and ${n(g2)} two-qubit gates. Cheapest clean shot: ${a.x.system} (${a.x.via}). Most shots kept: ${z.x.system}, ${pc(z.share)}. The bar is the share of shots with no gate error. `
         + `This is an estimate, not a measurement: it multiplies the stated gate fidelities as if errors were independent. Readout errors, idle time, crosstalk and the extra gates a machine with limited connectivity needs are not counted, so real numbers are lower. Makers measure fidelity in their own way; figures checked ${esc(q.fidelityChecked || "")}. QuEra Aquila is analog and has no gates, so it is not here.`;
     };
     // 05: shots to buy for a wanted number of clean shots. Same rule as src/quantum.js cleanNeed.

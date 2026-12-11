@@ -30,7 +30,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, FIDELITY } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, FIDELITY } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -640,6 +640,17 @@ tests.push(
     for (const r of rows) eq(r.perCleanShot >= r.perShot, true, "a clean shot never costs less than a shot");
     eq(cleanTable(sys, 1000, 0, 0).every((r) => r.cleanShare === 1 && r.perCleanShot === r.perShot), true);
     eq(Object.keys(FIDELITY).every((k) => sys.some((x) => x.system === k && x.fidelity)), true, "every fidelity row is on a system");
+  }],
+  ["clean-shot crossings: where the dearer, cleaner machine starts to win", () => {
+    const sys = quantumTable(null, null).systems, x = cleanCross(sys, 1000, 40);
+    const one = x.find((c) => c.cheaper === "AQT IBEX-Q1" && c.cleaner === "IonQ Forte");
+    eq(!!one, true, "IonQ Forte overtakes AQT IBEX-Q1");
+    const per = (name, g) => cleanTable(sys, 1000, 40, g).find((r) => r.system === name && r.via === "AWS Braket").perCleanShot;
+    eq(per("IonQ Forte", one.gates2q) < per("AQT IBEX-Q1", one.gates2q), true, "at the crossing the cleaner machine is cheaper per clean shot");
+    eq(per("IonQ Forte", one.gates2q - 1) >= per("AQT IBEX-Q1", one.gates2q - 1), true, "one gate earlier it is not");
+    eq(x.every((c) => 1000 * c.cleanShare >= 1), true, "no crossing where no clean shot is left");
+    eq(x.some((c) => c.cheaper === "Rigetti Cepheus" && c.cleaner === "IonQ Forte"), false, "a crossing thousands of gates deep is not listed");
+    eq(x.map((c) => c.gates2q), [...x.map((c) => c.gates2q)].sort((a, b) => a - b), "shallowest first");
   }],
   ["shots to buy: the clean-shot table turned around", () => {
     const sys = quantumTable(null, null).systems, rows = cleanNeed(sys, 1000, 0, 200);

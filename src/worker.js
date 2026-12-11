@@ -12,7 +12,7 @@ import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier } from "./access.js";
-import { fetchBraket, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, cleanNeed, FIDELITY_CHECKED } from "./quantum.js";
+import { fetchBraket, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, cleanNeed, cleanCross, FIDELITY_CHECKED } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
 import { baskets, basketRows, customBasket } from "./baskets.js";
@@ -531,8 +531,8 @@ export async function handle(request, env, fetchFn = fetch) {
         const qrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum'").first().catch(() => null);
         const t = quantumTable(qrow ? JSON.parse(String(qrow.v)) : null, null);
         const em = url.searchParams.get("mitigation") !== "0";
-        return json({ shots, gates1q: g1, gates2q: g2, mitigation: em, rows: cleanTable(em ? withMitigation(t.systems) : t.systems, shots, g1, g2), updatedAt: t.updatedAt ?? null, checked: t.checked, fidelityChecked: FIDELITY_CHECKED,
-          note: "An estimate, not a measurement. cleanShare = f1^gates_1q * f2^gates_2q: the share of shots in which no gate failed if gate errors are independent. f1 and f2 are the gate fidelities each maker states, measured in its own way on its own date. Readout errors, idle errors, crosstalk and the extra gates a machine with limited connectivity needs are not counted; error mitigation and the algorithm's own tolerance are not credited. perCleanShot = the bill for one task of these shots divided by the clean shots. List prices." }, 200, 300);
+        return json({ shots, gates1q: g1, gates2q: g2, mitigation: em, rows: cleanTable(em ? withMitigation(t.systems) : t.systems, shots, g1, g2), crossings: cleanCross(t.systems, shots, g1), updatedAt: t.updatedAt ?? null, checked: t.checked, fidelityChecked: FIDELITY_CHECKED,
+          note: "An estimate, not a measurement. cleanShare = f1^gates_1q * f2^gates_2q: the share of shots in which no gate failed if gate errors are independent. f1 and f2 are the gate fidelities each maker states, measured in its own way on its own date. Readout errors, idle errors, crosstalk and the extra gates a machine with limited connectivity needs are not counted; error mitigation and the algorithm's own tolerance are not credited. perCleanShot = the bill for one task of these shots divided by the clean shots. crossings = pairs billed per task and shot where a dearer machine with a better stated two-qubit fidelity gives cheaper clean shots from gates2q two-qubit gates on; pairs that cross only where less than one clean shot is left are not listed. List prices." }, 200, 300);
       }
       if (p === "/v1/quantum/need") {
         // The clean-shot table turned around: shots to buy for a wanted number of shots with no gate error, and the bill.

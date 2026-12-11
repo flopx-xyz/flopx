@@ -29,6 +29,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.59.0"><span class="ver">v0.59.0</span><time class="date" datetime="2026-12-11">2026-12-11</time></h2>
+    <ul>
+      <li><b>Where the dearer machine starts to win.</b> A cheap, noisy quantum computer and a dear, clean one swap places at some depth. <a href="/quantum#clean">Quantum prices</a> now names that depth: for 1,000 shots, from 134 two-qubit gates on IonQ Forte gives cheaper clean shots than AQT IBEX-Q1, though its bill is 0.30 against 3.80.</li>
+      <li><b>Only crossings you can use.</b> A pair that crosses only where less than one clean shot is left in the task is not listed. Machines billed per gate are not compared, because their bill itself grows with depth. An estimate from stated gate fidelities, not a measurement.</li>
+      <li><b>In the API and the terminal.</b> <code>/v1/quantum/clean</code> has a new field, <code>crossings</code>; the <a href="/terminal">terminal</a> has a new command, <code>cross</code>.</li>
+    </ul>
     <h2 id="v0.58.3"><span class="ver">v0.58.3</span><time class="date" datetime="2026-12-11">2026-12-11</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/3d4ddda9f74927b43180bb4b59997650da4454c1" target="_blank" rel="noopener">commit 3d4ddda</a></h2>
     <ul>
       <li><b>The terminal on a phone.</b> On a narrow screen the GPU table of <a href="/terminal">/terminal</a> was wider than the page and its last column was cut off. It fits now. The command line also moved up: it comes right after the prices, before the long table, not under it.</li>

@@ -175,6 +175,7 @@
 <span class="w">quantum [shots] [gates]</span>       price of clean shots, for a circuit of that many two-qubit gates
 <span class="w">need &lt;clean shots&gt; [gates]</span>    shots to buy so that this many have no gate error, and the bill
 <span class="w">depth</span>                         two-qubit gates at which half the shots hit a gate error
+<span class="w">cross</span>                         where a dearer, cleaner quantum computer starts to win
 <span class="w">list</span>                          GPU names
 <span class="w">clear</span>                         clear this window`;
   async function run(line) {
@@ -200,6 +201,16 @@
         if (!rows.length) return say("too few shots survive this circuit to price it");
         return say(`for ${nf(n)} shots with no gate error through ${nf(g2)} two-qubit gates:\n` + rows.map((r) => `<span class="w">${esc(r.system)}</span> (${esc(r.via)})  buy ${nf(r.shots)} shots · <span class="lime">${usd(r.cost)}</span>`).join("\n")
           + `\nAn estimate, not a measurement · <a class="w" href="quantum.html?g2=${g2}&clean=${n}#need">open</a>`);
+      } catch { return say("could not load quantum prices"); }
+    }
+    if (c === "cross") {
+      try {
+        const { ok, j } = await get("/v1/quantum/clean?shots=1000&gates_1q=40&gates_2q=1");
+        if (!ok) return say(esc(j.error || "error"));
+        if (!j.crossings) return say("could not load the crossings"); const x = j.crossings;
+        if (!x.length) return say("no pair crosses at a depth where a clean shot is left: the cheaper machine stays cheaper per clean shot.");
+        return say("1,000 shots · where the dearer, cleaner machine gives cheaper clean shots:\n" + x.map((r) => `from <span class="w">${esc(r.gates2q)}</span> two-qubit gates on, <span class="w">${esc(r.cleaner)}</span> beats ${esc(r.cheaper)}`).join("\n")
+          + `\nAn estimate from stated gate fidelities, not a measurement · <a class="w" href="quantum.html#clean">open</a>`);
       } catch { return say("could not load quantum prices"); }
     }
     if (c === "depth") {
