@@ -77,7 +77,7 @@
     const mb = (s.proof.rawBytes / 1048576).toFixed(1);
     $("nb1").innerHTML = [
       cell("Index runs", f(s.index.runs), `one every 5 minutes · ${s.index.coverage}% of the runs that were due`, "status.html", "/v1/status"),
-      cell("Prices published", f(s.index.prices), `one per GPU per run, ${s.index.gpus} GPUs`, "index.html#board", "/v1/history/{gpu}"),
+      cell("Prices published", f(s.index.prices), `one per GPU per run, ${s.index.gpus} GPUs`, "overview.html#board", "/v1/history/{gpu}"),
       cell("Offers read", f(s.index.offersRead), "marketplace listings that went into those prices", "quality.html", "/v1/quality"),
       cell("Raw runs published", f(s.proof.rawRuns), `${mb} MB of offers behind the prices, each with its SHA-256`, "verify.html", "/v1/raw"),
       cell("Roots on-chain", f(s.proof.anchors), `oracle transactions that carry a root over ${f(s.proof.runsAnchored)} raw runs`, "verify.html", "/v1/anchors"),

@@ -12,7 +12,7 @@
         ["done", "Index method v2", "Each provider smoothed over one hour, so one run cannot jump the index", "docs.html#method"],
         ["done", "19-GPU catalog", "RTX 3090 to B300, one id per chip across providers"],
         ["done", "Public API", "Index, history and OHLC candles. No key, CORS open", "docs.html#api"],
-        ["done", "Live availability", "Listed vs rentable right now, for every GPU", "index.html#board"],
+        ["done", "Live availability", "Listed vs rentable right now, for every GPU", "overview.html#board"],
         ["done", "Markets terminal", "Candles, provider depth, index tape, movers", "markets.html"],
         ["done", "Built for agents", "OpenAPI 3.1 spec and llms.txt", "llms.txt"],
         ["done", "$XFLOP on Pons", "Token live on Robinhood Chain, dev supply burned", "token.html"],

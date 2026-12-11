@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLOPX: GPU spot index for agents and contracts</title>
+<meta name="description" content="FLOPX publishes one price per GPU-hour from open GPU marketplaces. Read it on the board, in the terminal, over the API, or soon on Robinhood Chain.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+</head>
+<body>
+<header id="site-header"></header>
+
+<section class="hero"><div class="wrap heroin">
+  <div class="herogrid">
+    <div>
+      <div class="eyebrow"><span class="badge" id="hero-live">Live</span>gpu_spot_index · chain 4663</div>
+      <h1>The price of<br><span class="acc">compute</span>, for machines</h1>
+      <p class="lede">FLOPX turns open GPU marketplaces into one verifiable price per GPU-hour. Built to be read by contracts and AI agents, not just people.</p>
+      <div class="herocta"><a class="btn solid" href="#terminal">Open terminal</a><a class="btn ghost" href="docs.html">Read the docs</a></div>
+    </div>
+    <div class="livecard" id="livecard">
+      <div class="lc-top"><span>FLOPX INDEX</span><span id="lc-time">—</span></div>
+      <div class="lc-name" id="lc-name">H100 SXM · 80 GB</div>
+      <div class="lc-price" id="lc-price">—</div>
+      <div class="lc-spark" id="lc-spark"></div>
+      <div class="lc-rows" id="lc-rows"></div>
+      <div class="lc-switch" id="lc-switch"></div>
+    </div>
+  </div>
+  <div class="stats" id="stats" style="margin-top:56px"></div>
+</div><div class="strip"><span id="strip"></span></div></section>
+
+<main class="wrap">
+  <section class="sec" id="terminal">
+    <div class="num-eb">01 / Terminal <span id="mode"></span></div>
+    <h2>Ask the index.</h2>
+    <div class="term" id="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>flopx@index:~</span></div>
+      <div class="term-out" id="term-out"></div>
+      <label class="term-in"><span class="ps">flopx&gt;</span><input id="term-input" autocomplete="off" spellcheck="false" aria-label="Terminal command"></label>
+    </div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="sec" id="index">
+    <div class="num-eb">02 / FLOPX <span id="hl-name">H100</span> index</div>
+    <div class="panel indexcard">
+      <div class="ihead">
+        <div><div class="mu small" id="hl-sub"></div><div class="price mono" id="hl-price">—</div></div>
+        <div class="tabs" id="tabs"><a data-r="24h">24H</a><a data-r="7d" class="on">7D</a><a data-r="30d">30D</a><a data-r="90d">90D</a></div>
+      </div>
+      <div id="chart"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="board">
+    <div class="num-eb">03 / Compute price board</div>
+    <h2>Every GPU-hour, one number.</h2>
+    <div class="panel tablewrap"><table>
+      <thead><tr><th>GPU</th><th>VRAM</th><th>Index</th><th>$/GB·hr</th><th>24h</th><th>Providers</th><th>Range</th><th>Available now</th></tr></thead>
+      <tbody id="rows"></tbody></table></div>
+  </section>
+
+  <section class="sec" id="heat">
+    <div class="num-eb">04 / Heatmap · GPU × provider</div>
+    <h2>Where it's cheaper.</h2>
+    <p class="mu sub">Each cell is a provider's median price. A stronger shade means cheaper than the GPU's index, a fainter one means pricier.</p>
+    <div class="panel heatwrap" id="heatmap"></div>
+  </section>
+
+  <section class="sec" id="calc">
+    <div class="num-eb">05 / Calculator</div>
+    <h2>What will it cost?</h2>
+    <div class="panel calc">
+      <div class="calc-in">
+        <label>Min VRAM per GPU<select id="c-vram"><option value="0">any</option><option>16</option><option value="24" selected>24</option><option>32</option><option>48</option><option>80</option><option>141</option><option>192</option></select></label>
+        <label>GPUs<input id="c-n" type="number" min="1" max="64" value="1"></label>
+        <label>Hours / day<input id="c-h" type="number" min="1" max="24" value="24"></label>
+        <label>Days<input id="c-d" type="number" min="1" max="365" value="30"></label>
+      </div>
+      <div id="calc-out"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="arch">
+    <div class="num-eb">06 / Architecture</div>
+    <h2>From marketplace to contract.</h2>
+    <p class="mu sub">Every 5 minutes, open feeds flow through one deterministic pipeline. Same inputs, same index, anyone can recompute it.</p>
+    <div class="panel arch">
+      <svg viewBox="0 0 1080 260" role="img" aria-label="Data pipeline: sources, normalize, index, store, outputs">
+        <g class="wires">
+          <path class="wire" d="M190,70 C240,70 240,130 290,130"/><path class="wire" d="M190,190 C240,190 240,130 290,130"/>
+          <path class="wire" d="M470,130 L530,130"/><path class="wire" d="M710,130 L770,130"/>
+          <path class="wire" d="M890,130 C920,130 920,60 950,60"/><path class="wire" d="M890,130 L950,130"/><path class="wire" d="M890,130 C920,130 920,200 950,200"/>
+          <path class="flow" d="M190,70 C240,70 240,130 290,130"/><path class="flow" d="M190,190 C240,190 240,130 290,130" style="animation-delay:-1.1s"/>
+          <path class="flow" d="M470,130 L530,130" style="animation-delay:-.4s"/><path class="flow" d="M710,130 L770,130" style="animation-delay:-.8s"/>
+          <path class="flow" d="M890,130 C920,130 920,60 950,60"/><path class="flow" d="M890,130 L950,130" style="animation-delay:-.6s"/><path class="flow" d="M890,130 C920,130 920,200 950,200" style="animation-delay:-1.3s"/>
+        </g>
+        <g class="node"><rect x="20" y="40" width="170" height="60" rx="10"/><text x="40" y="66">Akash Network</text><text class="t2" x="40" y="86">on-chain bids</text></g>
+        <g class="node"><rect x="20" y="160" width="170" height="60" rx="10"/><text x="40" y="186">Lium</text><text class="t2" x="40" y="206">public nodes feed</text></g>
+        <g class="node"><rect x="290" y="95" width="180" height="70" rx="10"/><text x="310" y="124">Normalize</text><text class="t2" x="310" y="146">19 GPU ids · $/GPU·hr</text></g>
+        <g class="node hot"><rect x="530" y="95" width="180" height="70" rx="10"/><text x="550" y="124">Index v2</text><text class="t2" x="550" y="146">median of medians</text></g>
+        <g class="node"><rect x="770" y="95" width="120" height="70" rx="10"/><text x="790" y="124">D1</text><text class="t2" x="790" y="146">history</text></g>
+        <g class="node"><rect x="950" y="35" width="120" height="50" rx="10"/><text x="968" y="65">API</text></g>
+        <g class="node"><rect x="950" y="105" width="120" height="50" rx="10"/><text x="968" y="135">Agents</text></g>
+        <g class="node"><rect x="950" y="175" width="120" height="50" rx="10"/><text x="968" y="205">Oracle ·soon</text></g>
+      </svg>
+      <div class="archgrid">
+        <div><b>Collect</b><p>Cron every 5 min on Cloudflare's edge. A failing source never breaks a run.</p></div>
+        <div><b>Normalize</b><p>“H100 80GB HBM3”, “h100 SXM5” → <code class="acc">H100_SXM</code>. Spot and MIG slices out.</p></div>
+        <div><b>Aggregate</b><p>Outliers dropped, one vote per provider, median of provider medians.</p></div>
+        <div><b>Publish</b><p>JSON API, candles, llms.txt today. Signed rounds on Robinhood Chain next.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="token">
+    <div class="tok">
+      <div class="tok-grid">
+        <div>
+          <div class="eyebrow">Robinhood Chain · 4663</div>
+          <h2>$XFLOP</h2>
+          <p class="lede">The token of the GPU-hour index. The data stays free and open; $XFLOP is for those who want to back the index that machines read.</p>
+          <div class="tok-ca"><span>CA</span><b id="ca-home" style="word-break:break-all">0x82b9519671c05e39f12b67197a6a4f14ead3116d</b><button class="btn ghost" style="padding:5px 10px;font-size:11px" onclick="navigator.clipboard.writeText('0x82b9519671c05e39f12b67197a6a4f14ead3116d');this.textContent='Copied'">Copy</button></div>
+          <div class="tok-btns"><a class="btn solid" href="https://ponsfamily.com/launchpad/0x82b9519671c05e39f12b67197a6a4f14ead3116d" target="_blank" rel="noopener">Buy on PONS</a><a class="btn ghost" href="https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da" target="_blank" rel="noopener">DexScreener ↗</a><a class="btn ghost" href="https://robinhoodchain.blockscout.com/token/0x82b9519671c05e39f12b67197a6a4f14ead3116d" target="_blank" rel="noopener">Contract on Blockscout ↗</a><a class="btn ghost" href="token.html">Token page</a><a class="btn ghost" href="https://x.com/flopx_xyz" target="_blank" rel="noopener">𝕏 @flopx_xyz</a></div>        </div>
+        <div class="tok-stats">
+          <div><span>GPUs indexed</span><b id="tk-gpus">—</b></div>
+          <div><span>Offers / run</span><b id="tk-offers">—</b></div>
+          <div><span>Update cycle</span><b>5 min</b></div>
+          <div><span>H100 index</span><b id="tk-h100">—</b></div>
+          <div><span>Sources</span><b id="tk-src">—</b></div>
+          <div><span>API</span><b>free</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="api">
+    <div class="num-eb">07 / Built for contracts and agents</div>
+    <div class="grid3">
+      <div class="panel card"><div class="ph"><span>Public API</span><em class="st live">Live</em></div><div class="ct">Read-only JSON</div>
+        <p>Latest index, per-provider medians and history. No key, CORS open.</p>
+        <pre class="code">GET /v1/index
+GET /v1/history/H100_SXM?range=7d
+GET /v1/gpus</pre><a class="more" href="docs.html#api">API reference →</a></div>
+      <div class="panel card"><div class="ph"><span>Oracle</span><em class="st">Phase 02</em></div><div class="ct">On-chain feed</div>
+        <p>Signed index rounds on Robinhood Chain (4663), so any contract can read a GPU-hour price.</p>
+        <pre class="code">// planned
+Oracle.latest("H100_SXM")</pre><a class="more" href="roadmap.html">Roadmap →</a></div>
+      <div class="panel card"><div class="ph"><span>Agents</span><em class="st">Phase 02</em></div><div class="ct">SDK + MCP server</div>
+        <p>A typed client and an MCP server, so agents can ask “cheapest 80 GB GPU right now?” and get a sourced answer.</p>
+        <pre class="code">// planned
+npx @flopx/mcp</pre><a class="more" href="roadmap.html">Roadmap →</a></div>
+    </div>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script>
+<script src="common.js"></script>
+<script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script>
+<script src="app.js"></script>
+</body>
+</html>

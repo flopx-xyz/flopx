@@ -15,7 +15,7 @@
     const { data: D, live } = await FX.load(); FX._d = D;
     const id = new URLSearchParams(location.search).get("id") || D.headline;
     const g = D.gpus.find((x) => x.gpu === id) || FX.findGpu(D.gpus, id);
-    if (!g) { $("g-title").textContent = "GPU not found"; $("g-price").innerHTML = `<a class="acc" href="index.html#board">← back to the board</a>`; return; }
+    if (!g) { $("g-title").textContent = "GPU not found"; $("g-price").innerHTML = `<a class="acc" href="overview.html#board">← back to the board</a>`; return; }
 
     document.title = `${g.label} GPU price · FLOPX`;
     $("g-eb").innerHTML = `&gt; gpu --id ${esc(g.gpu)}`;

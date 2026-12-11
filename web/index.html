@@ -3,169 +3,238 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FLOPX: GPU spot index for agents and contracts</title>
-<meta name="description" content="FLOPX publishes one price per GPU-hour from open GPU marketplaces. Read it on the board, in the terminal, over the API, or soon on Robinhood Chain.">
+<title>FLOPX: the open GPU-hour price index</title>
+<meta name="description" content="FLOPX publishes one open price per GPU hour, recalculated every 5 minutes from public listings, with list prices of cloud quantum computers next to it.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="premium.css">
-<link rel="stylesheet" href="extras.css">
-<link rel="stylesheet" href="lux.css?v=11">
-<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#050505;color:#d9d9d2;font:400 15px/1 "IBM Plex Mono",ui-monospace,monospace}
+a{color:inherit;text-decoration:none}
+.lime{color:#d2f53c}.up{color:#4ade80}.dn{color:#ff5d5d}.mu{color:#77776f}.w{color:#fff}
+.app{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;height:100vh;min-height:640px;overflow:hidden}
+*{scrollbar-color:#33332f #050505;scrollbar-width:thin}
+.bar{display:flex;align-items:center;gap:26px;min-height:46px;padding:0 20px;border-bottom:1px solid #22221f;letter-spacing:.08em;font-size:13px;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.logo{background:#d2f53c;color:#050505;font:700 22px "Barlow Condensed",sans-serif;padding:5px 12px 3px;letter-spacing:.04em}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:8px;box-shadow:0 0 10px #4ade80;animation:pulse 2s infinite}
+.dot.off{background:#ff5d5d;box-shadow:0 0 10px #ff5d5d;animation:none}
+@keyframes pulse{50%{opacity:.35}}
+.keys{margin-left:auto;display:flex;gap:6px}
+.keys a{border:1px solid #33332f;padding:7px 10px}.keys a:hover,.keys a:focus-visible{border-color:#d2f53c;outline:none}.keys b{color:#d2f53c;font-weight:500;margin-right:6px}
+.grid{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);min-height:0}
+.left{border-right:1px solid #22221f;overflow:auto}
+.right{overflow:auto}
+.hd{padding:12px 20px 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#77776f;border-bottom:1px solid #22221f;display:flex;justify-content:space-between;gap:12px}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:#050505;font-weight:400;font-size:11px;letter-spacing:.14em;color:#77776f;text-align:left;padding:10px 0 9px;border-bottom:1px solid #22221f;text-transform:uppercase}
+td{padding:0;height:39px;border-bottom:1px solid #151513;font-size:15px;white-space:nowrap}
+td:first-child,th:first-child{padding-left:20px}
+.r{text-align:right;padding-right:22px}
+.px{font:700 27px "Barlow Condensed",sans-serif;color:#fff;letter-spacing:.01em}
+#board tr{cursor:pointer}#board tr:hover td{background:#0c0d08}
+#board tr.sel td{background:#12140a}#board tr.sel td:first-child{box-shadow:inset 3px 0 0 #d2f53c}#board tr.sel .px{color:#d2f53c}
+#board tr:focus-visible{outline:1px solid #d2f53c;outline-offset:-1px}
+.rg{position:relative;width:150px;max-width:100%;height:2px;background:#33332f;margin:0 14px}.rg i{position:absolute;top:-5px;width:3px;height:12px;background:#d2f53c}
+.focus{padding:22px 24px 20px;border-bottom:1px solid #22221f}
+.focus .hd{padding:0 0 10px;border:0}
+.big{font:700 clamp(96px,13vw,190px)/.84 "Barlow Condensed",sans-serif;color:#d2f53c;margin:16px 0 14px;letter-spacing:-.01em}
+.sub{display:flex;flex-wrap:wrap;gap:10px 26px;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+.mks{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:20px}
+.mk{border:1px solid #22221f;padding:12px 14px}.mk span{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#77776f}.mk b{display:block;font:700 30px "Barlow Condensed",sans-serif;color:#fff;margin-top:8px}
+.qt td{height:35px;font-size:14px}.qt td:first-child,.qt th:first-child{padding-left:24px}.qt .r{padding-right:24px}
+.qn{padding:10px 24px 14px;font-size:12px;line-height:1.6;color:#77776f}.qn a{color:#d9d9d2;border-bottom:1px solid #44443f}
+.cmd{border-top:1px solid #22221f;padding:12px 20px;font-size:16px;line-height:1.7;max-height:190px;overflow:auto}
+.cmd .o{color:#a3a39c;white-space:pre-wrap}
+.try{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.try button{font:500 13px "IBM Plex Mono",monospace;color:#d9d9d2;background:none;border:1px solid #33332f;padding:6px 10px;cursor:pointer}
+.try button:hover,.try button:focus-visible{border-color:#d2f53c;color:#d2f53c;outline:none}
+.in{display:flex;gap:10px;align-items:center}
+.in input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:inherit;caret-color:#d2f53c}
+.in input::placeholder{color:#55554f}
+.tape{height:42px;border-top:1px solid #22221f;overflow:hidden;white-space:nowrap;font-size:13px;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center}
+.tape div{display:inline-flex;gap:38px;padding-left:38px;animation:tape 90s linear infinite}
+@keyframes tape{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.tape div,.dot{animation:none}}
+.show{display:none}
+@media (max-width:1300px){.bar .hide,th .hide{display:none}th .show{display:inline}.c-lo,.c-hi{display:none}}
+@media (max-width:900px){
+  .app{display:block;height:auto;min-height:0;overflow:visible}
+  .bar{flex-wrap:wrap;gap:8px 16px;padding:10px 14px}.bar .hide{display:none}
+  .keys{margin-left:0;width:100%;overflow-x:auto;scrollbar-width:none}
+  .grid{display:flex;flex-direction:column-reverse}
+  .left{border-right:0;overflow:visible}.right{overflow:visible}
+  .focus{padding:18px 14px}.hd{padding:12px 14px 10px}
+  td:first-child,th:first-child,.qt td:first-child,.qt th:first-child{padding-left:14px}.r,.qt .r{padding-right:14px}
+  .c-lo,.c-rg,.c-hi,.c-mk,.q-cloud,.q-bill{display:none}
+  td{font-size:14px}.px{font-size:24px}
+  .cmd{padding:12px 14px;font-size:14px;max-height:none}
+  .qn{padding:10px 14px 14px}
+  .tape{display:none}
+}
+</style>
 </head>
 <body>
-<header id="site-header"></header>
-
-<section class="hero"><div class="wrap heroin">
-  <div class="herogrid">
-    <div>
-      <div class="eyebrow"><span class="badge" id="hero-live">Live</span>gpu_spot_index · chain 4663</div>
-      <h1>The price of<br><span class="acc">compute</span>, for machines</h1>
-      <p class="lede">FLOPX turns open GPU marketplaces into one verifiable price per GPU-hour. Built to be read by contracts and AI agents, not just people.</p>
-      <div class="herocta"><a class="btn solid" href="#terminal">Open terminal</a><a class="btn ghost" href="docs.html">Read the docs</a></div>
-    </div>
-    <div class="livecard" id="livecard">
-      <div class="lc-top"><span>FLOPX INDEX</span><span id="lc-time">—</span></div>
-      <div class="lc-name" id="lc-name">H100 SXM · 80 GB</div>
-      <div class="lc-price" id="lc-price">—</div>
-      <div class="lc-spark" id="lc-spark"></div>
-      <div class="lc-rows" id="lc-rows"></div>
-      <div class="lc-switch" id="lc-switch"></div>
-    </div>
-  </div>
-  <div class="stats" id="stats" style="margin-top:56px"></div>
-</div><div class="strip"><span id="strip"></span></div></section>
-
-<main class="wrap">
-  <section class="sec" id="terminal">
-    <div class="num-eb">01 / Terminal <span id="mode"></span></div>
-    <h2>Ask the index.</h2>
-    <div class="term" id="term">
-      <div class="term-bar"><i></i><i></i><i></i><span>flopx@index:~</span></div>
-      <div class="term-out" id="term-out"></div>
-      <label class="term-in"><span class="ps">flopx&gt;</span><input id="term-input" autocomplete="off" spellcheck="false" aria-label="Terminal command"></label>
-    </div>
-    <div class="chips" id="chips"></div>
-  </section>
-
-  <section class="sec" id="index">
-    <div class="num-eb">02 / FLOPX <span id="hl-name">H100</span> index</div>
-    <div class="panel indexcard">
-      <div class="ihead">
-        <div><div class="mu small" id="hl-sub"></div><div class="price mono" id="hl-price">—</div></div>
-        <div class="tabs" id="tabs"><a data-r="24h">24H</a><a data-r="7d" class="on">7D</a><a data-r="30d">30D</a><a data-r="90d">90D</a></div>
+<div class="app">
+  <header class="bar">
+    <a class="logo" href="/" aria-label="FLOPX home">FLOPX</a>
+    <span><i class="dot" id="dot"></i><span id="live">Live</span></span>
+    <span class="mu">Open GPU-hour price index</span>
+    <a class="w" href="overview.html">About</a>
+    <span class="hide" id="cnt">&nbsp;</span>
+    <span class="mu hide" id="upd">&nbsp;</span>
+    <nav class="keys" aria-label="Sections">
+      <a href="indices.html"><b>F1</b>Index</a><a href="markets.html"><b>F2</b>Markets</a><a href="check.html"><b>F3</b>Check</a><a href="quantum.html"><b>F4</b>Quantum</a><a href="docs.html"><b>F5</b>API</a>
+    </nav>
+  </header>
+  <main class="grid">
+    <section class="left" aria-label="GPU prices">
+      <table><thead><tr><th>GPU</th><th style="white-space:nowrap;padding-right:16px">Index $/h</th><th>24h</th><th class="r c-lo">Low</th><th class="c-rg" style="padding-left:14px"><span class="hide">Where the index sits</span><span class="show">Low to high</span></th><th class="c-hi">High</th><th class="r">Listed</th><th class="r c-mk">Mkts</th></tr></thead>
+      <tbody id="board"><tr><td colspan="8" class="mu">Loading…</td></tr></tbody></table>
+    </section>
+    <section class="right">
+      <div class="focus" aria-live="polite">
+        <div class="hd"><span id="f-name">&nbsp;</span><span>USD per GPU hour</span></div>
+        <div class="big" id="f-px">–</div>
+        <div class="sub" id="f-sub">&nbsp;</div>
+        <div class="mks" id="f-mk"></div>
       </div>
-      <div id="chart"></div>
-    </div>
+      <div class="hd"><span>Quantum · price of 1,000 clean shots</span><span id="q-h">&nbsp;</span></div>
+      <table class="qt"><thead><tr><th>Machine</th><th class="q-cloud">Cloud</th><th class="r q-bill">Bill</th><th class="r">Clean</th><th class="r">$ / 1k clean</th></tr></thead>
+      <tbody id="qt"><tr><td colspan="5" class="mu">Loading…</td></tr></tbody></table>
+      <p class="qn">An estimate from list prices and the gate fidelities each maker states, not a measurement. <a href="quantum.html">How it is counted</a></p>
+    </section>
+  </main>
+  <section class="cmd" aria-label="Command line">
+    <div id="out"><div class="o">FLOPX is one open price per GPU-hour, rebuilt every 5 minutes from public listings, with list prices of quantum computers next to it. <a class="w" href="overview.html">Read more</a>
+Type <span class="w">help</span>, or press a button below.</div></div>
+    <form class="in" id="form" autocomplete="off"><label class="lime" for="cli">flopx&gt;</label><input id="cli" spellcheck="false" autocapitalize="off" placeholder="check h100 2.80" aria-label="Command"></form>
+    <div class="try" id="try" aria-label="Commands to try"><button type="button">check h100 2.80</button><button type="button">need 1000 200</button><button type="button">depth</button><button type="button">quantum 1000 200</button><button type="button">help</button></div>
   </section>
+  <div class="tape" aria-hidden="true"><div id="tape"></div></div>
+</div>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (v, d = 2) => v == null ? "–" : "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const norm = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const chg = (v) => v == null ? `<span class="mu">–</span>` : `<span class="${v > 0 ? "up" : v < 0 ? "dn" : "mu"}">${v > 0 ? "▲" : v < 0 ? "▼" : "■"} ${Math.abs(v).toFixed(1)}%</span>`;
+  const get = (p) => fetch(BASE + p).then((r) => r.json().then((j) => ({ ok: r.ok, j })));
+  let gpus = [], sel = "H100_SXM", qShots = 1000, qG2 = 200;
+  const find = (q) => { const k = norm(q); return gpus.find((g) => norm(g.gpu) === k) || gpus.find((g) => norm(g.label) === k) || gpus.find((g) => norm(g.gpu).startsWith(k) || norm(g.label).startsWith(k)); };
 
-  <section class="sec" id="board">
-    <div class="num-eb">03 / Compute price board</div>
-    <h2>Every GPU-hour, one number.</h2>
-    <div class="panel tablewrap"><table>
-      <thead><tr><th>GPU</th><th>VRAM</th><th>Index</th><th>$/GB·hr</th><th>24h</th><th>Providers</th><th>Range</th><th>Available now</th></tr></thead>
-      <tbody id="rows"></tbody></table></div>
-  </section>
+  function focus() {
+    const g = gpus.find((x) => x.gpu === sel) || gpus[0];
+    if (!g) return;
+    sel = g.gpu;
+    $("f-name").textContent = g.label + " · index now";
+    $("f-px").textContent = usd(g.index);
+    $("f-sub").innerHTML = `<span>24h ${chg(g.change24h)}</span><span class="mu">Low <b class="w">${usd(g.min)}</b></span><span class="mu">High <b class="w">${usd(g.max)}</b></span><span class="mu">Listed <b class="w">${esc(g.offers)}</b></span>`;
+    $("f-mk").innerHTML = Object.entries(g.byProvider || {}).sort((a, b) => a[1] - b[1]).map(([k, v]) => `<div class="mk"><span>${esc(k)}</span><b>${usd(v)}</b></div>`).join("");
+    for (const tr of $("board").children) tr.classList.toggle("sel", tr.dataset.gpu === sel);
+  }
+  function board() {
+    $("board").innerHTML = gpus.map((g) => { const p = g.max > g.min ? ((g.index - g.min) / (g.max - g.min)) * 100 : 50;
+      return `<tr data-gpu="${esc(g.gpu)}" tabindex="0"><td class="w">${esc(g.label)}</td><td class="px">${usd(g.index)}</td><td>${chg(g.change24h)}</td><td class="mu r c-lo">${usd(g.min)}</td><td class="c-rg"><div class="rg"><i style="left:${Math.min(100, Math.max(0, p)).toFixed(0)}%"></i></div></td><td class="mu c-hi">${usd(g.max)}</td><td class="r">${esc(g.offers)}</td><td class="r mu c-mk">${esc(g.providers)}</td></tr>`; }).join("");
+    const t = gpus.map((g) => `<span>${esc(g.label)} <b class="w">${usd(g.index)}</b> ${chg(g.change24h)}</span>`).join("");
+    $("tape").innerHTML = t + t;
+    focus();
+  }
+  function load() {
+    return get("/v1/index").then(({ j }) => {
+      gpus = j.gpus || [];
+      const nm = new Set(gpus.flatMap((g) => Object.keys(g.supply || {}))).size;
+      $("cnt").textContent = `${gpus.length} GPUs · ${nm} marketplaces`;
+      const age = Math.round((Date.now() - Date.parse(j.updatedAt)) / 60000);
+      $("upd").textContent = `Updated ${String(j.updatedAt).slice(11, 16)} UTC · every 5 min`;
+      const stale = !(age < 20);
+      $("dot").classList.toggle("off", stale); $("live").textContent = stale ? "Stale" : "Live";
+      board();
+    }).catch(() => { $("dot").classList.add("off"); $("live").textContent = "Offline"; if (!gpus.length) $("board").innerHTML = `<tr><td colspan="8" class="mu">Could not load /v1/index.</td></tr>`; });
+  }
+  function quantum() {
+    $("q-h").textContent = `${qShots.toLocaleString("en-US")} shots · ${qG2.toLocaleString("en-US")} two-qubit gates`;
+    return get(`/v1/quantum/clean?shots=${qShots}&gates_1q=40&gates_2q=${qG2}`).then(({ ok, j }) => {
+      if (!ok) throw new Error(j.error || "error");
+      const short = (v) => String(v).replace("AWS Braket", "AWS").replace("Azure Quantum", "Azure");
+      $("qt").innerHTML = j.rows.map((r) => `<tr><td class="w">${esc(r.system)}</td><td class="mu q-cloud">${esc(short(r.via))}</td><td class="r q-bill">${usd(r.cost)}</td><td class="r">${r.cleanShare * 100 >= 1 ? (r.cleanShare * 100).toFixed(0) : "<1"}%</td><td class="r lime">${r.cleanShots >= 1 ? usd(r.perCleanShot * 1000) : "–"}</td></tr>`).join("");
+      return j;
+    }).catch((e) => { $("qt").innerHTML = `<tr><td colspan="5" class="mu">Could not load quantum prices.</td></tr>`; throw e; });
+  }
+  $("board").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-gpu]"); if (tr) { sel = tr.dataset.gpu; focus(); } });
+  $("board").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { const tr = e.target.closest("tr[data-gpu]"); if (tr) { e.preventDefault(); sel = tr.dataset.gpu; focus(); } } });
 
-  <section class="sec" id="heat">
-    <div class="num-eb">04 / Heatmap · GPU × provider</div>
-    <h2>Where it's cheaper.</h2>
-    <p class="mu sub">Each cell is a provider's median price. A stronger shade means cheaper than the GPU's index, a fainter one means pricier.</p>
-    <div class="panel heatwrap" id="heatmap"></div>
-  </section>
+  // command line
+  const out = $("out"), hist = []; let hi = 0;
+  const say = (html, cls = "o") => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; out.appendChild(d); while (out.children.length > 40) out.firstChild.remove(); out.parentElement.scrollTop = out.parentElement.scrollHeight; };
+  const HELP = `<span class="w">check &lt;gpu&gt; &lt;price&gt; [count]</span>  is a quoted price cheap among the offers listed now
+<span class="w">gpu &lt;name&gt;</span>                    show one GPU in the big panel
+<span class="w">quantum [shots] [gates]</span>       price of clean shots, for a circuit of that many two-qubit gates
+<span class="w">need &lt;clean shots&gt; [gates]</span>    shots to buy so that this many have no gate error, and the bill
+<span class="w">depth</span>                         two-qubit gates at which half the shots hit a gate error
+<span class="w">list</span>                          GPU names
+<span class="w">clear</span>                         clear this window`;
+  async function run(line) {
+    const a = line.trim().split(/\s+/), c = (a[0] || "").toLowerCase();
+    if (!c) return;
+    if (c === "help" || c === "?") return say(HELP);
+    if (c === "clear") { out.innerHTML = ""; return; }
+    if (c === "list") return say(esc(gpus.map((g) => g.label).join(" · ")));
+    if (c === "gpu") { const g = find(a.slice(1).join(" ")); if (!g) return say(`unknown GPU. Type <span class="w">list</span>.`); sel = g.gpu; focus(); return say(`${esc(g.label)}: ${usd(g.index)}/h, low ${usd(g.min)}, high ${usd(g.max)}, ${esc(g.offers)} listed`); }
+    if (c === "quantum") {
+      const s = a[1] ? Number(a[1]) : qShots, g2 = a[2] ? Number(a[2]) : qG2;
+      if (!Number.isInteger(s) || s < 1 || s > 1e6 || !Number.isInteger(g2) || g2 < 0 || g2 > 1e5) return say("usage: quantum [shots 1..1000000] [two-qubit gates 0..100000]");
+      qShots = s; qG2 = g2;
+      try { const j = await quantum(); const r = j.rows[0]; return say(r ? `cheapest clean shots: ${esc(r.system)} (${esc(r.via)}), ${usd(r.perCleanShot * 1000)} per 1,000. An estimate, not a measurement.` : "no rows"); } catch { return say("could not load quantum prices"); }
+    }
+    if (c === "need") {
+      const n = a[1] ? Number(a[1]) : 1000, g2 = a[2] ? Number(a[2]) : qG2, nf = (v) => Number(v).toLocaleString("en-US");
+      if (!Number.isInteger(n) || n < 1 || n > 1e6 || !Number.isInteger(g2) || g2 < 0 || g2 > 1e5) return say("usage: need &lt;clean shots 1..1000000&gt; [two-qubit gates 0..100000], for example: need 1000 200");
+      try {
+        const { ok, j } = await get(`/v1/quantum/need?clean_shots=${n}&gates_1q=40&gates_2q=${g2}`);
+        if (!ok) return say(esc(j.error || "error"));
+        const rows = j.rows.filter((r) => r.cost != null).slice(0, 5);
+        if (!rows.length) return say("too few shots survive this circuit to price it");
+        return say(`for ${nf(n)} shots with no gate error through ${nf(g2)} two-qubit gates:\n` + rows.map((r) => `<span class="w">${esc(r.system)}</span> (${esc(r.via)})  buy ${nf(r.shots)} shots · <span class="lime">${usd(r.cost)}</span>`).join("\n")
+          + `\nAn estimate, not a measurement · <a class="w" href="quantum.html?g2=${g2}&clean=${n}#need">open</a>`);
+      } catch { return say("could not load quantum prices"); }
+    }
+    if (c === "depth") {
+      try {
+        const { ok, j } = await get("/v1/quantum/clean?shots=1000&gates_1q=0&gates_2q=1");
+        if (!ok) return say(esc(j.error || "error"));
+        const seen = new Set(), rows = j.rows.filter((r) => !seen.has(r.system) && seen.add(r.system)).sort((x, y) => y.halfDepth2q - x.halfDepth2q);
+        return say("two-qubit gates before half the shots hit a gate error:\n" + rows.map((r) => `<span class="w">${esc(r.system)}</span>  ${esc(r.halfDepth2q)} gates · stated fidelity ${(r.f2 * 100).toFixed(2)}%`).join("\n")
+          + `\nAn estimate from each maker's stated fidelity, not a measurement · <a class="w" href="quantum.html#clean">open</a>`);
+      } catch { return say("could not load quantum prices"); }
+    }
+    if (c === "check") {
+      const price = Number(a[a.length - 1]), maybeCount = a.length > 3 && /^\d+$/.test(a[a.length - 1]) && /^[\d.]+$/.test(a[a.length - 2]);
+      const p = maybeCount ? Number(a[a.length - 2]) : price, count = maybeCount ? Number(a[a.length - 1]) : 0;
+      const g = find(a.slice(1, maybeCount ? -2 : -1).join(" "));
+      if (!g || !(p > 0)) return say("usage: check &lt;gpu&gt; &lt;price per hour&gt; [count], for example: check h100 2.80");
+      try {
+        const { ok, j } = await get(`/v1/check?gpu=${encodeURIComponent(g.gpu)}&price=${p}${count ? `&count=${count}` : ""}`);
+        if (!ok) return say(esc(j.error || "error"));
+        if (j.verdict === "no-offers") return say(`no ${esc(j.label)} is listed right now. Index: ${usd(j.index)}/h.`);
+        let t = `${usd(j.price)}/h is cheaper than <span class="w">${esc(j.cheaperThanPct)}%</span> of the ${esc(j.units)} ${esc(j.label)} listed now · <span class="${j.vsIndexPct < 0 ? "up" : "dn"}">${Math.abs(j.vsIndexPct).toFixed(1)}% ${j.vsIndexPct < 0 ? "under" : "over"}</span> the index`;
+        if (j.fill && j.fill.filled) t += `\nthe cheapest ${esc(j.fill.filled)} average ${usd(j.fill.avgPrice)}/h; a listed GPU may already be rented`;
+        sel = g.gpu; focus();
+        return say(t + ` · <a class="w" href="check.html?gpu=${encodeURIComponent(g.gpu)}&price=${p}${count ? `&count=${count}` : ""}">open</a>`);
+      } catch { return say("could not reach /v1/check"); }
+    }
+    say(`unknown command. Type <span class="w">help</span>.`);
+  }
+  $("form").addEventListener("submit", (e) => { e.preventDefault(); const v = $("cli").value; $("cli").value = ""; if (!v.trim()) return; hist.push(v); hi = hist.length; say(`<span class="lime">flopx&gt;</span> ${esc(v)}`, "w"); run(v); });
+  $("cli").addEventListener("keydown", (e) => { if (e.key === "ArrowUp" && hi > 0) { e.preventDefault(); $("cli").value = hist[--hi]; } else if (e.key === "ArrowDown" && hi < hist.length) { e.preventDefault(); $("cli").value = hist[++hi] || ""; } });
+  $("try").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const v = b.textContent; hist.push(v); hi = hist.length; say(`<span class="lime">flopx&gt;</span> ${esc(v)}`, "w"); run(v); });
+  document.addEventListener("keydown", (e) => { const m = /^F([1-5])$/.exec(e.key); if (m && !e.ctrlKey && !e.altKey && !e.metaKey) { const a = document.querySelectorAll(".keys a")[m[1] - 1]; if (a) { e.preventDefault(); location.href = a.href; } } });
 
-  <section class="sec" id="calc">
-    <div class="num-eb">05 / Calculator</div>
-    <h2>What will it cost?</h2>
-    <div class="panel calc">
-      <div class="calc-in">
-        <label>Min VRAM per GPU<select id="c-vram"><option value="0">any</option><option>16</option><option value="24" selected>24</option><option>32</option><option>48</option><option>80</option><option>141</option><option>192</option></select></label>
-        <label>GPUs<input id="c-n" type="number" min="1" max="64" value="1"></label>
-        <label>Hours / day<input id="c-h" type="number" min="1" max="24" value="24"></label>
-        <label>Days<input id="c-d" type="number" min="1" max="365" value="30"></label>
-      </div>
-      <div id="calc-out"></div>
-    </div>
-  </section>
-
-  <section class="sec" id="arch">
-    <div class="num-eb">06 / Architecture</div>
-    <h2>From marketplace to contract.</h2>
-    <p class="mu sub">Every 5 minutes, open feeds flow through one deterministic pipeline. Same inputs, same index, anyone can recompute it.</p>
-    <div class="panel arch">
-      <svg viewBox="0 0 1080 260" role="img" aria-label="Data pipeline: sources, normalize, index, store, outputs">
-        <g class="wires">
-          <path class="wire" d="M190,70 C240,70 240,130 290,130"/><path class="wire" d="M190,190 C240,190 240,130 290,130"/>
-          <path class="wire" d="M470,130 L530,130"/><path class="wire" d="M710,130 L770,130"/>
-          <path class="wire" d="M890,130 C920,130 920,60 950,60"/><path class="wire" d="M890,130 L950,130"/><path class="wire" d="M890,130 C920,130 920,200 950,200"/>
-          <path class="flow" d="M190,70 C240,70 240,130 290,130"/><path class="flow" d="M190,190 C240,190 240,130 290,130" style="animation-delay:-1.1s"/>
-          <path class="flow" d="M470,130 L530,130" style="animation-delay:-.4s"/><path class="flow" d="M710,130 L770,130" style="animation-delay:-.8s"/>
-          <path class="flow" d="M890,130 C920,130 920,60 950,60"/><path class="flow" d="M890,130 L950,130" style="animation-delay:-.6s"/><path class="flow" d="M890,130 C920,130 920,200 950,200" style="animation-delay:-1.3s"/>
-        </g>
-        <g class="node"><rect x="20" y="40" width="170" height="60" rx="10"/><text x="40" y="66">Akash Network</text><text class="t2" x="40" y="86">on-chain bids</text></g>
-        <g class="node"><rect x="20" y="160" width="170" height="60" rx="10"/><text x="40" y="186">Lium</text><text class="t2" x="40" y="206">public nodes feed</text></g>
-        <g class="node"><rect x="290" y="95" width="180" height="70" rx="10"/><text x="310" y="124">Normalize</text><text class="t2" x="310" y="146">19 GPU ids · $/GPU·hr</text></g>
-        <g class="node hot"><rect x="530" y="95" width="180" height="70" rx="10"/><text x="550" y="124">Index v2</text><text class="t2" x="550" y="146">median of medians</text></g>
-        <g class="node"><rect x="770" y="95" width="120" height="70" rx="10"/><text x="790" y="124">D1</text><text class="t2" x="790" y="146">history</text></g>
-        <g class="node"><rect x="950" y="35" width="120" height="50" rx="10"/><text x="968" y="65">API</text></g>
-        <g class="node"><rect x="950" y="105" width="120" height="50" rx="10"/><text x="968" y="135">Agents</text></g>
-        <g class="node"><rect x="950" y="175" width="120" height="50" rx="10"/><text x="968" y="205">Oracle ·soon</text></g>
-      </svg>
-      <div class="archgrid">
-        <div><b>Collect</b><p>Cron every 5 min on Cloudflare's edge. A failing source never breaks a run.</p></div>
-        <div><b>Normalize</b><p>“H100 80GB HBM3”, “h100 SXM5” → <code class="acc">H100_SXM</code>. Spot and MIG slices out.</p></div>
-        <div><b>Aggregate</b><p>Outliers dropped, one vote per provider, median of provider medians.</p></div>
-        <div><b>Publish</b><p>JSON API, candles, llms.txt today. Signed rounds on Robinhood Chain next.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="token">
-    <div class="tok">
-      <div class="tok-grid">
-        <div>
-          <div class="eyebrow">Robinhood Chain · 4663</div>
-          <h2>$XFLOP</h2>
-          <p class="lede">The token of the GPU-hour index. The data stays free and open; $XFLOP is for those who want to back the index that machines read.</p>
-          <div class="tok-ca"><span>CA</span><b id="ca-home" style="word-break:break-all">0x82b9519671c05e39f12b67197a6a4f14ead3116d</b><button class="btn ghost" style="padding:5px 10px;font-size:11px" onclick="navigator.clipboard.writeText('0x82b9519671c05e39f12b67197a6a4f14ead3116d');this.textContent='Copied'">Copy</button></div>
-          <div class="tok-btns"><a class="btn solid" href="https://ponsfamily.com/launchpad/0x82b9519671c05e39f12b67197a6a4f14ead3116d" target="_blank" rel="noopener">Buy on PONS</a><a class="btn ghost" href="https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da" target="_blank" rel="noopener">DexScreener ↗</a><a class="btn ghost" href="https://robinhoodchain.blockscout.com/token/0x82b9519671c05e39f12b67197a6a4f14ead3116d" target="_blank" rel="noopener">Contract on Blockscout ↗</a><a class="btn ghost" href="token.html">Token page</a><a class="btn ghost" href="https://x.com/flopx_xyz" target="_blank" rel="noopener">𝕏 @flopx_xyz</a></div>        </div>
-        <div class="tok-stats">
-          <div><span>GPUs indexed</span><b id="tk-gpus">—</b></div>
-          <div><span>Offers / run</span><b id="tk-offers">—</b></div>
-          <div><span>Update cycle</span><b>5 min</b></div>
-          <div><span>H100 index</span><b id="tk-h100">—</b></div>
-          <div><span>Sources</span><b id="tk-src">—</b></div>
-          <div><span>API</span><b>free</b></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="api">
-    <div class="num-eb">07 / Built for contracts and agents</div>
-    <div class="grid3">
-      <div class="panel card"><div class="ph"><span>Public API</span><em class="st live">Live</em></div><div class="ct">Read-only JSON</div>
-        <p>Latest index, per-provider medians and history. No key, CORS open.</p>
-        <pre class="code">GET /v1/index
-GET /v1/history/H100_SXM?range=7d
-GET /v1/gpus</pre><a class="more" href="docs.html#api">API reference →</a></div>
-      <div class="panel card"><div class="ph"><span>Oracle</span><em class="st">Phase 02</em></div><div class="ct">On-chain feed</div>
-        <p>Signed index rounds on Robinhood Chain (4663), so any contract can read a GPU-hour price.</p>
-        <pre class="code">// planned
-Oracle.latest("H100_SXM")</pre><a class="more" href="roadmap.html">Roadmap →</a></div>
-      <div class="panel card"><div class="ph"><span>Agents</span><em class="st">Phase 02</em></div><div class="ct">SDK + MCP server</div>
-        <p>A typed client and an MCP server, so agents can ask “cheapest 80 GB GPU right now?” and get a sourced answer.</p>
-        <pre class="code">// planned
-npx @flopx/mcp</pre><a class="more" href="roadmap.html">Roadmap →</a></div>
-    </div>
-  </section>
-</main>
-
-<footer id="site-footer"></footer>
-<script src="snapshot.js"></script>
-<script src="common.js"></script>
-<script src="fx.js?v=4"></script>
-<script src="lux.js?v=6"></script>
-<script src="app.js"></script>
+  load(); quantum().catch(() => {});
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+})();
+</script>
 </body>
 </html>

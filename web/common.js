@@ -14,7 +14,7 @@
   const X_URL = "https://x.com/flopx_xyz";
   const GH_URL = "https://github.com/flopx-xyz/flopx";
   const NAV = [
-    ["index.html", "Index"], ["markets.html", "Markets"], ["index.html#terminal", "Terminal"],
+    ["index.html", "Terminal"], ["overview.html", "Index"], ["markets.html", "Markets"],
     ["fit.html", "Model fit"], ["ask.html", "Ask"], ["docs.html", "Docs"], ["roadmap.html", "Roadmap"], ["changelog.html", "Changelog"],
   ];
 
@@ -151,7 +151,7 @@
         <div class="fbrand"><a class="logo" href="index.html"><img src="logo.svg" alt="" width="28" height="28"><span>FLOPX</span></a>
           <p>One verifiable price per GPU-hour from open GPU marketplaces. Built for AI agents and smart contracts.</p>
           <div class="fsoc"><a href="${GH_URL}" target="_blank" rel="noopener" aria-label="GitHub">${GH_ICON}</a><a href="${X_URL}" target="_blank" rel="noopener" aria-label="X">${X_ICON}</a></div></div>
-        <div><b>Index</b><a href="index.html#board">Board</a><a href="markets.html">Markets</a><a href="index.html#heat">Heatmap</a><a href="availability.html">Availability</a><a href="index.html#calc">Calculator</a><a href="fit.html">Model fit</a><a href="receipt.html">Receipt</a><a href="tokens.html">Token prices</a></div>
+        <div><b>Index</b><a href="overview.html#board">Board</a><a href="markets.html">Markets</a><a href="overview.html#heat">Heatmap</a><a href="availability.html">Availability</a><a href="overview.html#calc">Calculator</a><a href="fit.html">Model fit</a><a href="receipt.html">Receipt</a><a href="tokens.html">Token prices</a></div>
         <div><b>Build</b><a href="docs.html">Docs</a><a href="docs.html#api">API reference</a><a href="docs.html#x402">Pay per answer</a><a href="widget.html">Widget and badge</a><a href="account.html">API key</a><a href="ask.html">Ask AI</a></div>
         <div><b>Token</b><a href="token.html">$XFLOP</a><a href="https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da" target="_blank" rel="noopener">DexScreener</a><a href="https://ponsfamily.com/launchpad/${CA}" target="_blank" rel="noopener">Pons</a><a href="docs.html#oracle">Oracle</a></div>
         <div><b>FLOPX</b><a href="why.html">Why FLOPX</a><a href="indices.html">Indices</a><a href="providers.html">Providers</a><a href="numbers.html">Numbers</a><a href="report.html">Weekly report</a><a href="settlement.html">Settlement price</a><a href="cloud.html">Open market vs cloud</a><a href="check.html">Price check</a><a href="quantum.html">Quantum prices</a><a href="quantum-cost.html">Quantum cost guide</a><a href="quantum-gap.html">Quantum gap</a><a href="volatility.html">Volatility</a><a href="method-v4.html">Method v4</a><a href="calc.html">Calculator</a><a href="pro.html">Paid tools</a><a href="roadmap.html">Roadmap</a><a href="changelog.html">Changelog</a><a href="status.html">Status</a><a href="quality.html">Data quality</a><a href="verify.html">Verify</a><a href="oracle.html">Oracle tracking</a><a href="contracts.html">Contracts</a><a href="build.html">Build on the oracle</a><a href="${GH_URL}" target="_blank" rel="noopener">GitHub</a><a href="${X_URL}" target="_blank" rel="noopener">X</a></div>
@@ -169,8 +169,8 @@
       try {
         const d = await fetch("/v1/index").then((r) => r.json());
         const g = d.gpus.find((g) => g.gpu.toLowerCase().replace(/_/g, "").includes(q) || g.label.toLowerCase().replace(/\s+/g, "").includes(q));
-        location.href = g ? `gpu.html?id=${g.gpu}` : "index.html#board";
-      } catch { location.href = "index.html#board"; }
+        location.href = g ? `gpu.html?id=${g.gpu}` : "overview.html#board";
+      } catch { location.href = "overview.html#board"; }
     };
   }
 
