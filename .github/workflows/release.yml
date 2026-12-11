@@ -1,0 +1,29 @@
+# A GitHub release for every version tag, with the entry from web/changelog.html as its notes.
+# Runs when a tag vX.Y.Z is pushed. Run it by hand to add releases for tags that have none yet.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Create releases that are missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then tags="${{ github.ref_name }}"; else tags="$(git tag --sort=creatordate)"; fi
+          for t in $tags; do
+            if gh release view "$t" >/dev/null 2>&1; then continue; fi
+            if node scripts/release-notes.mjs "$t" > notes.md 2>/dev/null; then gh release create "$t" --title "$t" --notes-file notes.md --verify-tag
+            else echo "no changelog entry for $t, skipped"; fi
+          done

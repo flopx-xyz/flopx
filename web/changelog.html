@@ -29,6 +29,11 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.56.0"><span class="ver">v0.56.0</span><time class="date" datetime="2026-12-11">2026-12-11</time></h2>
+    <ul>
+      <li><b>MCP: <code>quantum_need</code>.</b> An AI assistant can now answer "how many shots do I have to buy to keep 1,000 clean ones?" by itself. It reads <code>/v1/quantum/need</code> and answers in plain sentences, one line per machine with the shots to buy and the bill.</li>
+      <li><b>A GitHub release for every version.</b> Each version tag now gets a release on GitHub with its entry from this changelog as the notes, made automatically when the tag is pushed. Until now the tags were there but only one release was.</li>
+    </ul>
     <h2 id="v0.55.0"><span class="ver">v0.55.0</span><time class="date" datetime="2026-12-11">2026-12-11</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/f79bf0f0ac5ad12f04285807eaa174e382b3b7a7" target="_blank" rel="noopener">commit f79bf0f</a></h2>
     <ul>
       <li><b>How many shots do you have to buy?</b> The clean-shot estimate on <a href="/quantum">Quantum prices</a>, turned around. Say how many shots with no gate error you want and a new section shows how many shots each machine has to run to leave that many, and the bill for one task of that size. For 1,000 clean shots through 40 one-qubit and 200 two-qubit gates: 2,248 shots on IonQ Forte, 2,837 on Rigetti Cepheus, 13,883 on AQT IBEX-Q1.</li>

@@ -52,6 +52,15 @@ export function checkText(d) {
   return lines.join("\n");
 }
 /** One /v1/quantum/clouds answer as plain sentences. */
+/** Plain sentences for /v1/quantum/need. */
+export function needText(d) {
+  const n = (v) => Number(v).toLocaleString("en-US");
+  const lines = d.rows.map((r) => r.shots == null ? `${r.system} (${r.via}): too few shots survive this circuit to price it.`
+    : `${r.system} (${r.via}): buy ${n(r.shots)} shots, ${money(r.cost)} for one task; ${(r.cleanShare * 100).toFixed(1)}% of shots have no gate error.`);
+  return `For ${n(d.cleanShots)} shot(s) with no gate error through ${d.gates1q} one-qubit and ${d.gates2q} two-qubit gates, smallest bill first:\n` + lines.join("\n")
+    + `\nAn estimate and an average, from stated gate fidelities (checked ${d.fidelityChecked}). One task is priced; clouds limit the shots in a task and each extra task adds its fee. Readout, idle errors and routing overhead are not counted, so real machines need more.\nPage: https://flopx.xyz/quantum`;
+}
+
 export function cloudsText(d) {
   const m = (x) => "$" + Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   if (!d.machines?.length) return "No machine is listed in more than one cloud right now.";
@@ -226,6 +235,25 @@ const TOOLS = [
       const d = await api(`/v1/quantum/clean?shots=${sh}&gates_1q=${g1}&gates_2q=${g2}`);
       const lines = d.rows.map((r) => `${r.system} (${r.via}): ${(r.cleanShare * 100).toFixed(1)}% of shots with no gate error, $${r.perCleanShot} per clean shot ($${r.perShot} per shot, ${money(r.cost)} for the task); half the shots are lost at ${r.halfDepth2q} two-qubit gates.`);
       return { text: `One task of ${sh} shot(s), ${g1} one-qubit and ${g2} two-qubit gates, cheapest clean shot first:\n` + lines.join("\n") + `\nEstimate from stated gate fidelities (checked ${d.fidelityChecked}); readout, idle errors and routing overhead are not counted, so real numbers are lower.\nPage: https://flopx.xyz/quantum`, data: d.rows };
+    },
+  },
+  {
+    name: "quantum_need",
+    description: "How many shots to buy on each quantum computer so that, on average, a wanted number of them have no gate error, and the bill for one task of that size. The clean-shot estimate turned around: shots = clean_shots / (f1^gates_1q * f2^gates_2q) from the maker's stated gate fidelities. An estimate, not a measurement: readout, idle errors and routing overhead are not counted, so real machines need more.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        clean_shots: { type: "number", description: "shots with no gate error wanted", default: 1000 },
+        gates_1q: { type: "number", description: "one-qubit gates in one circuit", default: 0 },
+        gates_2q: { type: "number", description: "two-qubit gates in one circuit", default: 0 },
+        error_mitigation: { type: "boolean", description: "price IonQ on Azure Quantum with error mitigation on, as it is by default there", default: true },
+      },
+      required: ["gates_2q"],
+    },
+    async run({ clean_shots, gates_1q, gates_2q, error_mitigation }) {
+      const c = Math.min(whole(clean_shots, 1000), 1e6), g1 = Math.min(count(gates_1q) ?? 0, 1e5), g2 = Math.min(count(gates_2q) ?? 0, 1e5);
+      const d = await api(`/v1/quantum/need?clean_shots=${c}&gates_1q=${g1}&gates_2q=${g2}${error_mitigation === false ? "&mitigation=0" : ""}`);
+      return { text: needText(d), data: d.rows };
     },
   },
   {

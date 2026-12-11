@@ -5,6 +5,7 @@ import { parseGeckoPool, tokenStats, tokenStatsSafe, ownStats, STATS_MAX_AGE } f
 import { ethUsdFromSlot0, ethUsdOnChain } from "../src/swaps.js";
 import { burnSummary } from "../src/x402.js";
 import { badgeSvg, badgeGpu, badgePrice } from "../src/badge.js";
+import { md, entries, notes } from "../scripts/release-notes.mjs";
 import { buildReport, reportPeriod } from "../src/report.js";
 import { buildSettlement, settlementTime } from "../src/settlement.js";
 import { buildHistory } from "../src/uptime.js";
@@ -649,6 +650,12 @@ tests.push(
     for (const r of rows) eq(r.shots >= 1000 && Math.floor(r.shots * Math.pow(r.f2, 200) + 1e-6) >= 1000, true, "the shots bought leave the clean shots asked for");
     eq(cleanNeed(sys, 1000, 0, 0).every((r) => r.shots === 1000 && r.overhead === 1), true, "no gates: buy what you want");
     eq(cleanNeed(sys, 1000, 0, 100000).every((r) => r.shots === null && r.cost === null), true, "nothing survives: no price");
+  }],
+  ["release notes: a changelog entry as Markdown", () => {
+    eq(md('<b>In the API.</b> <code>/v1/x?a=&amp;b=</code> on <a href="/quantum">Quantum prices</a>'), "**In the API.** `/v1/x?a=&b=` on [Quantum prices](https://flopx.xyz/quantum)");
+    const e = entries('<h2 id="v0.9"><span class="ver">v0.9</span><time class="date" datetime="2026-12-01">2026-12-01</time></h2>\n<ul>\n<li>One</li>\n<li><b>Two</b></li>\n</ul>');
+    eq(e, [{ ver: "v0.9.0", date: "2026-12-01", items: ["One", "**Two**"] }]);
+    eq(notes(e[0]), "- One\n- **Two**\n\n2026-12-01 · [Changelog](https://flopx.xyz/changelog#v0.9.0)\n");
   }],
   ["price check with a count: the cheapest listed GPUs are taken first", () => {
     const row = { gpu: "H100_SXM", label: "H100 SXM", index: 3 };
