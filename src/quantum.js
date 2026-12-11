@@ -122,6 +122,27 @@ export function cleanTable(systems, shots = 1000, gates1q = 0, gates2q = 0) {
 }
 
 /**
+ * The clean-shot table turned around: how many shots to buy so that, on average, `clean` of them have no gate error,
+ * and what one task of that many shots costs. Same rule as cleanTable: cleanShare = f1^gates1q * f2^gates2q.
+ * A share so small that the task would pass a billion shots gives shots and cost of null.
+ * @returns {{system:string, via:string, cleanShare:number, shots:number|null, cost:number|null, overhead:number|null, f1:number, f2:number, source:string}[]}  cheapest first
+ */
+export function cleanNeed(systems, clean = 1000, gates1q = 0, gates2q = 0) {
+  const r = (v, d) => Math.round(v * 10 ** d) / 10 ** d, rows = [];
+  for (const s of systems) {
+    const f = FIDELITY[s.system];
+    if (!f) continue;
+    const perTask = s.perTask > 0 && s.perShot > 0, perGate = s.per1qGateShot > 0 && s.perProgramMin > 0;
+    if (!perTask && !perGate) continue;
+    const share = cleanShare(f, gates1q, gates2q), raw = Math.ceil(clean / share - 1e-9), shots = raw <= 1e9 ? raw : null;
+    const cost = shots == null ? null : perTask ? s.perTask + s.perShot * shots : gateCost(s, gates1q, gates2q, shots).cost;
+    rows.push({ system: s.system, via: s.via, cleanShare: r(share, 4), shots, cost: cost == null ? null : r(cost, 2),
+      overhead: shots == null ? null : r(shots / clean, 2), f1: f.f1, f2: f.f2, source: f.source });
+  }
+  return rows.sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity));
+}
+
+/**
  * The same systems with error mitigation on where the price list has a line for it: on the per-gate
  * rows the gate prices stay and the minimum per program rises. Azure Quantum has it on by default for IonQ,
  * so this is the bill a program gets unless it switches mitigation off. Rows without such a line are returned as they are.

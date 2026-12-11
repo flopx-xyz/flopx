@@ -29,6 +29,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.55.0"><span class="ver">v0.55.0</span><time class="date" datetime="2026-12-11">2026-12-11</time></h2>
+    <ul>
+      <li><b>How many shots do you have to buy?</b> The clean-shot estimate on <a href="/quantum">Quantum prices</a>, turned around. Say how many shots with no gate error you want and a new section shows how many shots each machine has to run to leave that many, and the bill for one task of that size. For 1,000 clean shots through 40 one-qubit and 200 two-qubit gates: 2,248 shots on IonQ Forte, 2,837 on Rigetti Cepheus, 13,883 on AQT IBEX-Q1.</li>
+      <li><b>An estimate and an average.</b> A real run gives a few more or a few less. One task is priced; clouds limit the shots in a task, and each extra task adds its fee. Readout errors, idle time, crosstalk and routing gates are not counted, so real machines need more shots than this.</li>
+      <li><b>In the API.</b> <code>/v1/quantum/need?clean_shots=&amp;gates_1q=&amp;gates_2q=</code>.</li>
+    </ul>
     <h2 id="v0.54.1"><span class="ver">v0.54.1</span><time class="date" datetime="2026-12-10">2026-12-10</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/75618bac3750398f3c0b725fa99d6ae70487f792" target="_blank" rel="noopener">commit 75618ba</a></h2>
     <ul>
       <li><b>Correction: error mitigation is on by default.</b> On Azure Quantum, IonQ programs run with error mitigation unless it is switched off, and the minimum per program is then $97.50 on Aria 1 and $168.20 on Forte. Since v0.53.0 our calculator had it the other way round and started from the lower minimum, which understated the Azure bill for IonQ in the calculator, the budget, the comparison of two clouds and the price of a clean shot. The checkbox on <a href="/quantum">Quantum prices</a> is now on by default; in the API <code>mitigation=0</code> prices it switched off. One task of 1,000 shots on IonQ Forte: $168.20 on Azure Quantum by default, $80.30 on AWS Braket, $29.00 on Azure Quantum with mitigation off.</li>

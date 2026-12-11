@@ -112,8 +112,16 @@
     <p class="small" id="qk-note" style="margin-top:16px">&nbsp;</p>
   </section>
 
+  <section class="sec">
+    <div class="num-eb">05 / How many shots do you have to buy?</div>
+    <p style="max-width:820px">The same estimate, turned around. Say how many shots with no gate error you want, and this shows how many shots each machine has to run to leave that many, and the bill for one task of that size. The circuit is the one in the calculator above. The large number is the bill.</p>
+    <div class="qc-f" style="grid-template-columns:minmax(0,220px);margin-top:18px"><div><label for="qn-c">Clean shots wanted</label><input id="qn-c" inputmode="numeric" value="1000"></div></div>
+    <div class="panel qc-list" id="qn-rows"><div class="mu" style="padding:20px 0">Loading…</div></div>
+    <p class="small" id="qn-note" style="margin-top:16px">&nbsp;</p>
+  </section>
+
   <section class="sec" id="tw-sec" hidden>
-    <div class="num-eb">05 / Same machine, two clouds</div>
+    <div class="num-eb">06 / Same machine, two clouds</div>
     <p id="tw-lede" style="max-width:820px">&nbsp;</p>
     <div class="panel tw"><p class="tw-v" id="tw-v">&nbsp;</p><div id="tw-map"></div></div>
     <div class="panel qc-list" id="tw-rt" style="margin-top:16px" hidden></div>
@@ -121,7 +129,7 @@
   </section>
 
   <section class="sec">
-    <div class="num-eb">06 / AWS Braket</div>
+    <div class="num-eb">07 / AWS Braket</div>
     <div class="panel" style="overflow-x:auto;overflow-y:hidden"><table>
       <thead><tr><th>QPU</th><th class="mono">Per task</th><th class="mono">Per shot</th><th class="mono">1 task × 1,000 shots</th><th class="mono">Reserved hour</th><th class="mono">Qubits</th><th class="mono">Hour per qubit</th></tr></thead>
       <tbody id="q-aws"><tr><td colspan="7" class="mu">Loading…</td></tr></tbody>
@@ -130,13 +138,13 @@
   </section>
 
   <section class="sec">
-    <div class="num-eb">07 / Price changes</div>
+    <div class="num-eb">08 / Price changes</div>
     <div class="panel ql" id="q-log"><div class="mu" style="padding:20px 0">Loading…</div></div>
     <p class="small" style="margin-top:16px">We read the AWS price list twice a day and compare it with the previous read. Every price that moved is written down here with the old and the new value. Prices changed before we started watching are not here.</p>
   </section>
 
   <section class="sec">
-    <div class="num-eb">08 / IBM Quantum &amp; Azure Quantum</div>
+    <div class="num-eb">09 / IBM Quantum &amp; Azure Quantum</div>
     <div class="panel" style="overflow-x:auto;overflow-y:hidden"><table>
       <thead><tr><th>System</th><th>Via</th><th class="mono">Per hour</th><th>How it is billed</th></tr></thead>
       <tbody id="q-other"></tbody>
@@ -144,7 +152,7 @@
   </section>
 
   <section class="sec">
-    <div class="num-eb">09 / How to read this</div>
+    <div class="num-eb">10 / How to read this</div>
     <p><b>These are list prices, not a market.</b> GPU rentals change every few minutes as hosts compete; quantum providers publish one price list and change it rarely. That is why quantum prices are a reference table here and are not part of the GPU index or the on-chain oracle.</p>
     <p><b>An hour is not the same work.</b> "Reserved hour" is a whole QPU booked for you (Braket Direct); IBM and Azure Rigetti rates are QPU runtime converted to an hour. A QPU hour and a GPU hour do completely different jobs: you do not train or serve an LLM on a quantum computer. The H100 figure is there for scale only.</p>
     <p><b>Most real use is per task.</b> On AWS a job costs $0.30 per task plus a per-shot fee, so a 1,000-shot experiment costs from under a dollar to about $80 depending on the machine.</p>
@@ -265,7 +273,27 @@
       $("qk-note").textContent = `One task of ${n(sh)} shot${sh === 1 ? "" : "s"} with ${n(g1)} one-qubit and ${n(g2)} two-qubit gates. Cheapest clean shot: ${a.x.system} (${a.x.via}). Most shots kept: ${z.x.system}, ${pc(z.share)}. The bar is the share of shots with no gate error. `
         + `This is an estimate, not a measurement: it multiplies the stated gate fidelities as if errors were independent. Readout errors, idle time, crosstalk and the extra gates a machine with limited connectivity needs are not counted, so real numbers are lower. Makers measure fidelity in their own way; figures checked ${esc(q.fidelityChecked || "")}. QuEra Aquila is analog and has no gates, so it is not here.`;
     };
-    // 04: a machine sold in two clouds, per task and shot in one and per gate in the other. Where does the cheaper one flip?
+    // 05: shots to buy for a wanted number of clean shots. Same rule as src/quantum.js cleanNeed.
+    const need = () => {
+      const c = int("qn-c", 1), g1 = nat("qc-g1", 0), g2 = nat("qc-g2", 0), rows = [];
+      for (const x of [...billed, ...gated]) {
+        const f = x.fidelity; if (!f) continue;
+        const share = Math.pow(f.f1, g1) * Math.pow(f.f2, g2), raw = Math.ceil(c / share - 1e-9), shots = raw <= 1e9 ? raw : null;
+        const cost = shots == null ? null : x.perTask > 0 ? x.perTask + x.perShot * shots : Math.max(x.perProgramMin, shots * (g1 * x.per1qGateShot + g2 * x.per2qGateShot));
+        rows.push({ x, share, shots, cost });
+      }
+      if (!rows.length) return;
+      rows.sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity));
+      const tm = (v) => v >= 100 ? n(Math.round(v)) : v.toFixed(1);
+      $("qn-rows").innerHTML = rows.map(({ x, share, shots, cost }) => `<div class="qc-row"><div class="qc-name">${esc(x.system)}<small>${esc(x.via)}</small></div>
+        <div class="qc-bar"><i style="width:${Math.max(share * 100, 1).toFixed(1)}%"></i></div>
+        <div class="qc-how">${shots == null ? "too few shots survive this circuit to price it" : `${n(shots)} shots to buy · ${tm(shots / c)} for every clean one`}</div>
+        <div class="qc-n">${cost == null ? "–" : usd(cost, 2)}</div></div>`).join("");
+      const ok = rows.filter((r) => r.cost != null), a = ok[0], z = ok[ok.length - 1];
+      $("qn-note").textContent = (a && z && a !== z ? `${n(c)} clean shot${c === 1 ? "" : "s"} through ${n(g1)} one-qubit and ${n(g2)} two-qubit gates: ${usd(a.cost, 2)} on ${a.x.system} (${a.x.via}), ${usd(z.cost, 2)} on ${z.x.system} (${z.x.via}). ` : "")
+        + "The bar is the share of shots with no gate error. An estimate, not a measurement, and an average: a real run gives a few more or a few less. One task is priced; clouds limit the shots in a task, and each extra task adds its fee. Readout errors, idle time, crosstalk and routing gates are not counted, so real machines need more shots than this.";
+    };
+    // 06: a machine sold in two clouds, per task and shot in one and per gate in the other. Where does the cheaper one flip?
     const getPair = () => gated.map((g) => ({ g, a: billed.find((x) => x.system === g.system) })).find((p) => p.a);
     const two = (sh, g1, g2) => {
       const pair = getPair();
@@ -307,10 +335,11 @@
     };
     const calc0 = calc;
     $("qc-em").addEventListener("change", () => calcAll());
-    const calcAll = () => { setEm(); calc0(); budget(); clean(); two(int("qc-s", 1), nat("qc-g1", 0), nat("qc-g2", 0)); };
+    const calcAll = () => { setEm(); calc0(); budget(); clean(); need(); two(int("qc-s", 1), nat("qc-g1", 0), nat("qc-g2", 0)); };
     for (const id of ["qc-t", "qc-s", "qc-g1", "qc-g2"]) $(id).addEventListener("input", calcAll);
     two(int("qc-s", 1), nat("qc-g1", 0), nat("qc-g2", 0));
-    calc(); budget(); clean();
+    calc(); budget(); clean(); need();
+    $("qn-c").addEventListener("input", need);
     $("q-other").innerHTML = other.map((s) => `<tr><td>${esc(s.system)}</td><td>${esc(s.via)}</td><td class="mono">${s.perHour ? usd(s.perHour) : s.perMonth ? usd(s.perMonth) + "/mo" : s.perHourEur ? "€" + Number(s.perHourEur).toLocaleString("en-US") : "–"}</td><td class="note">${esc(s.note)} · <a class="acc" href="${esc(s.source)}" target="_blank" rel="noopener">${esc(host(s.source))}</a>, checked ${esc(q.checked)}</td></tr>`).join("");
   }).catch(() => { $("q-aws").innerHTML = `<tr><td colspan="7" class="mu">Could not load /v1/quantum.</td></tr>`; });
 })();

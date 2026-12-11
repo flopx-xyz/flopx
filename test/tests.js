@@ -29,7 +29,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, FIDELITY } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, FIDELITY } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -639,6 +639,16 @@ tests.push(
     for (const r of rows) eq(r.perCleanShot >= r.perShot, true, "a clean shot never costs less than a shot");
     eq(cleanTable(sys, 1000, 0, 0).every((r) => r.cleanShare === 1 && r.perCleanShot === r.perShot), true);
     eq(Object.keys(FIDELITY).every((k) => sys.some((x) => x.system === k && x.fidelity)), true, "every fidelity row is on a system");
+  }],
+  ["shots to buy: the clean-shot table turned around", () => {
+    const sys = quantumTable(null, null).systems, rows = cleanNeed(sys, 1000, 0, 200);
+    eq(rows.length, 7, "the same seven rows as the clean-shot table");
+    eq(rows.map((r) => r.cost), [...rows.map((r) => r.cost)].sort((a, b) => a - b), "smallest bill first");
+    const aqt = rows.find((r) => r.system === "AQT IBEX-Q1"), sh = Math.ceil(1000 / Math.pow(0.987, 200) - 1e-9);
+    eq([aqt.cleanShare, aqt.shots, aqt.cost, aqt.overhead], [0.073, sh, Math.round((0.3 + 0.0235 * sh) * 100) / 100, Math.round(sh / 10) / 100]);
+    for (const r of rows) eq(r.shots >= 1000 && Math.floor(r.shots * Math.pow(r.f2, 200) + 1e-6) >= 1000, true, "the shots bought leave the clean shots asked for");
+    eq(cleanNeed(sys, 1000, 0, 0).every((r) => r.shots === 1000 && r.overhead === 1), true, "no gates: buy what you want");
+    eq(cleanNeed(sys, 1000, 0, 100000).every((r) => r.shots === null && r.cost === null), true, "nothing survives: no price");
   }],
   ["price check with a count: the cheapest listed GPUs are taken first", () => {
     const row = { gpu: "H100_SXM", label: "H100 SXM", index: 3 };
