@@ -1,6 +1,6 @@
 ---
 name: flopx
-description: Live GPU rental prices from the FLOPX index (flopx.xyz). Use when the user asks what a GPU costs to rent, which GPU or setup to rent for a model, whether a quoted GPU price is fair, where a GPU is cheapest, what a training or inference job will cost, whether GPU prices are rising or falling, or wants an alert on a GPU price or availability. No API key needed.
+description: Live GPU rental prices from the FLOPX index (flopx.xyz), and list prices of cloud quantum computers. Use when the user asks what a GPU costs to rent, what a quantum experiment costs, which GPU or setup to rent for a model, whether a quoted GPU price is fair, where a GPU is cheapest, what a training or inference job will cost, whether GPU prices are rising or falling, or wants an alert on a GPU price or availability. No API key needed.
 ---
 
 # FLOPX: GPU rental prices you can check
@@ -39,8 +39,12 @@ Tokens: `GET /v1/tokens` → `models[].cheapest.usdPerMillionTokens`. That is a 
 Human page with the same math: `https://flopx.xyz/calc?model=<id>&quant=<quant>`.
 
 ### "Is $3.10/h for an H100 a fair price?"
-Compare with `index`, `min` and `max` from `/v1/index`. Within min–max: normal. Above max: expensive unless it
-includes something extra (storage, support, a reserved term). Below min: check it is the same GPU and on-demand.
+`GET /v1/check?gpu=H100_SXM&price=3.10` → `cheaperThanPct` and `dearerThanPct` say where the quote sits among the
+GPUs listed right now (counted in GPUs, not in listings), `vsIndexPct` compares it with the index, `cheapest` and
+`dearest` are the ends of the range. Add `&count=8` when the user needs several: `fill.avgPrice` is the average of
+the cheapest 8 listed. A listed GPU may already be rented; say so once. A quote above `dearest` is expensive unless it
+includes something extra (storage, support, a reserved term). Below `cheapest`: check it is the same GPU and on-demand.
+Human page: `https://flopx.xyz/check?gpu=H100_SXM&price=3.10`.
 
 ### "Are GPU prices going up or down?"
 `GET /v1/baskets` → three basket indices, base 100: `COMPUTE` (whole market), `DATACENTER`, `CONSUMER`.
@@ -54,6 +58,21 @@ Alerts need the user's API key (free: they sign in with a wallet at `https://flo
 The webhook can be a Telegram bot URL (`https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>`),
 a Discord or Slack webhook (plain message), or any https URL (signed JSON). Never ask the user to paste a
 wallet private key; a webhook URL and an API key are all you need.
+
+### Quantum computers: "What will my experiment cost?"
+FLOPX also keeps the list prices of cloud quantum computers (AWS Braket, IBM Quantum, Azure Quantum). These are price
+lists, not a market, and not part of the GPU index. `GET /v1/quantum` → `systems[]` with `perTask`, `perShot`,
+`perHour` and a `source` link per row.
+- A budget: `GET /v1/quantum/budget?usd=100` → shots that budget buys on each machine.
+- The same machine in two clouds: `GET /v1/quantum/clouds?shots=1000&gates_1q=40&gates_2q=20`.
+- A shot with no gate error: `GET /v1/quantum/clean?shots=1000&gates_1q=40&gates_2q=200` → `perCleanShot`,
+  `cleanShare`, and `halfDepth2q` (two-qubit gates at which half the shots are lost).
+- Shots to buy: `GET /v1/quantum/need?clean_shots=1000&gates_1q=40&gates_2q=200` → `shots` and `cost` per machine.
+The last two are estimates from the gate fidelities each maker states, not measurements: readout errors, idle time and
+routing gates are not counted, so real numbers are worse. Always say "estimate" when you quote them, and never rank
+machines as better or worse from them. IonQ on Azure Quantum is priced with error mitigation on, as it is by default
+there; `&mitigation=0` prices it switched off. Human page: `https://flopx.xyz/quantum` (the numbers a user types live
+in its address, so you can hand them a link such as `https://flopx.xyz/quantum?g2=200&clean=1000#need`).
 
 ### "Can I trust this number?"
 `GET /v1/quality` → per GPU: sources, dropped outliers, share of runs with a single source, big jumps.
