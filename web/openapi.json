@@ -1654,14 +1654,33 @@
         "summary": "Market report for a period: which GPUs moved, which are hard to rent, every GPU. Built by fixed rules from the stored runs, no language model",
         "operationId": "report",
         "parameters": [
-          { "name": "to", "in": "query", "schema": { "type": "string", "example": "2026-12-06" }, "description": "The report ends at 00:00 UTC of this day. Default: the start of the current UTC day" },
-          { "name": "days", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 30, "default": 7 } }
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "2026-12-06"
+            },
+            "description": "The report ends at 00:00 UTC of this day. Default: the start of the current UTC day"
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "default": 7
+            }
+          }
         ],
         "responses": {
           "200": {
             "description": "{ from, to, days, fromDate, toDate, covered: {since, until, hours, runs, complete}, summary: [sentence], up: [gpu], down: [gpu], scarce: [gpu], gpus: [{gpu, label, runs, first, last, change, low, high, likeForLike, sameSource: [{provider, name, first, last, change, since, until}], joined, left, rentable, offers, available}], note }. change is of the index in percent; likeForLike is the median of each marketplace's own change, so a marketplace joining is not counted as a price move; rentable is the percent of listed units free, averaged over runs"
           },
-          "400": { "description": "to is not a day" }
+          "400": {
+            "description": "to is not a day"
+          }
         }
       }
     },
@@ -1670,16 +1689,50 @@
         "summary": "Settlement price: the index of one GPU at a past moment, or its mean over a window ending there, with what is needed to check it against Robinhood Chain",
         "operationId": "settlement",
         "parameters": [
-          { "name": "gpu", "in": "query", "required": true, "schema": { "type": "string", "example": "H100_SXM" } },
-          { "name": "at", "in": "query", "required": true, "schema": { "type": "string", "example": "2026-12-05T12:00Z" }, "description": "A past moment, read as UTC: 2026-12-05T12:00Z, 2026-12-05 (00:00), or unix ms" },
-          { "name": "window", "in": "query", "schema": { "type": "string", "enum": ["run", "1h", "24h"], "default": "run" }, "description": "run: the last run at or before the time (within 15 minutes). 1h, 24h: the mean over every run in the window ending at the time" }
+          {
+            "name": "gpu",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "H100_SXM"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "2026-12-05T12:00Z"
+            },
+            "description": "A past moment, read as UTC: 2026-12-05T12:00Z, 2026-12-05 (00:00), or unix ms"
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "run",
+                "1h",
+                "24h"
+              ],
+              "default": "run"
+            },
+            "description": "run: the last run at or before the time (within 15 minutes). 1h, 24h: the mean over every run in the window ending at the time"
+          }
         ],
         "responses": {
           "200": {
             "description": "{ gpu, label, at, window, unit, price, rule, low, high, runs, expected, complete, from, to, held: {runs, share (percent), providers} (runs of the window whose index includes a price held from an earlier run, method v4), proof: {status: anchored|pending|partly|none, anchoredRuns, pendingRuns, anchors: [{root, tx, from, to, runs, explorer}], runs: [[ts, index, sha256 of the raw run, position in anchors]]}, verify: [step], note }. anchored: every run is under a root written to Robinhood Chain, so the answer cannot change. pending: the newest runs wait for the next oracle push, within the hour"
           },
-          "400": { "description": "Unknown GPU, a time in the future or not a time, or an unknown window" },
-          "404": { "description": "No index run for this GPU at that time" }
+          "400": {
+            "description": "Unknown GPU, a time in the future or not a time, or an unknown window"
+          },
+          "404": {
+            "description": "No index run for this GPU at that time"
+          }
         }
       }
     },
@@ -1687,38 +1740,97 @@
       "get": {
         "summary": "Does the oracle keep its promise: for every index run, the price the contract held at that moment against the index of that run",
         "operationId": "oracleTracking",
-        "parameters": [{ "name": "days", "in": "query", "required": false, "description": "Days back, 1 to 7, default 1", "schema": { "type": "integer", "minimum": 1, "maximum": 7, "default": 1 } }],
-        "responses": { "200": { "description": "{ oracle, from, days, promise: {deviationPct, heartbeatMinutes}, summary: {runs, withinPct, pushes, longestWaitMinutes, heartbeatKept, worst: {gpu, label, pct, at}, lastPush}, gpus: [{gpu, label, runs, withinPct, worstPct, worstAt, longestOverMinutes}] lowest first, failedAttempts: {loggedSince, count (null before the log existed), last}, notes }. The contract's price is rebuilt from the log of pushes, not read from the chain." } }
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Days back, 1 to 7, default 1",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ oracle, from, days, promise: {deviationPct, heartbeatMinutes}, summary: {runs, withinPct, pushes, longestWaitMinutes, heartbeatKept, worst: {gpu, label, pct, at}, lastPush}, gpus: [{gpu, label, runs, withinPct, worstPct, worstAt, longestOverMinutes}] lowest first, failedAttempts: {loggedSince, count (null before the log existed), last}, notes }. The contract's price is rebuilt from the log of pushes, not read from the chain."
+          }
+        }
       }
     },
     "/v1/cloud": {
       "get": {
         "summary": "Open market against a cloud list price: the FLOPX index of a GPU next to the on-demand price of the same GPU model inside an Azure virtual machine. A comparison of prices, not of services",
         "operationId": "cloud",
-        "responses": { "200": { "description": "{ updatedAt, listReadAt, source, gpus: [{gpu, label, index, providers, available, cloud: {provider, size, sku, vm, region, vmPerHour, gpus, perGpuHour, priceSince}, times (list price / index), lowerPct}] sorted by times, notes }. Cloud prices come from the Azure Retail Prices API (pay-as-you-go, Linux, East US), read at most twice a day." } }
+        "responses": {
+          "200": {
+            "description": "{ updatedAt, listReadAt, source, gpus: [{gpu, label, index, providers, available, cloud: {provider, size, sku, vm, region, vmPerHour, gpus, perGpuHour, priceSince}, times (list price / index), lowerPct}] sorted by times, notes }. Cloud prices come from the Azure Retail Prices API (pay-as-you-go, Linux, East US), read at most twice a day."
+          }
+        }
       }
     },
     "/v1/volatility": {
       "get": {
         "summary": "How much each GPU's index moves: range over the last 24 hours and over the period, size of hourly moves, the biggest one. A description of the past, not a forecast",
         "operationId": "volatility",
-        "parameters": [{ "name": "days", "in": "query", "required": false, "description": "Length of the long window in days, 1 to 30, default 7. Never earlier than the start of the current index method.", "schema": { "type": "integer", "minimum": 1, "maximum": 30, "default": 7 } }],
-        "responses": { "200": { "description": "{ from, to, days, hours, methodSince, summary: {gpus, calm, moving, jumpy}, gpus: [{gpu, label, index, state (calm|moving|jumpy|null), window (run|1h|24h|null), day, period}] sorted by the 24h range, rule, notes }. day and period are null under 6 hours of history, otherwise {hours, from, to, low, high, rangePct, changePct, hourly: {medianPct, p90Pct, over1pctShare, biggest: {pct, at}|null}}" } }
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Length of the long window in days, 1 to 30, default 7. Never earlier than the start of the current index method.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "default": 7
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ from, to, days, hours, methodSince, summary: {gpus, calm, moving, jumpy}, gpus: [{gpu, label, index, state (calm|moving|jumpy|null), window (run|1h|24h|null), day, period}] sorted by the 24h range, rule, notes }. day and period are null under 6 hours of history, otherwise {hours, from, to, low, high, rangePct, changePct, hourly: {medianPct, p90Pct, over1pctShare, biggest: {pct, at}|null}}"
+          }
+        }
       }
     },
     "/v1/status": {
       "get": {
         "summary": "Live health: index runs and each source over 24 hours, the oracle and its gas, the swap log, the supply feed",
         "operationId": "status",
-        "responses": { "200": { "description": "{ now, ok, index: {ok, lastRun, runs24h, expected24h}, providers: [{id, name, uptime24h, last}], oracle: {ok, address, lastRun, lastPush, gas}, swaps, supply }" } }
+        "responses": {
+          "200": {
+            "description": "{ now, ok, index: {ok, lastRun, runs24h, expected24h}, providers: [{id, name, uptime24h, last}], oracle: {ok, address, lastRun, lastPush, gas}, swaps, supply }"
+          }
+        }
       }
     },
     "/v1/status/history": {
       "get": {
         "summary": "History since the first run: every 5-minute index run stored or missed, day by day, with the incidents behind them",
         "operationId": "statusHistory",
-        "parameters": [{ "name": "days", "in": "query", "required": false, "description": "Days back, today included. 1 to 90, default 30. Never earlier than the first run.", "schema": { "type": "integer", "minimum": 1, "maximum": 90, "default": 30 } }],
-        "responses": { "200": { "description": "{ since, firstRun, stepMinutes, runs, expected, missed, uptime (percent), days: [{date, runs, expected, missed, pushes, uptime, partial}], gaps: [{from, to, runs}] newest first, sources: [{id, name, ok, runs, uptime}], oracle: {pushes, firstPush, longestGapMinutes, heartbeatMinutes}, incidents: [{date, from, to, minutes, title, what, cause, fix}], note }" } }
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Days back, today included. 1 to 90, default 30. Never earlier than the first run.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90,
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ since, firstRun, stepMinutes, runs, expected, missed, uptime (percent), days: [{date, runs, expected, missed, pushes, uptime, partial}], gaps: [{from, to, runs}] newest first, sources: [{id, name, ok, runs, uptime}], oracle: {pushes, firstPush, longestGapMinutes, heartbeatMinutes}, incidents: [{date, from, to, minutes, title, what, cause, fix}], note }"
+          }
+        }
       }
     },
     "/v1/stats": {
@@ -1728,6 +1840,342 @@
         "responses": {
           "200": {
             "description": "{ since, daysLive, index: {runs, runs24h, coverage, prices, gpus, offersRead}, proof: {rawRuns, rawBytes, anchors, runsAnchored}, token: {swapsLogged, burnsByUse}, usage: {aiQuestions}, ranges: [{gpu, low, high}], heartbeat: [[ms, ok, asked]] }"
+          }
+        }
+      }
+    },
+    "/v1/check": {
+      "get": {
+        "summary": "Where a quoted price per GPU-hour sits among the offers listed right now",
+        "operationId": "priceCheck",
+        "parameters": [
+          {
+            "name": "gpu",
+            "in": "query",
+            "required": true,
+            "description": "GPU id or name, as in /v1/gpus.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "price",
+            "in": "query",
+            "required": true,
+            "description": "Quoted price in USD per GPU-hour.",
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "required": false,
+            "description": "How many GPUs are needed. Adds fill: the average price of the cheapest N listed.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ gpu, label, price, index, vsIndexPct, units, marketplaces, cheaperThanPct, dearerThanPct, verdict, cheapest, dearest, levels: [[price, units]], byMarketplace: [{marketplace, name, cheapest, units}], thin, fill?, updatedAt, note }. Shares are counted in GPUs listed, not in listings. A listed GPU may already be rented."
+          },
+          "400": {
+            "description": "{ error }: a parameter is missing or out of range"
+          }
+        }
+      }
+    },
+    "/v1/quantum": {
+      "get": {
+        "summary": "List prices of cloud quantum computers: per task, per shot and per hour on AWS Braket, IBM Quantum and Azure Quantum. Reference only, not part of the index",
+        "operationId": "quantumPrices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "{ systems: [{provider, system, via, perTask?, perShot?, cost1kShots?, perHour?, hourKind?, qubits?, perHourPerQubit?, per1qGateShot?, per2qGateShot?, perProgramMin?, perProgramMinEm?, fidelity?: {f1, f2, source}, source, note, live}], changes, unit, perHourRange, h100SxmPerHour, multipleOfH100, notes, updatedAt, awsPublishedAt, checked, fidelityChecked }. AWS rows are refreshed twice a day from the AWS Price List API; the others are read from the official price pages on the date in checked."
+          },
+          "400": {
+            "description": "{ error }: a parameter is missing or out of range"
+          }
+        }
+      }
+    },
+    "/v1/quantum/budget": {
+      "get": {
+        "summary": "What a budget buys on each quantum computer: shots per task at list prices",
+        "operationId": "quantumBudget",
+        "parameters": [
+          {
+            "name": "usd",
+            "in": "query",
+            "required": true,
+            "description": "The whole budget in USD.",
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000000
+            }
+          },
+          {
+            "name": "tasks",
+            "in": "query",
+            "required": false,
+            "description": "Tasks (programs) the budget is split over.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "gates_1q",
+            "in": "query",
+            "required": false,
+            "description": "One-qubit gates in one circuit.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            }
+          },
+          {
+            "name": "gates_2q",
+            "in": "query",
+            "required": false,
+            "description": "Two-qubit gates in one circuit.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            }
+          },
+          {
+            "name": "mitigation",
+            "in": "query",
+            "required": false,
+            "description": "0 prices IonQ on Azure Quantum with error mitigation switched off. It is on by default there, and by default here.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ],
+              "default": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ usd, tasks, gates1q, gates2q, mitigation, rows: [{system, via, kind (shots|seconds), shots?, spent?, needs?, seconds?}], updatedAt, checked, note }. needs = the least these tasks cost on that system. Systems billed by runtime are given as seconds of QPU time."
+          },
+          "400": {
+            "description": "{ error }: a parameter is missing or out of range"
+          }
+        }
+      }
+    },
+    "/v1/quantum/clouds": {
+      "get": {
+        "summary": "Quantum computers sold in more than one cloud: the bill for one task in each, and where the cheaper one flips",
+        "operationId": "quantumClouds",
+        "parameters": [
+          {
+            "name": "shots",
+            "in": "query",
+            "required": false,
+            "description": "Shots in one task.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1000
+            }
+          },
+          {
+            "name": "gates_1q",
+            "in": "query",
+            "required": false,
+            "description": "One-qubit gates in one circuit.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            }
+          },
+          {
+            "name": "gates_2q",
+            "in": "query",
+            "required": false,
+            "description": "Two-qubit gates in one circuit.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            }
+          },
+          {
+            "name": "mitigation",
+            "in": "query",
+            "required": false,
+            "description": "0 prices IonQ on Azure Quantum with error mitigation switched off. It is on by default there, and by default here.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ],
+              "default": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ shots, gates1q, gates2q, mitigation, machines: [{system, kind (gates|runtime), clouds: [{via, cost}|{via, perSecond}], cheaper?, ratio?, minShots?, maxGates2q?, breakEvenSeconds?, breakEvenMsPerShot?}], updatedAt, checked, note }. Same machine does not mean same service: queues, limits and access differ between clouds."
+          },
+          "400": {
+            "description": "{ error }: a parameter is missing or out of range"
+          }
+        }
+      }
+    },
+    "/v1/quantum/clean": {
+      "get": {
+        "summary": "Estimated price of a shot with no gate error: the bill for one task divided by the share of shots the stated gate fidelities leave clean. An estimate, not a measurement",
+        "operationId": "quantumCleanShots",
+        "parameters": [
+          {
+            "name": "shots",
+            "in": "query",
+            "required": false,
+            "description": "Shots in one task.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1000
+            }
+          },
+          {
+            "name": "gates_1q",
+            "in": "query",
+            "required": false,
+            "description": "One-qubit gates in one circuit.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          },
+          {
+            "name": "gates_2q",
+            "in": "query",
+            "required": false,
+            "description": "Two-qubit gates in one circuit.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          },
+          {
+            "name": "mitigation",
+            "in": "query",
+            "required": false,
+            "description": "0 prices IonQ on Azure Quantum with error mitigation switched off. It is on by default there, and by default here.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ],
+              "default": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ shots, gates1q, gates2q, mitigation, rows: [{system, via, cost, cleanShare, cleanShots, perShot, perCleanShot, halfDepth2q, f1, f2, source}] cheapest clean shot first, updatedAt, checked, fidelityChecked, note }. cleanShare = f1^gates_1q * f2^gates_2q from the fidelities each maker states. halfDepth2q = two-qubit gates at which half the shots are lost. Readout, idle errors, crosstalk and routing gates are not counted."
+          },
+          "400": {
+            "description": "{ error }: a parameter is missing or out of range"
+          }
+        }
+      }
+    },
+    "/v1/quantum/need": {
+      "get": {
+        "summary": "How many shots to buy so that a wanted number have no gate error, and the bill for one task of that size. An estimate, not a measurement",
+        "operationId": "quantumShotsToBuy",
+        "parameters": [
+          {
+            "name": "clean_shots",
+            "in": "query",
+            "required": false,
+            "description": "Shots with no gate error wanted.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1000
+            }
+          },
+          {
+            "name": "gates_1q",
+            "in": "query",
+            "required": false,
+            "description": "One-qubit gates in one circuit.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          },
+          {
+            "name": "gates_2q",
+            "in": "query",
+            "required": false,
+            "description": "Two-qubit gates in one circuit.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          },
+          {
+            "name": "mitigation",
+            "in": "query",
+            "required": false,
+            "description": "0 prices IonQ on Azure Quantum with error mitigation switched off. It is on by default there, and by default here.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ],
+              "default": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ cleanShots, gates1q, gates2q, mitigation, rows: [{system, via, cleanShare, shots, cost, overhead, f1, f2, source}] smallest bill first, updatedAt, checked, fidelityChecked, note }. shots = clean_shots / cleanShare, rounded up; an average. shots and cost are null where the task would pass a billion shots. One task is priced: a cloud's limit on shots per task is not applied."
+          },
+          "400": {
+            "description": "{ error }: a parameter is missing or out of range"
           }
         }
       }
@@ -1857,7 +2305,22 @@
           },
           "held": {
             "type": "array",
-            "items": { "type": "object", "properties": { "provider": { "type": "string" }, "price": { "type": "number" }, "since": { "type": "string", "format": "date-time", "description": "The provider's last run with data" } } },
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "number"
+                },
+                "since": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "The provider's last run with data"
+                }
+              }
+            },
             "description": "Method v4: providers with no data for over an hour whose last price is still in the median. Empty when nothing is held."
           },
           "rawByProvider": {
@@ -1868,8 +2331,26 @@
             "description": "Each provider's median in this run only (method v2)."
           },
           "supply": {
-            "type": ["object", "null"],
-            "additionalProperties": { "type": "object", "properties": { "listed": { "type": "integer", "description": "GPUs listed at this provider in this run" }, "free": { "type": ["integer", "null"], "description": "Of those, rentable right now. Null when the provider does not report it." } } },
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "listed": {
+                  "type": "integer",
+                  "description": "GPUs listed at this provider in this run"
+                },
+                "free": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Of those, rentable right now. Null when the provider does not report it."
+                }
+              }
+            },
             "description": "GPUs listed and free at each provider in this run, to compare availability across marketplaces. A provider whose price is held has no entry. Null on runs stored before this field existed."
           },
           "change24h": {
