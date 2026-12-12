@@ -30,7 +30,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, FIDELITY } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, FIDELITY } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -651,6 +651,17 @@ tests.push(
     eq(x.every((c) => 1000 * c.cleanShare >= 1), true, "no crossing where no clean shot is left");
     eq(x.some((c) => c.cheaper === "Rigetti Cepheus" && c.cleaner === "IonQ Forte"), false, "a crossing thousands of gates deep is not listed");
     eq(x.map((c) => c.gates2q), [...x.map((c) => c.gates2q)].sort((a, b) => a - b), "shallowest first");
+  }],
+  ["qubits needed: machines the circuit does not fit on are left out", () => {
+    const sys = quantumTable(null, null).systems;
+    eq(fitQubits(sys, 0).tooSmall.length, 0, "no filter without a number");
+    const { fit, tooSmall } = fitQubits(sys, 30);
+    eq(tooSmall.map((s) => s.system + "/" + s.qubits).sort(), ["AQT IBEX-Q1/12", "IQM Garnet/20", "IonQ Aria 1/25"], "12, 20 and 25 qubits are fewer than 30");
+    eq(fit.some((s) => s.system === "IonQ Forte" && s.via === "Azure Quantum"), true, "Forte on Azure takes the 36 qubits of the same machine on AWS");
+    eq(fit.some((s) => s.system.startsWith("IBM")), true, "a system with no known qubit count stays in");
+    eq(cleanTable(fit, 1000, 40, 100).length, 4, "four of the seven clean-shot rows are left");
+    eq(cleanCross(fit, 1000, 40).some((c) => c.cheaper === "AQT IBEX-Q1"), false, "a machine that is too small is in no crossing");
+    eq(fitQubits(sys, 37).tooSmall.filter((s) => s.system === "IonQ Forte").length, 2, "at 37 qubits Forte is out in both clouds");
   }],
   ["shots to buy: the clean-shot table turned around", () => {
     const sys = quantumTable(null, null).systems, rows = cleanNeed(sys, 1000, 0, 200);

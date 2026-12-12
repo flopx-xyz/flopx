@@ -36,7 +36,8 @@
 .ql-none b{display:block;font:700 26px/1.15 var(--head);text-transform:uppercase;color:var(--text)}
 .ql-none span{display:block;margin-top:10px;font:13px/1.5 var(--mono);color:var(--muted)}
 @media (max-width:900px){.ql-row{grid-template-columns:1fr auto;gap:8px 16px}.ql{padding:6px 20px}}
-.qc-f{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:900px}
+.qc-f{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;max-width:1040px}
+.qc-small{margin:14px 0 0;font:13px/1.5 var(--mono);color:var(--text)}
 .qc-name small{display:block;margin-top:7px;font:500 11px var(--mono);letter-spacing:.12em;color:var(--muted)}
 @media (max-width:700px){.qc-f{grid-template-columns:1fr 1fr}}
 .qc-f label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
@@ -100,9 +101,11 @@
       <div><label for="qc-s">Shots per task</label><input id="qc-s" inputmode="numeric" value="1000"></div>
       <div><label for="qc-g1">1-qubit gates</label><input id="qc-g1" inputmode="numeric" value="40"></div>
       <div><label for="qc-g2">2-qubit gates</label><input id="qc-g2" inputmode="numeric" value="20"></div>
+      <div><label for="qc-q">Qubits needed</label><input id="qc-q" inputmode="numeric" value="" placeholder="any"></div>
     </div>
     <div class="qc-opt"><label class="qc-em"><input type="checkbox" id="qc-em" checked> Error mitigation on IonQ through Azure Quantum (on by default there)</label>
       <button type="button" class="qc-link" id="qc-link">Copy link to this circuit</button></div>
+    <p class="qc-small" id="qc-small" hidden></p>
     <div class="panel qc-list" id="qc-rows"><div class="mu" style="padding:20px 0">Loading…</div></div>
     <p class="small" id="qc-note" style="margin-top:16px">&nbsp;</p>
   </section>
@@ -208,16 +211,24 @@
       : `<div class="ql-none"><b>${since ? "No price has moved since " + esc(since) : "Watching starts with the next read"}</b><span>${ch.tracked || 18} prices on ${aws.length} quantum computers, compared twice a day.</span></div>`;
     $("q-aws-src").innerHTML = `Source: <a class="acc" href="https://aws.amazon.com/braket/pricing/" target="_blank" rel="noopener">aws.amazon.com/braket/pricing</a>${q.awsPublishedAt ? ` · AWS price list published ${esc(q.awsPublishedAt.slice(0, 10))}` : ""}${q.updatedAt ? ` · read by FLOPX ${esc(q.updatedAt.slice(0, 16).replace("T", " "))} UTC` : ""}.`;
     // 02: one experiment priced on every system billed per task and per shot (AWS Braket on demand)
-    const billed = aws.filter((x) => x.perTask > 0 && x.perShot > 0);
+    const billed0 = aws.filter((x) => x.perTask > 0 && x.perShot > 0);
+    let billed = billed0;
     const int = (id, d) => { const v = Math.round(Number(String($(id).value).replace(/[ ,]/g, ""))); return Number.isFinite(v) && v > 0 ? Math.min(v, 1e9) : d; };
     const n = (x) => Number(x).toLocaleString("en-US");
     // gate-billed systems (IonQ on Azure): every gate is charged once per shot, with a minimum per program
     const gated0 = other.filter((x) => x.per1qGateShot > 0 && x.per2qGateShot > 0 && x.perProgramMin > 0);
     // error mitigation: the gate prices stay, the minimum per program rises (same rule as src/quantum.js withMitigation)
-    let em = false, gated = gated0;
-    const setEm = () => { em = $("qc-em").checked; gated = gated0.map((x) => (em && x.perProgramMinEm > 0 ? { ...x, perProgramMin: x.perProgramMinEm } : x)); };
-    setEm();
     const nat = (id, d) => { const v = Math.round(Number(String($(id).value).replace(/[ ,]/g, ""))); return Number.isFinite(v) && v >= 0 ? Math.min(v, 1e9) : d; };
+    // qubits needed: a machine with fewer physical qubits is left out everywhere below. Same rule as src/quantum.js fitQubits:
+    // a system with no count of its own takes the count of the same machine in another cloud, and an unknown count stays in.
+    const qOf = (x) => x.qubits ?? q.systems.find((o) => o.system === x.system && o.qubits > 0)?.qubits ?? null;
+    let needQ = 0, small = [];
+    const fitsQ = (x) => { const k = qOf(x); return !(needQ > 0 && k != null && k < needQ); };
+    let em = false, gated = gated0;
+    const setEm = () => { em = $("qc-em").checked; needQ = nat("qc-q", 0);
+      const g = gated0.map((x) => (em && x.perProgramMinEm > 0 ? { ...x, perProgramMin: x.perProgramMinEm } : x));
+      small = [...billed0, ...g].filter((x) => !fitsQ(x)); billed = billed0.filter(fitsQ); gated = g.filter(fitsQ); };
+    setEm();
     const calc = () => {
       const t = int("qc-t", 1), sh = int("qc-s", 1), g1 = nat("qc-g1", 0), g2 = nat("qc-g2", 0);
       const rows = billed.map((x) => ({ x, cost: t * x.perTask + t * sh * x.perShot,
@@ -257,7 +268,7 @@
         <div class="qc-bar"><i style="width:${lg(shots).toFixed(1)}%"></i></div>
         <div class="qc-how">${shots ? how : `Not enough: ${n(t)} task${t === 1 ? "" : "s"} cost${t === 1 ? "s" : ""} at least ${usd(needs, 2)} here`}</div>
         <div class="qc-n">${shots ? n(shots) : "–"}</div></div>`).join("")
-        + timed.map((x) => { const sec = b / x.perHour * 3600; return `<div class="qc-row"><div class="qc-name">${esc(x.system)}<small>${esc(x.via)}</small></div><div class="qc-bar" style="visibility:hidden"></div>
+        + timed.filter(fitsQ).map((x) => { const sec = b / x.perHour * 3600; return `<div class="qc-row"><div class="qc-name">${esc(x.system)}<small>${esc(x.via)}</small></div><div class="qc-bar" style="visibility:hidden"></div>
         <div class="qc-how">billed by QPU runtime, ${usd(x.perHour / 60, 2)} a minute</div><div class="qc-n">${sec >= 90 ? (sec / 60).toFixed(1) + " min" : sec.toFixed(1) + " s"}</div></div>`; }).join("");
       const ok = rows.filter((r) => r.shots > 0), a = ok[0], z = ok[ok.length - 1];
       $("qb-note").textContent = (a && z && a !== z ? `${usd(b, 2)} over ${n(t)} task${t === 1 ? "" : "s"}: ${n(a.shots)} ${each} on ${a.x.system}, ${n(z.shots)} on ${z.x.system} (${z.x.via}). ` : "")
@@ -344,7 +355,7 @@
     const getPair = () => gated.map((g) => ({ g, a: billed.find((x) => x.system === g.system) })).find((p) => p.a);
     const two = (sh, g1, g2) => {
       const pair = getPair();
-      if (!pair) return;
+      if (!pair) { $("tw-sec").hidden = true; return; }
       const { a, g } = pair, A = a.perTask, B = a.perShot, M = g.perProgramMin, P1 = g.per1qGateShot, P2 = g.per2qGateShot;
       const cA = A + B * sh, cG = Math.max(M, sh * (g1 * P1 + g2 * P2));
       const s0 = (M - A) / B, gmax = (s) => (B + A / s - g1 * P1) / P2, top = Math.floor(gmax(1e9));
@@ -383,7 +394,7 @@
     const calc0 = calc;
     $("qc-em").addEventListener("change", () => calcAll());
     // the numbers typed in live in the address, so a circuit can be sent as a link: ?tasks=&shots=&g1=&g2=&em=0&usd=&clean=
-    const STATE = [["tasks", "qc-t", "10"], ["shots", "qc-s", "1000"], ["g1", "qc-g1", "40"], ["g2", "qc-g2", "20"], ["usd", "qb-usd", "100"], ["clean", "qn-c", "1000"]];
+    const STATE = [["tasks", "qc-t", "10"], ["shots", "qc-s", "1000"], ["g1", "qc-g1", "40"], ["g2", "qc-g2", "20"], ["qubits", "qc-q", ""], ["usd", "qb-usd", "100"], ["clean", "qn-c", "1000"]];
     const link = () => { const p = new URLSearchParams();
       for (const [k, id, d] of STATE) { const v = String($(id).value).replace(/[ ,]/g, ""); if (v !== d && /^\d{1,10}(\.\d{1,2})?$/.test(v)) p.set(k, v); }
       if (!$("qc-em").checked) p.set("em", "0");
@@ -394,8 +405,15 @@
       if (p.get("em") === "0") $("qc-em").checked = false; }
     $("qc-link").addEventListener("click", () => { sync(); const b = $("qc-link"), done = (t) => { b.textContent = t; setTimeout(() => (b.textContent = "Copy link to this circuit"), 1600); };
       (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).then(() => done("Link copied"), () => done("Copy it from the address bar")); });
-    const calcAll = () => { setEm(); calc0(); budget(); clean(); need(); two(int("qc-s", 1), nat("qc-g1", 0), nat("qc-g2", 0)); sync(); };
-    for (const id of ["qc-t", "qc-s", "qc-g1", "qc-g2"]) $(id).addEventListener("input", calcAll);
+    const calcAll = () => { setEm();
+      const sm = $("qc-small"); sm.hidden = !small.length;
+      sm.textContent = small.length ? `Left out below, fewer than ${n(needQ)} qubits: ${small.map((x) => `${x.system} (${qOf(x)}, ${x.via})`).join(", ")}. Physical qubits as each maker states them; a circuit mapped to a machine can need more than its own width.` : "";
+      if (!billed.length && !gated.length) { const none = `<div class="mu" style="padding:20px 0">No machine priced here has ${n(needQ)} qubits.</div>`;
+        for (const id of ["qc-rows", "qb-rows", "qk-rows", "qn-rows"]) $(id).innerHTML = none;
+        for (const id of ["qc-note", "qb-note", "qk-note", "qn-note"]) $(id).textContent = "";
+        $("qd").hidden = true; $("tw-sec").hidden = true; sync(); return; }
+      calc0(); budget(); clean(); need(); two(int("qc-s", 1), nat("qc-g1", 0), nat("qc-g2", 0)); sync(); };
+    for (const id of ["qc-t", "qc-s", "qc-g1", "qc-g2", "qc-q"]) $(id).addEventListener("input", calcAll);
     calcAll();
     $("qn-c").addEventListener("input", () => { need(); sync(); });
     $("qb-usd").addEventListener("input", sync);

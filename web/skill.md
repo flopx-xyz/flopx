@@ -68,6 +68,7 @@ lists, not a market, and not part of the GPU index. `GET /v1/quantum` → `syste
 - A shot with no gate error: `GET /v1/quantum/clean?shots=1000&gates_1q=40&gates_2q=200` → `perCleanShot`,
   `cleanShare`, and `halfDepth2q` (two-qubit gates at which half the shots are lost).
 - Shots to buy: `GET /v1/quantum/need?clean_shots=1000&gates_1q=40&gates_2q=200` → `shots` and `cost` per machine.
+- Does the circuit fit: add `qubits=<qubits the circuit needs>` to `budget`, `clean` or `need`. Machines with fewer physical qubits leave `rows` and are listed in `tooSmall`. Say which were left out.
 The last two are estimates from the gate fidelities each maker states, not measurements: readout errors, idle time and
 routing gates are not counted, so real numbers are worse. Always say "estimate" when you quote them, and never rank
 machines as better or worse from them. IonQ on Azure Quantum is priced with error mitigation on, as it is by default

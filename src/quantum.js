@@ -72,7 +72,7 @@ export const OTHER = [
   { provider: "IBM", system: "IBM Quantum (Flex)", via: "IBM Quantum Platform", perHour: 72 * 60, hourKind: "runtime", commitment: true, note: "$72 per minute, from 400 minutes a year", source: "https://www.ibm.com/quantum/products" },
   { provider: "IBM", system: "IBM Quantum (Premium)", via: "IBM Quantum Platform", perHour: 48 * 60, hourKind: "runtime", commitment: true, note: "$48 per minute, from 5,200 minutes, on a rolling window", source: "https://www.ibm.com/quantum/products" },
   { provider: "Rigetti", system: "Rigetti Cepheus", via: "Azure Quantum", perHour: 0.02 * 100 * 3600, hourKind: "runtime", note: "$0.02 per 10 ms of job execution time", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
-  { provider: "IonQ", system: "IonQ Aria 1", via: "Azure Quantum", perProgramMin: 12.4166, perProgramMinEm: 97.5, per1qGateShot: 0.00022, per2qGateShot: 0.000975, perHour: null, hourKind: null, note: "gate-based: $0.000220 per 1-qubit-gate shot, $0.000975 per 2-qubit-gate shot; minimum per program $97.50 with error mitigation, which is on by default, or $12.42 with it switched off", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
+  { provider: "IonQ", system: "IonQ Aria 1", via: "Azure Quantum", qubits: 25, qubitsSource: "https://learn.microsoft.com/en-us/azure/quantum/pricing", perProgramMin: 12.4166, perProgramMinEm: 97.5, per1qGateShot: 0.00022, per2qGateShot: 0.000975, perHour: null, hourKind: null, note: "gate-based: $0.000220 per 1-qubit-gate shot, $0.000975 per 2-qubit-gate shot; minimum per program $97.50 with error mitigation, which is on by default, or $12.42 with it switched off", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "IonQ", system: "IonQ Forte", via: "Azure Quantum", perProgramMin: 25.7899, perProgramMinEm: 168.195, per1qGateShot: 0.0001645, per2qGateShot: 0.001121, perHour: null, hourKind: null, note: "gate-based: $0.0001645 per 1-qubit-gate shot, $0.001121 per 2-qubit-gate shot; minimum per program $168.20 with error mitigation, which is on by default, or $25.79 with it switched off", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "Quantinuum", system: "Quantinuum H2 (Standard)", via: "Azure Quantum", perMonth: 125_000, perHour: null, hourKind: null, note: "monthly subscription, 10k HQCs", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "Quantinuum", system: "Quantinuum H2 (Premium)", via: "Azure Quantum", perMonth: 175_000, perHour: null, hourKind: null, note: "monthly subscription, 17k HQCs with priority access", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
@@ -93,6 +93,19 @@ export const FIDELITY = {
   "Rigetti Cepheus": { f1: 0.999, f2: 0.995, source: "https://investors.rigetti.com/news-releases/news-release-details/rigetti-computing-reports-third-quarter-2026-financial-results" },
   "AQT IBEX-Q1": { f1: 0.99966, f2: 0.987, source: "https://quantumcomputingreport.com/amazon-braket-integrates-aqt-ibex-q1-securing-first-eu-hosted-trapped-ion-system/" },
 };
+
+/**
+ * Which systems a circuit of `qubits` qubits fits on. A system with no qubit count of its own takes the count of the
+ * same machine sold in another cloud; one with no known count stays in, because nothing says it is too small.
+ * Physical qubits as the maker states them: a circuit can need more than its own width once it is mapped to the machine.
+ * @returns {{fit:object[], tooSmall:{system:string, via:string, qubits:number}[]}}
+ */
+export function fitQubits(systems, qubits) {
+  const known = (s) => s.qubits ?? systems.find((o) => o.system === s.system && o.qubits > 0)?.qubits ?? null;
+  const fit = [], tooSmall = [];
+  for (const s of systems) { const q = known(s); if (qubits > 0 && q != null && q < qubits) tooSmall.push({ system: s.system, via: s.via, qubits: q }); else fit.push(s); }
+  return { fit, tooSmall };
+}
 
 /** Share of shots in which no gate failed, if gate errors are independent: f1^gates1q * f2^gates2q. Readout is not counted. */
 export function cleanShare(f, gates1q, gates2q) {

@@ -1970,11 +1970,22 @@
               ],
               "default": "1"
             }
+          },
+          {
+            "name": "qubits",
+            "in": "query",
+            "required": false,
+            "description": "Qubits the circuit needs. Systems with fewer physical qubits are left out of rows and listed in tooSmall. A system whose qubit count we do not have stays in. Leave it out for no filter.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "{ usd, tasks, gates1q, gates2q, mitigation, rows: [{system, via, kind (shots|seconds), shots?, spent?, needs?, seconds?}], updatedAt, checked, note }. needs = the least these tasks cost on that system. Systems billed by runtime are given as seconds of QPU time."
+            "description": "{ usd, tasks, gates1q, gates2q, mitigation, rows: [{system, via, kind (shots|seconds), shots?, spent?, needs?, seconds?}], updatedAt, checked, note }. needs = the least these tasks cost on that system. Systems billed by runtime are given as seconds of QPU time. With qubits set: qubits echoes it, and tooSmall lists the systems left out as {system, via, qubits}."
           },
           "400": {
             "description": "{ error }: a parameter is missing or out of range"
@@ -2102,11 +2113,22 @@
               ],
               "default": "1"
             }
+          },
+          {
+            "name": "qubits",
+            "in": "query",
+            "required": false,
+            "description": "Qubits the circuit needs. Systems with fewer physical qubits are left out of rows and listed in tooSmall. A system whose qubit count we do not have stays in. Leave it out for no filter.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "{ shots, gates1q, gates2q, mitigation, rows: [{system, via, cost, cleanShare, cleanShots, perShot, perCleanShot, halfDepth2q, f1, f2, source}] cheapest clean shot first, crossings: [{cheaper, cheaperVia, cleaner, cleanerVia, gates2q, cleanShare}], updatedAt, checked, fidelityChecked, note }. crossings = where a dearer machine with a better stated two-qubit fidelity gives cheaper clean shots from gates2q gates on. cleanShare = f1^gates_1q * f2^gates_2q from the fidelities each maker states. halfDepth2q = two-qubit gates at which half the shots are lost. Readout, idle errors, crosstalk and routing gates are not counted."
+            "description": "{ shots, gates1q, gates2q, mitigation, rows: [{system, via, cost, cleanShare, cleanShots, perShot, perCleanShot, halfDepth2q, f1, f2, source}] cheapest clean shot first, crossings: [{cheaper, cheaperVia, cleaner, cleanerVia, gates2q, cleanShare}], updatedAt, checked, fidelityChecked, note }. crossings = where a dearer machine with a better stated two-qubit fidelity gives cheaper clean shots from gates2q gates on. cleanShare = f1^gates_1q * f2^gates_2q from the fidelities each maker states. halfDepth2q = two-qubit gates at which half the shots are lost. Readout, idle errors, crosstalk and routing gates are not counted. With qubits set: qubits echoes it, and tooSmall lists the systems left out as {system, via, qubits}."
           },
           "400": {
             "description": "{ error }: a parameter is missing or out of range"
@@ -2168,11 +2190,22 @@
               ],
               "default": "1"
             }
+          },
+          {
+            "name": "qubits",
+            "in": "query",
+            "required": false,
+            "description": "Qubits the circuit needs. Systems with fewer physical qubits are left out of rows and listed in tooSmall. A system whose qubit count we do not have stays in. Leave it out for no filter.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "{ cleanShots, gates1q, gates2q, mitigation, rows: [{system, via, cleanShare, shots, cost, overhead, f1, f2, source}] smallest bill first, updatedAt, checked, fidelityChecked, note }. shots = clean_shots / cleanShare, rounded up; an average. shots and cost are null where the task would pass a billion shots. One task is priced: a cloud's limit on shots per task is not applied."
+            "description": "{ cleanShots, gates1q, gates2q, mitigation, rows: [{system, via, cleanShare, shots, cost, overhead, f1, f2, source}] smallest bill first, updatedAt, checked, fidelityChecked, note }. shots = clean_shots / cleanShare, rounded up; an average. shots and cost are null where the task would pass a billion shots. One task is priced: a cloud's limit on shots per task is not applied. With qubits set: qubits echoes it, and tooSmall lists the systems left out as {system, via, qubits}."
           },
           "400": {
             "description": "{ error }: a parameter is missing or out of range"

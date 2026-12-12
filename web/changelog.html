@@ -29,6 +29,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.60.0"><span class="ver">v0.60.0</span><time class="date" datetime="2026-12-12">2026-12-12</time></h2>
+    <ul>
+      <li><b>Does your circuit fit?</b> The cheapest quantum computer is no use if the circuit does not fit on it. The calculator on <a href="/quantum#cost">Quantum prices</a> has a new field, qubits needed. Machines with fewer physical qubits drop out of every table and the chart below, and a line says which ones and how many qubits they have. A 30-qubit circuit leaves out AQT IBEX-Q1 (12), IQM Garnet (20) and IonQ Aria 1 (25).</li>
+      <li><b>In the API.</b> <code>/v1/quantum/budget</code>, <code>/v1/quantum/clean</code> and <code>/v1/quantum/need</code> take <code>qubits</code>; the machines left out come back in <code>tooSmall</code>. A system whose qubit count we do not have stays in.</li>
+      <li><b>What the number is.</b> Physical qubits as each maker states them. A circuit mapped to a machine can need more than its own width, so a fit here is a first filter, not a promise.</li>
+    </ul>
     <h2 id="v0.59.1"><span class="ver">v0.59.1</span><time class="date" datetime="2026-12-12">2026-12-12</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/3889ce51eea944abb0b7cf22fc12bd385d0c1537" target="_blank" rel="noopener">commit 3889ce5</a></h2>
     <ul>
       <li><b>The clean shot, drawn against depth.</b> <a href="/quantum#clean">Quantum prices</a> has a new chart: the price of 1,000 shots with no gate error on every machine, for every circuit depth from zero up. The thick line is the cheapest machine at your depth, a dot marks the depth where one machine overtakes another, and a line stops where less than one clean shot is left. It redraws as you type your circuit. An estimate from stated gate fidelities, not a measurement.</li>
