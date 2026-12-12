@@ -30,7 +30,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, FIDELITY } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, FIDELITY } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -633,7 +633,7 @@ tests.push(
     eq(Math.round(cleanShare({ f1: 0.999, f2: 0.99 }, 10, 10) * 1e4) / 1e4, 0.8954);
     const sys = quantumTable(null, null).systems, rows = cleanTable(sys, 1000, 40, 20);
     eq(rows.some((r) => r.system === "QuEra Aquila" || r.system.startsWith("IBM")), false, "no gates or no price per shot: left out");
-    eq(rows.length, 7, "six AWS and Azure rows with gates, IonQ Forte twice");
+    eq(rows.length, 6, "five machines with gates, IonQ Forte twice; the retired IonQ Aria 1 is left out");
     eq(rows.map((r) => r.perCleanShot), [...rows.map((r) => r.perCleanShot)].sort((a, b) => a - b), "cheapest clean shot first");
     const aqt = rows.find((r) => r.system === "AQT IBEX-Q1");
     eq([aqt.cost, aqt.cleanShare, aqt.cleanShots, aqt.perShot, aqt.perCleanShot, aqt.halfDepth2q], [23.8, 0.7593, 759, 0.0238, 0.031343, 51]);
@@ -656,16 +656,19 @@ tests.push(
     const sys = quantumTable(null, null).systems;
     eq(fitQubits(sys, 0).tooSmall.length, 0, "no filter without a number");
     const { fit, tooSmall } = fitQubits(sys, 30);
-    eq(tooSmall.map((s) => s.system + "/" + s.qubits).sort(), ["AQT IBEX-Q1/12", "IQM Garnet/20", "IonQ Aria 1/25"], "12, 20 and 25 qubits are fewer than 30");
+    eq(tooSmall.map((s) => s.system + "/" + s.qubits).sort(), ["AQT IBEX-Q1/12", "IQM Garnet/20"], "12 and 20 qubits are fewer than 30; a retired machine is not listed as too small");
+    eq(retiredSystems(sys).map((s) => s.system + "/" + s.retired), ["IonQ Aria 1/2026"], "IonQ marks Aria as retired");
+    eq(budgetTable(sys, 1000, 1, 40, 100).some((r) => r.system === "IonQ Aria 1"), false, "a retired machine is in no budget row");
+    eq(sys.some((s) => s.system === "IonQ Aria 1" && s.per2qGateShot > 0), true, "its list price stays in the table");
     eq(fit.some((s) => s.system === "IonQ Forte" && s.via === "Azure Quantum"), true, "Forte on Azure takes the 36 qubits of the same machine on AWS");
     eq(fit.some((s) => s.system.startsWith("IBM")), true, "a system with no known qubit count stays in");
-    eq(cleanTable(fit, 1000, 40, 100).length, 4, "four of the seven clean-shot rows are left");
+    eq(cleanTable(fit, 1000, 40, 100).length, 4, "four of the six clean-shot rows are left");
     eq(cleanCross(fit, 1000, 40).some((c) => c.cheaper === "AQT IBEX-Q1"), false, "a machine that is too small is in no crossing");
     eq(fitQubits(sys, 37).tooSmall.filter((s) => s.system === "IonQ Forte").length, 2, "at 37 qubits Forte is out in both clouds");
   }],
   ["shots to buy: the clean-shot table turned around", () => {
     const sys = quantumTable(null, null).systems, rows = cleanNeed(sys, 1000, 0, 200);
-    eq(rows.length, 7, "the same seven rows as the clean-shot table");
+    eq(rows.length, 6, "the same six rows as the clean-shot table");
     eq(rows.map((r) => r.cost), [...rows.map((r) => r.cost)].sort((a, b) => a - b), "smallest bill first");
     const aqt = rows.find((r) => r.system === "AQT IBEX-Q1"), sh = Math.ceil(1000 / Math.pow(0.987, 200) - 1e-9);
     eq([aqt.cleanShare, aqt.shots, aqt.cost, aqt.overhead], [0.073, sh, Math.round((0.3 + 0.0235 * sh) * 100) / 100, Math.round(sh / 10) / 100]);

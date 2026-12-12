@@ -72,7 +72,7 @@ export const OTHER = [
   { provider: "IBM", system: "IBM Quantum (Flex)", via: "IBM Quantum Platform", perHour: 72 * 60, hourKind: "runtime", commitment: true, note: "$72 per minute, from 400 minutes a year", source: "https://www.ibm.com/quantum/products" },
   { provider: "IBM", system: "IBM Quantum (Premium)", via: "IBM Quantum Platform", perHour: 48 * 60, hourKind: "runtime", commitment: true, note: "$48 per minute, from 5,200 minutes, on a rolling window", source: "https://www.ibm.com/quantum/products" },
   { provider: "Rigetti", system: "Rigetti Cepheus", via: "Azure Quantum", perHour: 0.02 * 100 * 3600, hourKind: "runtime", note: "$0.02 per 10 ms of job execution time", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
-  { provider: "IonQ", system: "IonQ Aria 1", via: "Azure Quantum", qubits: 25, qubitsSource: "https://learn.microsoft.com/en-us/azure/quantum/pricing", perProgramMin: 12.4166, perProgramMinEm: 97.5, per1qGateShot: 0.00022, per2qGateShot: 0.000975, perHour: null, hourKind: null, note: "gate-based: $0.000220 per 1-qubit-gate shot, $0.000975 per 2-qubit-gate shot; minimum per program $97.50 with error mitigation, which is on by default, or $12.42 with it switched off", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
+  { provider: "IonQ", system: "IonQ Aria 1", via: "Azure Quantum", retired: "2026", retiredSource: "https://ionq.com/quantum-systems/aria", qubits: 25, qubitsSource: "https://learn.microsoft.com/en-us/azure/quantum/pricing", perProgramMin: 12.4166, perProgramMinEm: 97.5, per1qGateShot: 0.00022, per2qGateShot: 0.000975, perHour: null, hourKind: null, note: "gate-based: $0.000220 per 1-qubit-gate shot, $0.000975 per 2-qubit-gate shot; minimum per program $97.50 with error mitigation, which is on by default, or $12.42 with it switched off. IonQ marks Aria as retired in 2026; the Azure price list still shows it, so the price stays here and the machine is left out of the calculators", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "IonQ", system: "IonQ Forte", via: "Azure Quantum", perProgramMin: 25.7899, perProgramMinEm: 168.195, per1qGateShot: 0.0001645, per2qGateShot: 0.001121, perHour: null, hourKind: null, note: "gate-based: $0.0001645 per 1-qubit-gate shot, $0.001121 per 2-qubit-gate shot; minimum per program $168.20 with error mitigation, which is on by default, or $25.79 with it switched off", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "Quantinuum", system: "Quantinuum H2 (Standard)", via: "Azure Quantum", perMonth: 125_000, perHour: null, hourKind: null, note: "monthly subscription, 10k HQCs", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
   { provider: "Quantinuum", system: "Quantinuum H2 (Premium)", via: "Azure Quantum", perMonth: 175_000, perHour: null, hourKind: null, note: "monthly subscription, 17k HQCs with priority access", source: "https://learn.microsoft.com/en-us/azure/quantum/pricing" },
@@ -95,6 +95,15 @@ export const FIDELITY = {
 };
 
 /**
+ * Systems the maker has retired. Their list price stays in the table while a cloud still publishes it,
+ * but they are left out of every calculation: nobody should plan a run on a machine that is gone.
+ * @returns {{system:string, via:string, retired:string, source:string}[]}
+ */
+export function retiredSystems(systems) {
+  return systems.filter((s) => s.retired).map((s) => ({ system: s.system, via: s.via, retired: s.retired, source: s.retiredSource }));
+}
+
+/**
  * Which systems a circuit of `qubits` qubits fits on. A system with no qubit count of its own takes the count of the
  * same machine sold in another cloud; one with no known count stays in, because nothing says it is too small.
  * Physical qubits as the maker states them: a circuit can need more than its own width once it is mapped to the machine.
@@ -103,7 +112,7 @@ export const FIDELITY = {
 export function fitQubits(systems, qubits) {
   const known = (s) => s.qubits ?? systems.find((o) => o.system === s.system && o.qubits > 0)?.qubits ?? null;
   const fit = [], tooSmall = [];
-  for (const s of systems) { const q = known(s); if (qubits > 0 && q != null && q < qubits) tooSmall.push({ system: s.system, via: s.via, qubits: q }); else fit.push(s); }
+  for (const s of systems) { if (s.retired) continue; const q = known(s); if (qubits > 0 && q != null && q < qubits) tooSmall.push({ system: s.system, via: s.via, qubits: q }); else fit.push(s); }
   return { fit, tooSmall };
 }
 
@@ -121,7 +130,7 @@ export function cleanTable(systems, shots = 1000, gates1q = 0, gates2q = 0) {
   const r = (v, d) => Math.round(v * 10 ** d) / 10 ** d, rows = [];
   for (const s of systems) {
     const f = FIDELITY[s.system];
-    if (!f) continue;
+    if (!f || s.retired) continue;
     let cost = null;
     if (s.perTask > 0 && s.perShot > 0) cost = s.perTask + s.perShot * shots;
     else if (s.per1qGateShot > 0 && s.perProgramMin > 0) cost = gateCost(s, gates1q, gates2q, shots).cost;
@@ -166,7 +175,7 @@ export function cleanNeed(systems, clean = 1000, gates1q = 0, gates2q = 0) {
   const r = (v, d) => Math.round(v * 10 ** d) / 10 ** d, rows = [];
   for (const s of systems) {
     const f = FIDELITY[s.system];
-    if (!f) continue;
+    if (!f || s.retired) continue;
     const perTask = s.perTask > 0 && s.perShot > 0, perGate = s.per1qGateShot > 0 && s.perProgramMin > 0;
     if (!perTask && !perGate) continue;
     const share = cleanShare(f, gates1q, gates2q), raw = Math.ceil(clean / share - 1e-9), shots = raw <= 1e9 ? raw : null;
@@ -224,7 +233,7 @@ export function budgetBuys(s, usd, tasks = 1, gates1q = 0, gates2q = 0) {
 
 /** budgetBuys for every system that has an answer: most shots first, then the ones billed by runtime. */
 export function budgetTable(systems, usd, tasks = 1, gates1q = 0, gates2q = 0) {
-  const rows = systems.map((s) => ({ system: s.system, via: s.via, ...budgetBuys(s, usd, tasks, gates1q, gates2q) })).filter((r) => r.kind);
+  const rows = systems.filter((s) => !s.retired).map((s) => ({ system: s.system, via: s.via, ...budgetBuys(s, usd, tasks, gates1q, gates2q) })).filter((r) => r.kind);
   return [...rows.filter((r) => r.kind === "shots").sort((a, b) => b.shots - a.shots), ...rows.filter((r) => r.kind === "seconds").sort((a, b) => b.seconds - a.seconds)];
 }
 

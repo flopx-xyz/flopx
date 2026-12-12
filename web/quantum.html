@@ -216,7 +216,9 @@
     const int = (id, d) => { const v = Math.round(Number(String($(id).value).replace(/[ ,]/g, ""))); return Number.isFinite(v) && v > 0 ? Math.min(v, 1e9) : d; };
     const n = (x) => Number(x).toLocaleString("en-US");
     // gate-billed systems (IonQ on Azure): every gate is charged once per shot, with a minimum per program
-    const gated0 = other.filter((x) => x.per1qGateShot > 0 && x.per2qGateShot > 0 && x.perProgramMin > 0);
+    const gated0 = other.filter((x) => x.per1qGateShot > 0 && x.per2qGateShot > 0 && x.perProgramMin > 0 && !x.retired);
+    // a machine its maker has retired keeps its list price in the table below, but is in no calculation
+    const gone = q.systems.filter((x) => x.retired);
     // error mitigation: the gate prices stay, the minimum per program rises (same rule as src/quantum.js withMitigation)
     const nat = (id, d) => { const v = Math.round(Number(String($(id).value).replace(/[ ,]/g, ""))); return Number.isFinite(v) && v >= 0 ? Math.min(v, 1e9) : d; };
     // qubits needed: a machine with fewer physical qubits is left out everywhere below. Same rule as src/quantum.js fitQubits:
@@ -406,8 +408,9 @@
     $("qc-link").addEventListener("click", () => { sync(); const b = $("qc-link"), done = (t) => { b.textContent = t; setTimeout(() => (b.textContent = "Copy link to this circuit"), 1600); };
       (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).then(() => done("Link copied"), () => done("Copy it from the address bar")); });
     const calcAll = () => { setEm();
-      const sm = $("qc-small"); sm.hidden = !small.length;
-      sm.textContent = small.length ? `Left out below, fewer than ${n(needQ)} qubits: ${small.map((x) => `${x.system} (${qOf(x)}, ${x.via})`).join(", ")}. Physical qubits as each maker states them; a circuit mapped to a machine can need more than its own width.` : "";
+      const sm = $("qc-small"), goneText = gone.map((x) => `${x.system} is left out: its maker marks it retired in ${x.retired}, though ${x.via} still lists a price. `).join("");
+      sm.hidden = !small.length && !gone.length;
+      sm.textContent = goneText + (small.length ? `Left out below, fewer than ${n(needQ)} qubits: ${small.map((x) => `${x.system} (${qOf(x)}, ${x.via})`).join(", ")}. Physical qubits as each maker states them; a circuit mapped to a machine can need more than its own width.` : "");
       if (!billed.length && !gated.length) { const none = `<div class="mu" style="padding:20px 0">No machine priced here has ${n(needQ)} qubits.</div>`;
         for (const id of ["qc-rows", "qb-rows", "qk-rows", "qn-rows"]) $(id).innerHTML = none;
         for (const id of ["qc-note", "qb-note", "qk-note", "qn-note"]) $(id).textContent = "";

@@ -29,6 +29,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.60.1"><span class="ver">v0.60.1</span><time class="date" datetime="2026-12-12">2026-12-12</time></h2>
+    <ul>
+      <li><b>IonQ Aria 1 is out of the calculators.</b> IonQ marks Aria as <a href="https://ionq.com/quantum-systems/aria" target="_blank" rel="noopener">retired in 2026</a>. Nobody should plan a run on a machine that is gone, so it no longer appears in the cost, budget, clean-shot and shots-to-buy tables or the depth chart on <a href="/quantum">Quantum prices</a>. Those tables now have six rows, not seven.</li>
+      <li><b>Its list price stays.</b> The Azure Quantum price list still shows Aria, so the price stays in the table with a note. In the API, <code>/v1/quantum/budget</code>, <code>/v1/quantum/clean</code> and <code>/v1/quantum/need</code> name it in a new field, <code>retired</code>, with the source.</li>
+      <li><b>A correction to v0.60.0.</b> That note listed Aria among the machines a 30-qubit circuit does not fit on. With Aria retired, the two that are too small are AQT IBEX-Q1 and IQM Garnet.</li>
+    </ul>
     <h2 id="v0.60.0"><span class="ver">v0.60.0</span><time class="date" datetime="2026-12-12">2026-12-12</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/9749a69f3293d147f13e34a77be568a8af870565" target="_blank" rel="noopener">commit 9749a69</a></h2>
     <ul>
       <li><b>Does your circuit fit?</b> The cheapest quantum computer is no use if the circuit does not fit on it. The calculator on <a href="/quantum#cost">Quantum prices</a> has a new field, qubits needed. Machines with fewer physical qubits drop out of every table and the chart below, and a line says which ones and how many qubits they have. A 30-qubit circuit leaves out AQT IBEX-Q1 (12), IQM Garnet (20) and IonQ Aria 1 (25).</li>
