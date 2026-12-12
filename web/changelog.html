@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <h2 id="v0.61.1"><span class="ver">v0.61.1</span><time class="date" datetime="2026-12-13">2026-12-13</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/dc1118046170a5f250f06481cd7e350fd4162ba9" target="_blank" rel="noopener">commit dc11180</a></h2>
+    <h2 id="v0.61.1"><span class="ver">v0.61.1</span><time class="date" datetime="2026-12-12">2026-12-12</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/dc1118046170a5f250f06481cd7e350fd4162ba9" target="_blank" rel="noopener">commit dc11180</a></h2>
     <ul>
       <li><b>A mistake of ours: an analog machine was priced for gate circuits.</b> QuEra Aquila runs analog programs: AWS lists it under <a href="https://docs.aws.amazon.com/braket/latest/developerguide/braket-devices.html" target="_blank" rel="noopener">Analog Hamiltonian Simulation</a>, not among the gate-based machines. It has a price per task and per shot, so the calculators on <a href="/quantum">Quantum prices</a> showed it next to machines that can run a circuit made of gates. It is now left out of the cost and budget tables, and the page says why.</li>
       <li><b>Its price stays.</b> Aquila remains in the price table, marked <i>analog</i>. In the API, <code>/v1/quantum</code> carries <code>analog: true</code> on its row; <code>/v1/quantum/budget</code> leaves it out when gates are given and names it in a new field, <code>analog</code>.</li>

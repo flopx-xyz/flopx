@@ -12,7 +12,7 @@ const AWS_SOURCE = "https://aws.amazon.com/braket/pricing/";
 /**
  * QPUs currently listed on the AWS Braket pricing page. device = `devicename` in the AWS price list.
  * qubits = physical qubits as stated on qubitsSource (checked 2026-12-08).
- * analog = the machine runs analog programs (AWS lists it under Analog Hamiltonian Simulation), not gate circuits (checked 2026-12-13).
+ * analog = the machine runs analog programs (AWS lists it under Analog Hamiltonian Simulation), not gate circuits (checked 2026-12-12).
  */
 export const AWS_DEVICES = [
   { provider: "AQT", device: "IBEX-Q1", system: "AQT IBEX-Q1", qubits: 12, qubitsSource: "https://www.aqt.eu/products/ibex-q1/" },
