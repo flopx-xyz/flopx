@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Sat, 12 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sun, 13 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.61.1: A mistake of ours</title>
+<link>https://flopx.xyz/changelog#v0.61.1</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.61.1</guid>
+<pubDate>Sun, 13 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;A mistake of ours: an analog machine was priced for gate circuits. QuEra Aquila runs analog programs: AWS lists it under Analog Hamiltonian Simulation, not among the gate-based machines. It has a price per task and per shot, so the calculators on Quantum prices showed it next to machines that can run a circuit made of gates. It is now left out of the cost and budget tables, and the page says why.&lt;/p&gt;&lt;p&gt;Its price stays. Aquila remains in the price table, marked analog. In the API, /v1/quantum carries analog: true on its row; /v1/quantum/budget leaves it out when gates are given and names it in a new field, analog.&lt;/p&gt;&lt;p&gt;MCP. quantum_cost no longer offers Aquila for a circuit with gates, and no longer bills the retired IonQ Aria 1, which it still did after v0.60.1.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/dc1118046170a5f250f06481cd7e350fd4162ba9"&gt;Commit dc11180&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.61.0: Paste a circuit, get the bill</title>
 <link>https://flopx.xyz/changelog#v0.61.0</link>
