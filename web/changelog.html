@@ -29,6 +29,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.61.0"><span class="ver">v0.61.0</span><time class="date" datetime="2026-12-12">2026-12-12</time></h2>
+    <ul>
+      <li><b>Paste a circuit, get the bill.</b> The calculator on <a href="/quantum#cost">Quantum prices</a> asked for gate counts, which few people know by heart. Now it also takes the circuit itself, as OpenQASM 2 or 3 text: the page counts its qubits, one-qubit gates and two-qubit gates and fills every table from them. It is counted in the browser; the text is sent nowhere.</li>
+      <li><b>What the count is.</b> The circuit as written, not compiled to any machine: a machine with its own gate set or limited connectivity needs more gates. A gate on a whole register counts once per qubit, gates defined in the text are expanded, and a Toffoli (<code>ccx</code>) is counted as 6 two-qubit and 9 one-qubit gates. Other gates on three or more qubits that the text does not define are not counted, and the page names them. A loop is counted once, and the page says so.</li>
+      <li><b>The same for agents.</b> <code>POST /v1/quantum/circuit</code> takes the text as the body and returns the count and one task of it priced on every machine it fits on; a short circuit can go in the address as <code>?qasm=</code>. It is in the <a href="/openapi.json">OpenAPI file</a> and in <a href="/skill.md">skill.md</a>. The text is not stored.</li>
+    </ul>
     <h2 id="v0.60.1"><span class="ver">v0.60.1</span><time class="date" datetime="2026-12-12">2026-12-12</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/a6076814143156fcb1e9c801b182210668242c77" target="_blank" rel="noopener">commit a607681</a></h2>
     <ul>
       <li><b>IonQ Aria 1 is out of the calculators.</b> IonQ marks Aria as <a href="https://ionq.com/quantum-systems/aria" target="_blank" rel="noopener">retired in 2026</a>. Nobody should plan a run on a machine that is gone, so it no longer appears in the cost, budget, clean-shot and shots-to-buy tables or the depth chart on <a href="/quantum">Quantum prices</a>. Those tables now have six rows, not seven.</li>

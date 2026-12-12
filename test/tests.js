@@ -22,6 +22,7 @@ import * as lium from "../src/adapters/lium.js";
 import * as nosana from "../src/adapters/nosana.js";
 import * as spheron from "../src/adapters/spheron.js";
 import { collect, ADAPTERS } from "../src/collect.js";
+import { countQasm, QASM_MAX } from "../web/qasm.js";
 import { handle, store, smoothRun, toCandles, sourceKey, bucketPoints } from "../src/worker.js";
 import { seriesMoves, candleSourceChanges } from "../src/moves.js";
 import { priceCheck, findGpuId } from "../src/check.js";
@@ -665,6 +666,28 @@ tests.push(
     eq(cleanTable(fit, 1000, 40, 100).length, 4, "four of the six clean-shot rows are left");
     eq(cleanCross(fit, 1000, 40).some((c) => c.cheaper === "AQT IBEX-Q1"), false, "a machine that is too small is in no crossing");
     eq(fitQubits(sys, 37).tooSmall.filter((s) => s.system === "IonQ Forte").length, 2, "at 37 qubits Forte is out in both clouds");
+  }],
+  ["a circuit as OpenQASM text: qubits and gates counted as written", async () => {
+    const ghz = 'OPENQASM 2.0; include "qelib1.inc"; // GHZ\nqreg q[5]; creg c[5];\nh q[0]; cx q[0],q[1]; cx q[1],q[2]; cx q[2],q[3]; cx q[3],q[4];\nmeasure q -> c;';
+    const g = countQasm(ghz);
+    eq([g.version, g.qubits, g.gates1q, g.gates2q], ["2.0", 5, 1, 4], "one H, four CX; the measurement is not a gate");
+    const b = countQasm("qreg q[4]; qreg r[4]; creg c[4]; h q; cx q,r; rz(pi/2) q[1]; barrier q; measure q[0] -> c[0]; if(c==1) x r[0];");
+    eq([b.qubits, b.gates1q, b.gates2q], [8, 6, 4], "a gate on a whole register counts once per qubit");
+    const d = countQasm("qreg q[3]; twice q[0],q[1],q[2]; ccx q[0],q[1],q[2]; c3x q[0],q[1],q[2],q[0];\ngate bell a,b { h a; cx a,b; }\ngate twice a,b,c { bell a,b; bell b,c; u3(pi/2,0,-(pi/4)) c; }");
+    eq([d.gates1q, d.gates2q, d.expanded.ccx, d.unknown], [3 + 9, 2 + 6, 1, ["c3x"]], "defined gates are expanded, a Toffoli is 9 + 6, an undefined four-qubit gate is not counted");
+    const q3 = countQasm("OPENQASM 3; qubit[3] q; bit[3] c; h q[0]; ctrl @ x q[0], q[1]; inv @ s q[2]; cz q[1], q[2];\nfor int i in [0:2] { rx(0.1) q[i]; }\nc = measure q;");
+    eq([q3.version, q3.qubits, q3.gates1q, q3.gates2q, q3.warnings.length], ["3", 3, 3, 2, 2], "OpenQASM 3: a loop is counted once and says so");
+    eq(countQasm("h $0; cx $0, $4;").qubits, 5, "physical qubits: the highest index used");
+    for (const bad of ["  ", "gate x a { h a;", "qreg q[1]; gate a x { a x; } a q[0];", "x".repeat(QASM_MAX + 1)]) { let err = null; try { countQasm(bad); } catch (e) { err = e; } eq(!!err, true, "refused: " + bad.slice(0, 20)); }
+    const env = { DB: stubDb() }, post = (body, qs = "") => handle(new Request("https://x.test/v1/quantum/circuit" + qs, { method: "POST", body }), env);
+    const r = await post(ghz), j = await r.json();
+    eq([r.status, j.circuit.gates2q, j.shots, j.tooSmall.length], [200, 4, 1000, 0]);
+    eq(j.rows.map((x) => x.cost), cleanTable(withMitigation(quantumTable(null, null).systems), 1000, 1, 4).map((x) => x.cost), "the same rows as the clean-shot table for these counts");
+    const big = await (await post(JSON.stringify({ qasm: "qreg q[30]; h q; cx q[0],q[1];" }), "?shots=100")).json();
+    eq([big.circuit.qubits, big.shots, big.tooSmall.map((x) => x.system).sort()], [30, 100, ["AQT IBEX-Q1", "IQM Garnet"]], "JSON body; a 30-qubit circuit leaves the small machines out");
+    eq((await handle(new Request("https://x.test/v1/quantum/circuit?qasm=" + encodeURIComponent("qreg q[2]; cx q[0],q[1];")), env)).status, 200, "a short circuit in the address");
+    eq((await post("")).status, 400); eq((await post(ghz, "?shots=0")).status, 400);
+    eq((await handle(new Request("https://x.test/v1/quantum/need", { method: "POST", body: ghz }), env)).status, 405, "POST is for the circuit route only");
   }],
   ["shots to buy: the clean-shot table turned around", () => {
     const sys = quantumTable(null, null).systems, rows = cleanNeed(sys, 1000, 0, 200);

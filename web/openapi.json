@@ -2212,6 +2212,128 @@
           }
         }
       }
+    },
+    "/v1/quantum/circuit": {
+      "post": {
+        "summary": "Price a circuit sent as OpenQASM text",
+        "description": "Counts the qubits and the one- and two-qubit gates of an OpenQASM 2 or 3 circuit and prices one task of it on every quantum computer it fits on. The text is not stored.",
+        "parameters": [
+          {
+            "name": "shots",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1000
+            },
+            "description": "Shots in the one task that is priced."
+          },
+          {
+            "name": "mitigation",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0"
+              ]
+            },
+            "description": "Send 0 to price IonQ on Azure Quantum with error mitigation switched off."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "maxLength": 200000
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "qasm"
+                ],
+                "properties": {
+                  "qasm": {
+                    "type": "string",
+                    "maxLength": 200000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "circuit: version, qubits, gates1q, gates2q, expanded (three-qubit gates broken down), unknown (gates not counted), warnings. rows: one task of these shots on every machine the circuit fits on, as in /v1/quantum/clean. tooSmall and retired: machines left out. The circuit is counted as written, not compiled to a machine.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No circuit, a circuit over 200,000 characters, unbalanced braces, or shots out of range."
+          }
+        }
+      },
+      "get": {
+        "summary": "Price a short circuit sent in the address",
+        "description": "The same as POST, for a circuit short enough to fit in a URL.",
+        "parameters": [
+          {
+            "name": "qasm",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "OpenQASM 2 or 3 text, URL-encoded."
+          },
+          {
+            "name": "shots",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1000
+            },
+            "description": "Shots in the one task that is priced."
+          },
+          {
+            "name": "mitigation",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0"
+              ]
+            },
+            "description": "Send 0 to price IonQ on Azure Quantum with error mitigation switched off."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "circuit: version, qubits, gates1q, gates2q, expanded (three-qubit gates broken down), unknown (gates not counted), warnings. rows: one task of these shots on every machine the circuit fits on, as in /v1/quantum/clean. tooSmall and retired: machines left out. The circuit is counted as written, not compiled to a machine.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No circuit, a circuit over 200,000 characters, unbalanced braces, or shots out of range."
+          }
+        }
+      }
     }
   },
   "components": {

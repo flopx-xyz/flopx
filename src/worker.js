@@ -12,6 +12,7 @@ import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier } from "./access.js";
+import { countQasm, QASM_MAX } from "../web/qasm.js";
 import { fetchBraket, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, FIDELITY, FIDELITY_CHECKED } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
@@ -224,7 +225,7 @@ export async function handle(request, env, fetchFn = fetch) {
         return r.status === 200 ? json({ key: r.key, account: r.account }, 200, 0) : json({ error: r.error }, r.status, 0);
       }
       const alertsPath = p === "/v1/alerts" || p.startsWith("/v1/alerts/");
-      if (request.method !== "GET" && !((p === "/v1/ask" || p === "/v1/ask/paid") && request.method === "POST") && !(alertsPath && ["POST", "DELETE"].includes(request.method))) return json({ error: "method not allowed" }, 405);
+      if (request.method !== "GET" && !((p === "/v1/ask" || p === "/v1/ask/paid") && request.method === "POST") && !(alertsPath && ["POST", "DELETE"].includes(request.method)) && !(p === "/v1/quantum/circuit" && request.method === "POST")) return json({ error: "method not allowed" }, 405);
 
       // Access tiers and rate limits.
       const key = keyFrom(request, url);
@@ -554,6 +555,25 @@ export async function handle(request, env, fetchFn = fetch) {
         const { fit, tooSmall } = fitQubits(em ? withMitigation(t.systems) : t.systems, need);
         return json({ cleanShots: clean, gates1q: g1, gates2q: g2, mitigation: em, qubits: need || null, rows: cleanNeed(fit, clean, g1, g2), tooSmall: tooSmall.filter((s) => FIDELITY[s.system]), retired: retiredSystems(t.systems), updatedAt: t.updatedAt ?? null, checked: t.checked, fidelityChecked: FIDELITY_CHECKED,
           note: "An estimate, not a measurement. shots = clean_shots / cleanShare, rounded up: the shots to buy so that on average clean_shots of them have no gate error, where cleanShare = f1^gates_1q * f2^gates_2q from the gate fidelities each maker states. cost = one task of that many shots at list price; a cloud's limit on shots per task is not applied, and splitting into several tasks adds a task fee each. shots and cost are null where the task would pass a billion shots. Readout errors, idle errors, crosstalk and routing gates are not counted, so real machines need more. qubits = the qubits the circuit needs: systems with fewer physical qubits are left out and listed in tooSmall; a system whose qubit count we do not have stays in. retired = systems the maker has retired: their list price stays in /v1/quantum while a cloud still publishes it, and they are left out of rows." }, 200, 300);
+      }
+      if (p === "/v1/quantum/circuit") {
+        // A circuit as text in, the bill out: count its qubits and gates, then price a task of it on every machine it fits on.
+        let text = url.searchParams.get("qasm") ?? "";
+        if (request.method === "POST") {
+          const raw = (await request.text()).slice(0, QASM_MAX + 1);
+          if (/^\s*\{/.test(raw)) { try { text = String(JSON.parse(raw).qasm ?? ""); } catch { text = raw; } } else text = raw;
+        }
+        const num = (k, d) => { const v = url.searchParams.get(k); return v == null || v === "" ? d : Number(v); };
+        const shots = num("shots", 1000);
+        if (!Number.isInteger(shots) || shots < 1 || shots > 1e6) return json({ error: "shots must be a whole number from 1 to 1000000" }, 400, 0);
+        let c;
+        try { c = countQasm(text); } catch (e) { return json({ error: String(e.message), usage: "POST the OpenQASM text as the body (or JSON {\"qasm\": \"...\"}), or GET ?qasm=<text> for a short circuit. Optional: shots, mitigation=0." }, 400, 0); }
+        const qrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum'").first().catch(() => null);
+        const t = quantumTable(qrow ? JSON.parse(String(qrow.v)) : null, null);
+        const em = url.searchParams.get("mitigation") !== "0";
+        const { fit, tooSmall } = fitQubits(em ? withMitigation(t.systems) : t.systems, c.qubits ?? 0);
+        return json({ circuit: c, shots, mitigation: em, rows: cleanTable(fit, shots, c.gates1q, c.gates2q), tooSmall: tooSmall.filter((s) => FIDELITY[s.system]), retired: retiredSystems(t.systems), updatedAt: t.updatedAt ?? null, checked: t.checked, fidelityChecked: FIDELITY_CHECKED,
+          note: "The circuit is counted as written, not compiled to any machine: a machine with its own gate set or limited connectivity needs more gates than this, so real bills on per-gate clouds and real error are higher. circuit.qubits = the sum of the quantum registers; gates1q and gates2q = gates on one and on two qubits, a gate on a whole register counted once per qubit, gates defined in the text expanded. ccx, ccz and cswap are broken into one- and two-qubit gates by the textbook (circuit.expanded says how many); other gates on three or more qubits that the text does not define are not counted and are listed in circuit.unknown. Measurements, resets and barriers are not gates. rows = one task of these shots on every machine the circuit fits on, as in /v1/quantum/clean: cost is the bill, perCleanShot an estimate from stated gate fidelities. The text is not stored." }, 200, 0);
       }
       if (p === "/v1/quantum/clouds") {
         // Machines sold in more than one cloud: the bill for one task in each, and where the cheaper one flips.

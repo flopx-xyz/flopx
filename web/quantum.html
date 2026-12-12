@@ -48,6 +48,12 @@
 .qc-opt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}
 .qc-link{margin-top:14px;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--text);background:none;border:1px solid var(--line);border-radius:999px;padding:9px 14px;cursor:pointer}
 .qc-link:hover{border-color:var(--text)}
+.qc-btns{display:flex;flex-wrap:wrap;gap:0 10px}
+.qc-qasm{margin-top:18px;max-width:1040px}
+.qc-qasm label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.qc-qasm textarea{display:block;width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:13px/1.55 var(--mono);resize:vertical;tab-size:2}
+.qc-qasm textarea:focus{outline:none;border-color:var(--text)}
+.qc-go{border-color:var(--text)}
 .qc-list{padding:6px 28px;margin-top:16px}
 .qc-row{display:grid;grid-template-columns:230px minmax(140px,1fr) 300px 190px;gap:28px;align-items:center;padding:20px 0;border-bottom:1px solid var(--border)}
 .qc-row:last-child{border-bottom:0}
@@ -104,7 +110,13 @@
       <div><label for="qc-q">Qubits needed</label><input id="qc-q" inputmode="numeric" value="" placeholder="any"></div>
     </div>
     <div class="qc-opt"><label class="qc-em"><input type="checkbox" id="qc-em" checked> Error mitigation on IonQ through Azure Quantum (on by default there)</label>
-      <button type="button" class="qc-link" id="qc-link">Copy link to this circuit</button></div>
+      <span class="qc-btns"><button type="button" class="qc-link qc-go" id="qc-paste">Paste a circuit</button><button type="button" class="qc-link" id="qc-link">Copy link to this circuit</button></span></div>
+    <div class="qc-qasm" id="qc-qasm" hidden>
+      <label for="qc-src">Your circuit, in OpenQASM 2 or 3</label>
+      <textarea id="qc-src" rows="10" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="OPENQASM 2.0;&#10;qreg q[5];&#10;h q[0];&#10;cx q[0],q[1];"></textarea>
+      <span class="qc-btns"><button type="button" class="qc-link qc-go" id="qc-count">Count its gates</button><button type="button" class="qc-link" id="qc-ex">Try an example</button></span>
+      <p class="qc-small" id="qc-read" hidden></p>
+    </div>
     <p class="qc-small" id="qc-small" hidden></p>
     <div class="panel qc-list" id="qc-rows"><div class="mu" style="padding:20px 0">Loading…</div></div>
     <p class="small" id="qc-note" style="margin-top:16px">&nbsp;</p>
@@ -418,6 +430,21 @@
       calc0(); budget(); clean(); need(); two(int("qc-s", 1), nat("qc-g1", 0), nat("qc-g2", 0)); sync(); };
     for (const id of ["qc-t", "qc-s", "qc-g1", "qc-g2", "qc-q"]) $(id).addEventListener("input", calcAll);
     calcAll();
+    // a circuit pasted as OpenQASM is counted here, in the browser, and fills the fields above: the text is sent nowhere
+    const readQ = () => { const out = $("qc-read"); out.hidden = false;
+      import("./qasm.js").then(({ countQasm }) => { let c;
+        try { c = countQasm($("qc-src").value); } catch (e) { out.textContent = "Could not read it: " + e.message + "."; return; }
+        $("qc-g1").value = c.gates1q; $("qc-g2").value = c.gates2q; $("qc-q").value = c.qubits ?? "";
+        const ex = Object.entries(c.expanded).map(([k, v]) => n(v) + " " + k).join(", ");
+        out.textContent = `Read ${c.qubits ? n(c.qubits) + (c.qubits === 1 ? " qubit" : " qubits") : "no qubit register"}, ${n(c.gates1q)} one-qubit and ${n(c.gates2q)} two-qubit gates, and put them in the fields above.`
+          + (ex ? ` Broken into one- and two-qubit gates by the textbook: ${ex}.` : "")
+          + (c.unknown.length ? ` Not counted, on three or more qubits and not defined in the text: ${c.unknown.join(", ")}.` : "")
+          + (c.warnings.length ? " Note: " + c.warnings.join("; ") + "." : "")
+          + " Counted in your browser, as written; the text is sent nowhere. A machine with its own gate set or limited connectivity needs more gates than this.";
+        calcAll(); }, () => { out.textContent = "Could not load the counter."; }); };
+    $("qc-paste").addEventListener("click", () => { const b = $("qc-qasm"); b.hidden = !b.hidden; if (!b.hidden) $("qc-src").focus(); });
+    $("qc-count").addEventListener("click", readQ);
+    $("qc-ex").addEventListener("click", () => { $("qc-src").value = "OPENQASM 2.0;\ninclude \"qelib1.inc\";\n// Grover search on 3 qubits, one round\nqreg q[3];\ncreg c[3];\nh q;\n// the oracle marks 111\nh q[2]; ccx q[0],q[1],q[2]; h q[2];\n// diffusion\nh q; x q;\nh q[2]; ccx q[0],q[1],q[2]; h q[2];\nx q; h q;\nmeasure q -> c;"; readQ(); });
     $("qn-c").addEventListener("input", () => { need(); sync(); });
     $("qb-usd").addEventListener("input", sync);
     if (/^#[a-z]+$/.test(location.hash)) document.querySelector(location.hash)?.scrollIntoView({ behavior: "instant" });
