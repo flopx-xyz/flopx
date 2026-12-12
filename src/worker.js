@@ -13,7 +13,7 @@ import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier } from "./access.js";
 import { countQasm, QASM_MAX } from "../web/qasm.js";
-import { fetchBraket, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, FIDELITY, FIDELITY_CHECKED } from "./quantum.js";
+import { fetchBraket, analogSystems, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, FIDELITY, FIDELITY_CHECKED } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
 import { baskets, basketRows, customBasket } from "./baskets.js";
@@ -523,8 +523,8 @@ export async function handle(request, env, fetchFn = fetch) {
         const t = quantumTable(qrow ? JSON.parse(String(qrow.v)) : null, null);
         const em = url.searchParams.get("mitigation") !== "0";
         const { fit, tooSmall } = fitQubits(em ? withMitigation(t.systems) : t.systems, need);
-        return json({ usd: usdB, tasks, gates1q: g1, gates2q: g2, mitigation: em, qubits: need || null, rows: budgetTable(fit, usdB, tasks, g1, g2), tooSmall, retired: retiredSystems(t.systems), updatedAt: t.updatedAt ?? null, checked: t.checked,
-          note: "List prices. shots = shots per task (per program on systems billed per gate, which need gates_1q and gates_2q). needs = the least these tasks cost on that system. seconds = QPU runtime on systems billed by time. Systems sold by subscription or by a reserved hour only are left out. qubits = the qubits the circuit needs: systems with fewer physical qubits are left out and listed in tooSmall; a system whose qubit count we do not have stays in. retired = systems the maker has retired: their list price stays in /v1/quantum while a cloud still publishes it, and they are left out of rows." }, 200, 300);
+        return json({ usd: usdB, tasks, gates1q: g1, gates2q: g2, mitigation: em, qubits: need || null, rows: budgetTable(fit, usdB, tasks, g1, g2), tooSmall, retired: retiredSystems(t.systems), analog: analogSystems(t.systems), updatedAt: t.updatedAt ?? null, checked: t.checked,
+          note: "analog = machines that run analog programs, not gate circuits: with gates_1q or gates_2q above 0 they are left out of rows, without gates their row carries analog: true. List prices. shots = shots per task (per program on systems billed per gate, which need gates_1q and gates_2q). needs = the least these tasks cost on that system. seconds = QPU runtime on systems billed by time. Systems sold by subscription or by a reserved hour only are left out. qubits = the qubits the circuit needs: systems with fewer physical qubits are left out and listed in tooSmall; a system whose qubit count we do not have stays in. retired = systems the maker has retired: their list price stays in /v1/quantum while a cloud still publishes it, and they are left out of rows." }, 200, 300);
       }
       if (p === "/v1/quantum/clean") {
         // What a shot with no gate error costs: the bill for one task divided by the share of shots the stated gate fidelities leave clean.

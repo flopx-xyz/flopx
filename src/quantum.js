@@ -12,13 +12,14 @@ const AWS_SOURCE = "https://aws.amazon.com/braket/pricing/";
 /**
  * QPUs currently listed on the AWS Braket pricing page. device = `devicename` in the AWS price list.
  * qubits = physical qubits as stated on qubitsSource (checked 2026-12-08).
+ * analog = the machine runs analog programs (AWS lists it under Analog Hamiltonian Simulation), not gate circuits (checked 2026-12-13).
  */
 export const AWS_DEVICES = [
   { provider: "AQT", device: "IBEX-Q1", system: "AQT IBEX-Q1", qubits: 12, qubitsSource: "https://www.aqt.eu/products/ibex-q1/" },
   { provider: "IonQ", device: "Forte-1", system: "IonQ Forte", qubits: 36, qubitsSource: "https://ionq.com/quantum-systems/forte" },
   { provider: "IQM", device: "Emerald", system: "IQM Emerald", qubits: 54, qubitsSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" },
   { provider: "IQM", device: "Garnet", system: "IQM Garnet", qubits: 20, qubitsSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" },
-  { provider: "QuEra", device: "Aquila", system: "QuEra Aquila", qubits: 256, qubitsSource: "https://aws.amazon.com/braket/quantum-computers/quera/" },
+  { provider: "QuEra", device: "Aquila", system: "QuEra Aquila", qubits: 256, qubitsSource: "https://aws.amazon.com/braket/quantum-computers/quera/", analog: true, analogSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-devices.html" },
   { provider: "Rigetti", device: "Cepheus-1-108Q", system: "Rigetti Cepheus", qubits: 108, qubitsSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" },
 ];
 
@@ -93,6 +94,15 @@ export const FIDELITY = {
   "Rigetti Cepheus": { f1: 0.999, f2: 0.995, source: "https://investors.rigetti.com/news-releases/news-release-details/rigetti-computing-reports-third-quarter-2026-financial-results" },
   "AQT IBEX-Q1": { f1: 0.99966, f2: 0.987, source: "https://quantumcomputingreport.com/amazon-braket-integrates-aqt-ibex-q1-securing-first-eu-hosted-trapped-ion-system/" },
 };
+
+/**
+ * Machines that run analog programs, not circuits made of gates. Their price stays in the table,
+ * and they are left out wherever gates are counted: a gate circuit cannot run on them.
+ * @returns {{system:string, via:string, source:string}[]}
+ */
+export function analogSystems(systems) {
+  return systems.filter((s) => s.analog).map((s) => ({ system: s.system, via: s.via, source: s.analogSource }));
+}
 
 /**
  * Systems the maker has retired. Their list price stays in the table while a cloud still publishes it,
@@ -233,7 +243,8 @@ export function budgetBuys(s, usd, tasks = 1, gates1q = 0, gates2q = 0) {
 
 /** budgetBuys for every system that has an answer: most shots first, then the ones billed by runtime. */
 export function budgetTable(systems, usd, tasks = 1, gates1q = 0, gates2q = 0) {
-  const rows = systems.filter((s) => !s.retired).map((s) => ({ system: s.system, via: s.via, ...budgetBuys(s, usd, tasks, gates1q, gates2q) })).filter((r) => r.kind);
+  const gates = gates1q + gates2q > 0; // a circuit made of gates cannot run on an analog machine
+  const rows = systems.filter((s) => !s.retired && !(gates && s.analog)).map((s) => ({ system: s.system, via: s.via, ...(s.analog ? { analog: true } : {}), ...budgetBuys(s, usd, tasks, gates1q, gates2q) })).filter((r) => r.kind);
   return [...rows.filter((r) => r.kind === "shots").sort((a, b) => b.shots - a.shots), ...rows.filter((r) => r.kind === "seconds").sort((a, b) => b.seconds - a.seconds)];
 }
 
@@ -338,7 +349,8 @@ export function quantumTable(live, h100, log = null) {
       perHour: v.perHour, hourKind: "reservation",
       qubits: d.qubits, qubitsSource: d.qubitsSource,
       perHourPerQubit: v.perHour > 0 ? Math.round((v.perHour / d.qubits) * 100) / 100 : null,
-      note: "on demand: per task + per shot; reserved: per hour (Braket Direct)",
+      ...(d.analog ? { analog: true, analogSource: d.analogSource } : {}),
+      note: "on demand: per task + per shot; reserved: per hour (Braket Direct)" + (d.analog ? "; an analog machine: it runs analog programs (Analog Hamiltonian Simulation), not gate circuits, so it is left out wherever gates are counted" : ""),
       source: AWS_SOURCE, live: !!live?.devices?.[d.device],
     };
   });

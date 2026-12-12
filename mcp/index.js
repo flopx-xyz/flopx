@@ -25,14 +25,14 @@ export function findGpu(gpus, q) {
 }
 
 /** Cost of one experiment on every system billed per task and per shot, cheapest first. */
-export function quantumCost(systems, tasks, shots) {
-  return systems.filter((s) => s.perTask > 0 && s.perShot > 0)
-    .map((s) => ({ system: s.system, via: s.via, perTask: s.perTask, perShot: s.perShot, cost: Math.round((tasks * s.perTask + tasks * shots * s.perShot) * 100) / 100 }))
+export function quantumCost(systems, tasks, shots, gated = false) {
+  return systems.filter((s) => s.perTask > 0 && s.perShot > 0 && !(gated && s.analog)) // an analog machine cannot run a circuit made of gates
+    .map((s) => ({ system: s.system, via: s.via, ...(s.analog ? { analog: true } : {}), perTask: s.perTask, perShot: s.perShot, cost: Math.round((tasks * s.perTask + tasks * shots * s.perShot) * 100) / 100 }))
     .sort((a, b) => a.cost - b.cost);
 }
 /** Cost on systems billed per gate (IonQ on Azure): every gate once per shot, with a minimum per program. One task = one program. */
 export function quantumGateCost(systems, tasks, shots, gates1q, gates2q) {
-  return systems.filter((s) => s.per1qGateShot > 0 && s.per2qGateShot > 0 && s.perProgramMin > 0)
+  return systems.filter((s) => s.per1qGateShot > 0 && s.per2qGateShot > 0 && s.perProgramMin > 0 && !s.retired) // a retired machine keeps its list price but is in no bill
     .map((s) => {
       const raw = shots * (gates1q * s.per1qGateShot + gates2q * s.per2qGateShot), atMinimum = raw < s.perProgramMin;
       return { system: s.system, via: s.via, per1qGateShot: s.per1qGateShot, per2qGateShot: s.per2qGateShot, perProgramMin: s.perProgramMin, atMinimum, cost: Math.round(tasks * (atMinimum ? s.perProgramMin : raw) * 100) / 100 };
@@ -199,7 +199,7 @@ const TOOLS = [
       const t = whole(tasks, 1), sh = whole(shots, 1000);
       const g1 = count(gates_1q), g2 = count(gates_2q), gated = g1 != null || g2 != null;
       const d = await api("/v1/quantum");
-      let rows = quantumCost(d.systems, t, sh);
+      let rows = quantumCost(d.systems, t, sh, gated);
       const emOn = error_mitigation !== false;
       const sys = emOn ? d.systems.map((s) => (s.perProgramMinEm > 0 ? { ...s, perProgramMin: s.perProgramMinEm } : s)) : d.systems;
       if (gated) rows = [...rows, ...quantumGateCost(sys, t, sh, g1 ?? 0, g2 ?? 0)].sort((a, b) => a.cost - b.cost);
@@ -211,7 +211,7 @@ const TOOLS = [
       }
       const lines = rows.map((r) => r.perProgramMin
         ? `${r.system} (${r.via}): ${money(r.cost)} = ` + (r.atMinimum ? `${t} x $${r.perProgramMin} minimum per program` : `${t} x ${sh} shots x (${g1 ?? 0} x $${r.per1qGateShot} + ${g2 ?? 0} x $${r.per2qGateShot})`)
-        : `${r.system} (${r.via}): ${money(r.cost)} = ${t} x $${r.perTask} + ${t * sh} x $${r.perShot}`);
+        : `${r.system} (${r.via}): ${money(r.cost)} = ${t} x $${r.perTask} + ${t * sh} x $${r.perShot}${r.analog ? " (an analog machine: analog programs only, not gate circuits)" : ""}`);
       const rc = rows.find((r) => r.perTask);
       return { text: `${t} task(s) of ${sh} shot(s)${gated ? `, ${g1 ?? 0} one-qubit and ${g2 ?? 0} two-qubit gates per circuit` : ""}, list prices:\n` + lines.join("\n")
         + (gated ? "\nPer-gate systems: one task is counted as one program, " + (emOn ? "with error mitigation on, the default on Azure Quantum (a higher minimum per program)." : "with error mitigation switched off.") : "")

@@ -213,7 +213,7 @@
       ["1,000 shots from", usd(cheap1k), "One task of 1,000 shots on the cheapest AWS QPU."],
     ];
     $("q-k").innerHTML = k.map(([a, b, p]) => `<div><span>${a}</span><b>${b}</b><p>${esc(p)}</p></div>`).join("");
-    $("q-aws").innerHTML = aws.map((s) => `<tr><td>${esc(s.system)}</td><td class="mono">${usd(s.perTask)}</td><td class="mono">${shot(s.perShot)}</td><td class="mono">${usd(s.cost1kShots)}</td><td class="mono"><span class="bar"><i style="width:${Math.round(s.perHour / maxH * 100)}%"></i></span>${usd(s.perHour)}</td><td class="mono"><a class="acc" href="${esc(s.qubitsSource)}" target="_blank" rel="noopener">${s.qubits}</a></td><td class="mono">${usd(s.perHourPerQubit, 0)}</td></tr>`).join("");
+    $("q-aws").innerHTML = aws.map((s) => `<tr><td>${esc(s.system)}${s.analog ? ` <a class="acc" href="${esc(s.analogSource)}" target="_blank" rel="noopener" title="Runs analog programs, not gate circuits">analog</a>` : ""}</td><td class="mono">${usd(s.perTask)}</td><td class="mono">${shot(s.perShot)}</td><td class="mono">${usd(s.cost1kShots)}</td><td class="mono"><span class="bar"><i style="width:${Math.round(s.perHour / maxH * 100)}%"></i></span>${usd(s.perHour)}</td><td class="mono"><a class="acc" href="${esc(s.qubitsSource)}" target="_blank" rel="noopener">${s.qubits}</a></td><td class="mono">${usd(s.perHourPerQubit, 0)}</td></tr>`).join("");
     const what = { perTask: "per task", perShot: "per shot", perHour: "reserved hour" };
     const money = (f, v) => f === "perShot" ? shot(v) : usd(v);
     const ch = q.changes || { items: [] };
@@ -223,7 +223,7 @@
       : `<div class="ql-none"><b>${since ? "No price has moved since " + esc(since) : "Watching starts with the next read"}</b><span>${ch.tracked || 18} prices on ${aws.length} quantum computers, compared twice a day.</span></div>`;
     $("q-aws-src").innerHTML = `Source: <a class="acc" href="https://aws.amazon.com/braket/pricing/" target="_blank" rel="noopener">aws.amazon.com/braket/pricing</a>${q.awsPublishedAt ? ` · AWS price list published ${esc(q.awsPublishedAt.slice(0, 10))}` : ""}${q.updatedAt ? ` · read by FLOPX ${esc(q.updatedAt.slice(0, 16).replace("T", " "))} UTC` : ""}.`;
     // 02: one experiment priced on every system billed per task and per shot (AWS Braket on demand)
-    const billed0 = aws.filter((x) => x.perTask > 0 && x.perShot > 0);
+    const billed0 = aws.filter((x) => x.perTask > 0 && x.perShot > 0 && !x.analog), analog = aws.filter((x) => x.analog); // this calculator prices circuits made of gates
     let billed = billed0;
     const int = (id, d) => { const v = Math.round(Number(String($(id).value).replace(/[ ,]/g, ""))); return Number.isFinite(v) && v > 0 ? Math.min(v, 1e9) : d; };
     const n = (x) => Number(x).toLocaleString("en-US");
@@ -421,8 +421,9 @@
       (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).then(() => done("Link copied"), () => done("Copy it from the address bar")); });
     const calcAll = () => { setEm();
       const sm = $("qc-small"), goneText = gone.map((x) => `${x.system} is left out: its maker marks it retired in ${x.retired}, though ${x.via} still lists a price. `).join("");
-      sm.hidden = !small.length && !gone.length;
-      sm.textContent = goneText + (small.length ? `Left out below, fewer than ${n(needQ)} qubits: ${small.map((x) => `${x.system} (${qOf(x)}, ${x.via})`).join(", ")}. Physical qubits as each maker states them; a circuit mapped to a machine can need more than its own width.` : "");
+      const anaText = analog.map((x) => `${x.system} is left out: it runs analog programs, not circuits made of gates; its price is in the table below. `).join("");
+      sm.hidden = !small.length && !gone.length && !analog.length;
+      sm.textContent = goneText + anaText + (small.length ? `Left out below, fewer than ${n(needQ)} qubits: ${small.map((x) => `${x.system} (${qOf(x)}, ${x.via})`).join(", ")}. Physical qubits as each maker states them; a circuit mapped to a machine can need more than its own width.` : "");
       if (!billed.length && !gated.length) { const none = `<div class="mu" style="padding:20px 0">No machine priced here has ${n(needQ)} qubits.</div>`;
         for (const id of ["qc-rows", "qb-rows", "qk-rows", "qn-rows"]) $(id).innerHTML = none;
         for (const id of ["qc-note", "qb-note", "qk-note", "qn-note"]) $(id).textContent = "";

@@ -31,7 +31,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, FIDELITY } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -688,6 +688,15 @@ tests.push(
     eq((await handle(new Request("https://x.test/v1/quantum/circuit?qasm=" + encodeURIComponent("qreg q[2]; cx q[0],q[1];")), env)).status, 200, "a short circuit in the address");
     eq((await post("")).status, 400); eq((await post(ghz, "?shots=0")).status, 400);
     eq((await handle(new Request("https://x.test/v1/quantum/need", { method: "POST", body: ghz }), env)).status, 405, "POST is for the circuit route only");
+  }],
+  ["an analog machine is in no bill for a circuit made of gates", async () => {
+    const sys = quantumTable(null, null).systems;
+    eq(analogSystems(sys).map((s) => s.system), ["QuEra Aquila"], "AWS lists Aquila under Analog Hamiltonian Simulation");
+    eq(budgetTable(sys, 100, 1, 40, 20).some((r) => r.system === "QuEra Aquila"), false, "gates given: left out");
+    eq(budgetTable(sys, 100).find((r) => r.system === "QuEra Aquila")?.analog, true, "no gates: its shots are still priced, and the row says analog");
+    eq(sys.find((s) => s.system === "QuEra Aquila").perShot > 0, true, "its list price stays in the table");
+    const j = await (await handle(new Request("https://x.test/v1/quantum/budget?usd=100&gates_1q=40&gates_2q=20"), { DB: stubDb() })).json();
+    eq([j.analog.map((s) => s.system), j.rows.some((r) => r.system === "QuEra Aquila")], [["QuEra Aquila"], false]);
   }],
   ["shots to buy: the clean-shot table turned around", () => {
     const sys = quantumTable(null, null).systems, rows = cleanNeed(sys, 1000, 0, 200);
