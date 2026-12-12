@@ -8,17 +8,24 @@
 <language>en</language>
 <lastBuildDate>Sat, 12 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.60.1: IonQ Aria 1 is out of the calculators</title>
+<link>https://flopx.xyz/changelog#v0.60.1</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.60.1</guid>
+<pubDate>Sat, 12 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;IonQ Aria 1 is out of the calculators. IonQ marks Aria as retired in 2026. Nobody should plan a run on a machine that is gone, so it no longer appears in the cost, budget, clean-shot and shots-to-buy tables or the depth chart on Quantum prices. Those tables now have six rows, not seven.&lt;/p&gt;&lt;p&gt;Its list price stays. The Azure Quantum price list still shows Aria, so the price stays in the table with a note. In the API, /v1/quantum/budget, /v1/quantum/clean and /v1/quantum/need name it in a new field, retired, with the source.&lt;/p&gt;&lt;p&gt;A correction to v0.60.0. That note listed Aria among the machines a 30-qubit circuit does not fit on. With Aria retired, the two that are too small are AQT IBEX-Q1 and IQM Garnet.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/a6076814143156fcb1e9c801b182210668242c77"&gt;Commit a607681&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.60.0: Does your circuit fit?</title>
 <link>https://flopx.xyz/changelog#v0.60.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.60.0</guid>
-<pubDate>Sat, 12 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Sat, 12 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;Does your circuit fit? The cheapest quantum computer is no use if the circuit does not fit on it. The calculator on Quantum prices has a new field, qubits needed. Machines with fewer physical qubits drop out of every table and the chart below, and a line says which ones and how many qubits they have. A 30-qubit circuit leaves out AQT IBEX-Q1 (12), IQM Garnet (20) and IonQ Aria 1 (25).&lt;/p&gt;&lt;p&gt;In the API. /v1/quantum/budget, /v1/quantum/clean and /v1/quantum/need take qubits; the machines left out come back in tooSmall. A system whose qubit count we do not have stays in.&lt;/p&gt;&lt;p&gt;What the number is. Physical qubits as each maker states them. A circuit mapped to a machine can need more than its own width, so a fit here is a first filter, not a promise.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/9749a69f3293d147f13e34a77be568a8af870565"&gt;Commit 9749a69&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.59.1: The clean shot, drawn against depth</title>
 <link>https://flopx.xyz/changelog#v0.59.1</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.59.1</guid>
-<pubDate>Sat, 12 Dec 2026 22:00:00 GMT</pubDate>
+<pubDate>Sat, 12 Dec 2026 21:00:00 GMT</pubDate>
 <description>&lt;p&gt;The clean shot, drawn against depth. Quantum prices has a new chart: the price of 1,000 shots with no gate error on every machine, for every circuit depth from zero up. The thick line is the cheapest machine at your depth, a dot marks the depth where one machine overtakes another, and a line stops where less than one clean shot is left. It redraws as you type your circuit. An estimate from stated gate fidelities, not a measurement.&lt;/p&gt;&lt;p&gt;Fixed a figure in the v0.59.0 note. It showed the two bills without their first digits. They are $80.30 for IonQ Forte and $23.80 for AQT IBEX-Q1.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/3889ce51eea944abb0b7cf22fc12bd385d0c1537"&gt;Commit 3889ce5&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
