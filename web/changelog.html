@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <h2 id="v0.61.0"><span class="ver">v0.61.0</span><time class="date" datetime="2026-12-12">2026-12-12</time></h2>
+    <h2 id="v0.61.0"><span class="ver">v0.61.0</span><time class="date" datetime="2026-12-12">2026-12-12</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/6d13c99d5f6021cb42636ee639008eeda1192110" target="_blank" rel="noopener">commit 6d13c99</a></h2>
     <ul>
       <li><b>Paste a circuit, get the bill.</b> The calculator on <a href="/quantum#cost">Quantum prices</a> asked for gate counts, which few people know by heart. Now it also takes the circuit itself, as OpenQASM 2 or 3 text: the page counts its qubits, one-qubit gates and two-qubit gates and fills every table from them. It is counted in the browser; the text is sent nowhere.</li>
       <li><b>What the count is.</b> The circuit as written, not compiled to any machine: a machine with its own gate set or limited connectivity needs more gates. A gate on a whole register counts once per qubit, gates defined in the text are expanded, and a Toffoli (<code>ccx</code>) is counted as 6 two-qubit and 9 one-qubit gates. Other gates on three or more qubits that the text does not define are not counted, and the page names them. A loop is counted once, and the page says so.</li>
