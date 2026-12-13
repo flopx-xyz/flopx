@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Sat, 12 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sun, 13 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.62.0: Six years of quantum prices in one chart</title>
+<link>https://flopx.xyz/changelog#v0.62.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.62.0</guid>
+<pubDate>Sun, 13 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Six years of quantum prices in one chart. AWS keeps every version of its Braket price list. We read all 35 of them, from 13 August 2020 on: 25 machines, 61 prices per task, per shot and per reserved hour. Not one of them was changed from one list to the next. The chart on Quantum prices shows the per-shot price of each maker's newest machine in the list.&lt;/p&gt;&lt;p&gt;A price moves only with a new machine. And not always down: one shot on IonQ was $0.01 in the first list, $0.03 on Aria and is $0.08 on Forte; Rigetti went from $0.00035 to $0.0009 and now $0.000425. A task has cost $0.30 on every machine since the first list.&lt;/p&gt;&lt;p&gt;In the API. /v1/quantum/history gives every machine with the days it entered and left the list, its prices, and each maker's steps. These are days a list was published, not launch or retirement days, and AWS keeps retired machines in the list. AWS only: other clouds are not in this record.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/afb64f83ac988135eaabbd20570a2165e77d24a0"&gt;Commit afb64f8&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.61.1: A mistake of ours</title>
 <link>https://flopx.xyz/changelog#v0.61.1</link>
