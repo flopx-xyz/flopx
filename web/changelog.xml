@@ -8,10 +8,17 @@
 <language>en</language>
 <lastBuildDate>Sun, 13 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.63.0: A partner token</title>
+<link>https://flopx.xyz/changelog#v0.63.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.63.0</guid>
+<pubDate>Sun, 13 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;A partner token: Paparazzi. FLOPX and Paparazzi, a reader-run newsroom on Robinhood Chain, are partners. A wallet holding 1,000,000 or more $PAPA now gets the holder tier here, the same as with 1,000,000 XFLOP: 100 AI answers a day, 600 requests a minute, 50 price alerts. On their side, holders of 1,000,000 XFLOP get Paparazzi's Snapper perks.&lt;/p&gt;&lt;p&gt;How it is checked. Sign in with your wallet on Account; the $PAPA balance is read from its contract at sign-in and every 6 hours, as the XFLOP balance is. The higher of the two tiers counts; they do not add up. Nothing to stake or claim.&lt;/p&gt;&lt;p&gt;What it is not. A perk for a partner's holders, not a recommendation of the token. The contract address is in the docs, and /v1/tiers lists partner tokens in partners.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/9a3bb590274138d139bd57c6ee6aaeb58242d869"&gt;Commit 9a3bb59&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.62.0: Six years of quantum prices in one chart</title>
 <link>https://flopx.xyz/changelog#v0.62.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.62.0</guid>
-<pubDate>Sun, 13 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Sun, 13 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;Six years of quantum prices in one chart. AWS keeps every version of its Braket price list. We read all 35 of them, from 13 August 2020 on: 25 machines, 61 prices per task, per shot and per reserved hour. Not one of them was changed from one list to the next. The chart on Quantum prices shows the per-shot price of each maker's newest machine in the list.&lt;/p&gt;&lt;p&gt;A price moves only with a new machine. And not always down: one shot on IonQ was $0.01 in the first list, $0.03 on Aria and is $0.08 on Forte; Rigetti went from $0.00035 to $0.0009 and now $0.000425. A task has cost $0.30 on every machine since the first list.&lt;/p&gt;&lt;p&gt;In the API. /v1/quantum/history gives every machine with the days it entered and left the list, its prices, and each maker's steps. These are days a list was published, not launch or retirement days, and AWS keeps retired machines in the list. AWS only: other clouds are not in this record.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/afb64f83ac988135eaabbd20570a2165e77d24a0"&gt;Commit afb64f8&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
