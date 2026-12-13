@@ -29,7 +29,7 @@ import { priceCheck, findGpuId } from "../src/check.js";
 import { decodeSwap, parseGtTrades, GT_LOG_BASE, fetchSwaps } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
-import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
+import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN, PARTNERS, partnerTier, tokenBalance, betterTier } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
 import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY, quantumHistory, AWS_HISTORY } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
@@ -823,6 +823,33 @@ tests.push(
     calls.length = 0;
     const part = await fetchSwaps(fake, 100, 200, 4); // room for getLogs + 1 block (each call keeps 3 subrequests for retries)
     eq([part.swaps.length, part.done, part.scannedTo, calls.length], [1, false, 101, 2]);
+  }],
+  ["a partner token gives a tier, and only the higher tier counts", async () => {
+    const PAPA = "0x" + "ab".repeat(20), partners = [{ id: "paparazzi", token: PAPA, min: 1_000_000, tier: "holder" }];
+    // an RPC that knows two tokens: XFLOP (18 decimals) and the partner token (9 decimals)
+    const chain = (xflop, papa, fail = false) => { const f = async (_u, init) => { const { params: [{ to, data }] } = JSON.parse(init.body); f.calls.push(to === PAPA ? "papa" : "xflop");
+      if (to === PAPA && fail) return new Response("{}", { status: 400 });
+      const v = to !== PAPA ? BigInt(xflop) * 10n ** 18n : data.startsWith("0x313ce567") ? 9n : BigInt(papa) * 10n ** 9n;
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0x" + v.toString(16).padStart(64, "0") })); }; f.calls = []; return f; };
+    eq(await tokenBalance(chain(0, 2_500_000), PAPA, "0x" + "11".repeat(20)), 2_500_000, "decimals come from the token");
+    eq(await partnerTier(chain(0, 2_000_000), "0x" + "11".repeat(20), "free", partners), { partner: "paparazzi", tier: "holder" });
+    eq(await partnerTier(chain(0, 999_999), "0x" + "11".repeat(20), "free", partners), null, "below the minimum");
+    const rich = chain(0, 2_000_000);
+    eq([await partnerTier(rich, "0x" + "11".repeat(20), "pro", partners), await partnerTier(rich, "0x" + "11".repeat(20), "holder", partners), rich.calls.length], [null, null, 0], "not asked when it cannot raise the tier");
+    eq([betterTier("free", "holder"), betterTier("pro", "holder"), betterTier("supporter", "supporter")], ["holder", "pro", "supporter"]);
+    ok(PARTNERS.every((x) => x.token === null || /^0x[0-9a-fA-F]{40}$/.test(x.token)), "a partner is off until its token address is set");
+    const off = chain(0, 2_000_000);
+    eq([await partnerTier(off, "0x" + "11".repeat(20), "free", [{ id: "x", token: null, min: 1, tier: "holder" }]), off.calls.length], [null, 0], "no address, nothing read");
+    const wallet = privateKeyToAccount("0x" + "22".repeat(32)), db = authDb();
+    const { message } = await createNonce(db, wallet.address);
+    const r = await verifyAndIssue(db, chain(0, 2_000_000), message, await wallet.signMessage({ message }), partners);
+    eq([r.status, r.account.tier, r.account.balance, r.account.partner], [200, "holder", 0, "paparazzi"], "no XFLOP, enough of the partner token");
+    const row = db.keys.get(wallet.address); row.checked = 0; // force a re-read
+    eq((await accountFor(db, chain(0, 0), r.key, partners)).tier, "free", "sold the partner token: back to free at the next read");
+    row.tier = "holder"; row.checked = 0;
+    eq((await accountFor(db, chain(0, 0, true), r.key, partners)).tier, "holder", "a failed read keeps the last known tier");
+    row.checked = 0;
+    eq((await accountFor(db, chain(6_000_000, 2_000_000), r.key, partners)).tier, "pro", "XFLOP gives more: XFLOP counts");
   }],
   ["wallet sign-in issues a key with the right tier", async () => {
     const wallet = privateKeyToAccount("0x" + "11".repeat(32));

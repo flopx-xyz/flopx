@@ -11,7 +11,7 @@ import { syncSwaps, swapCandles, burnPriceEth, ethUsdOnChain } from "./swaps.js"
 import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
 import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
-import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier } from "./access.js";
+import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier, PARTNERS } from "./access.js";
 import { countQasm, QASM_MAX } from "../web/qasm.js";
 import { fetchBraket, analogSystems, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, FIDELITY, FIDELITY_CHECKED, quantumHistory } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
@@ -235,7 +235,9 @@ export async function handle(request, env, fetchFn = fetch) {
         if (!acc) return json({ error: "send your API key in the x-api-key header" }, 401, 0);
         return json({ ...acc, limitPerMinute: LIMITS[acc.tier], askPerDay: ASK_LIMITS[acc.tier], alerts: ALERT_LIMITS[acc.tier] ?? ALERT_LIMITS.free, holderMin: HOLDER_MIN, next: acc.balance == null ? null : nextTier(acc.balance) }, 200, 0);
       }
-      if (p === "/v1/tiers") return json({ token: XFLOP_TOKEN, note: "Holding is enough: the balance is read from the token contract at sign-in and every 6 hours. No staking, no lock.", tiers: tierTable() }, 200, 300);
+      if (p === "/v1/tiers") return json({ token: XFLOP_TOKEN, note: "Holding is enough: the balance is read from the token contract at sign-in and every 6 hours. No staking, no lock.", tiers: tierTable(),
+        partners: PARTNERS.filter((x) => x.token).map((x) => ({ partner: x.id, name: x.name, symbol: x.symbol, token: x.token, min: x.min, tier: x.tier, url: x.url })),
+        partnersNote: "A wallet holding min of a partner token on Robinhood Chain gets that tier here. The higher of the two tiers counts; they do not add up." }, 200, 300);
       const tier = acc ? acc.tier : "anon";
       // The site's own pages are not limited (same-origin browser requests).
       const sameOrigin = request.headers.get("sec-fetch-site") === "same-origin";

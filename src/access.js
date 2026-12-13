@@ -12,6 +12,18 @@ export const TIERS = [
   { id: "holder", min: HOLDER_MIN },  // 0.1%
   { id: "supporter", min: 100_000 },  // 0.01%
 ];
+/**
+ * Partner tokens on Robinhood Chain: a wallet holding `min` of one gets `tier` here, as if it held that much XFLOP.
+ * A partner is active only once `token` is set to its contract address; until then nothing is read and nothing changes.
+ * The higher of the two tiers counts; they do not add up.
+ */
+// PAPA: the address on paparazzi.fun; read on-chain 2026-12-13: symbol PAPA, 18 decimals, total supply 1,000,000,000, so min is 0.1%.
+export const PARTNERS = [
+  { id: "paparazzi", name: "Paparazzi", symbol: "PAPA", token: "0x8adB88F79c991d572D82144aE6CA8516df2420FC", min: 1_000_000, tier: "holder", url: "https://paparazzi.fun" },
+];
+const RANK = ["free", "supporter", "holder", "pro"];
+/** The higher of two tiers. */
+export const betterTier = (a, b) => (RANK.indexOf(b) > RANK.indexOf(a) ? b : a);
 /** Requests per minute. Must match the [[ratelimits]] bindings in wrangler.toml. */
 export const LIMITS = { anon: 60, free: 120, supporter: 300, holder: 600, pro: 1200 };
 const NONCE_TTL = 10 * 60_000;
@@ -61,6 +73,33 @@ export async function balanceOf(fetchFn, address, tries = 3) {
   return Number(BigInt(r.result) / 10n ** 12n) / 1e6;
 }
 
+/** Balance of any ERC-20 token, in token units; decimals are read from the token contract. @param {typeof fetch} fetchFn */
+export async function tokenBalance(fetchFn, token, address, tries = 3) {
+  const call = async (data) => {
+    const r = await rpc(fetchFn, { jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: token, data }, "latest"] }, tries);
+    if (!r.result || r.result === "0x") throw new Error("token read failed");
+    return BigInt(r.result);
+  };
+  const dec = Number(await call("0x313ce567"));
+  if (!(dec >= 0 && dec <= 36)) throw new Error("token decimals out of range");
+  const raw = await call("0x70a08231" + address.toLowerCase().replace(/^0x/, "").padStart(64, "0"));
+  return dec > 6 ? Number(raw / 10n ** BigInt(dec - 6)) / 1e6 : Number(raw) / 10 ** dec;
+}
+
+/**
+ * The tier a wallet gets from a partner token, or null. A partner is asked only when its tier is above `own`,
+ * the tier the wallet already has from XFLOP. Throws when a balance could not be read, so the caller can keep what it knew.
+ * @param {typeof fetch} fetchFn @returns {Promise<null | {partner:string, tier:string}>}
+ */
+export async function partnerTier(fetchFn, address, own, partners = PARTNERS, tries = 2) {
+  let best = null;
+  for (const p of partners) {
+    if (!p.token || betterTier(best?.tier ?? own, p.tier) !== p.tier || (best?.tier ?? own) === p.tier) continue;
+    if ((await tokenBalance(fetchFn, p.token, address, tries)) >= p.min) best = { partner: p.id, tier: p.tier };
+  }
+  return best;
+}
+
 /** Step 1: a one-time message for this address. @param {D1Database} db */
 export async function createNonce(db, rawAddress) {
   const address = getAddress(rawAddress); // throws on a malformed address
@@ -76,7 +115,7 @@ export async function createNonce(db, rawAddress) {
  * Step 2: check the signature, read the balance, issue a new key (replacing the wallet's old one).
  * @param {D1Database} db @param {typeof fetch} fetchFn
  */
-export async function verifyAndIssue(db, fetchFn, message, signature) {
+export async function verifyAndIssue(db, fetchFn, message, signature, partners = PARTNERS) {
   const m = parseMessage(message);
   if (!m) return { status: 400, error: "bad message" };
   const row = await db.prepare("SELECT address, created FROM auth_nonces WHERE nonce = ?").bind(m.nonce).first();
@@ -88,12 +127,16 @@ export async function verifyAndIssue(db, fetchFn, message, signature) {
   // The public RPC is flaky from Cloudflare: if the balance cannot be read now, issue a key anyway and retry soon.
   let balance = UNKNOWN, checked = Date.now();
   try { balance = await balanceOf(fetchFn, signer); } catch { checked = Date.now() - RECHECK + RETRY; }
-  const key = "fx_" + randomHex(24), now = Date.now(), tier = balance === UNKNOWN ? "free" : tierFor(balance);
+  const own = balance === UNKNOWN ? "free" : tierFor(balance);
+  // A partner token can raise the tier. If it cannot be read now, the key is issued without it and the balance is re-read soon.
+  let via = null;
+  try { via = await partnerTier(fetchFn, signer, own, partners); } catch { checked = Date.now() - RECHECK + RETRY; }
+  const key = "fx_" + randomHex(24), now = Date.now(), tier = via ? via.tier : own;
   await db.prepare(
     "INSERT INTO api_keys (hash, address, tier, balance, checked, created) VALUES (?, ?, ?, ?, ?, ?) " +
     "ON CONFLICT(address) DO UPDATE SET hash = excluded.hash, tier = excluded.tier, balance = excluded.balance, checked = excluded.checked, created = excluded.created",
   ).bind(await sha256(key), signer, tier, balance, checked, now).run();
-  return { status: 200, key, account: { address: signer, tier, balance: balance === UNKNOWN ? null : balance, checkedAt: balance === UNKNOWN ? null : now, limitPerMinute: LIMITS[tier], holderMin: HOLDER_MIN } };
+  return { status: 200, key, account: { address: signer, tier, balance: balance === UNKNOWN ? null : balance, checkedAt: balance === UNKNOWN ? null : now, limitPerMinute: LIMITS[tier], holderMin: HOLDER_MIN, ...(via ? { partner: via.partner } : {}) } };
 }
 
 /** API key from the request: x-api-key, Authorization: Bearer, or ?key=. */
@@ -107,7 +150,7 @@ export function keyFrom(request, url) {
  * @param {D1Database} db @param {typeof fetch} fetchFn
  * @returns {Promise<null | {address:string, tier:string, balance:number|null, checkedAt:number|null}>}
  */
-export async function accountFor(db, fetchFn, key) {
+export async function accountFor(db, fetchFn, key, partners = PARTNERS) {
   if (!key.startsWith("fx_")) return null;
   const row = await db.prepare("SELECT address, tier, balance, checked FROM api_keys WHERE hash = ?").bind(await sha256(key)).first();
   if (!row) return null;
@@ -115,8 +158,11 @@ export async function accountFor(db, fetchFn, key) {
   if (Date.now() - acc.checkedAt > RECHECK) {
     const prev = acc.checkedAt;
     try {
-      acc.balance = await balanceOf(fetchFn, acc.address, 2); // short: this runs inside an API request
-      acc.tier = tierFor(acc.balance);
+      const balance = await balanceOf(fetchFn, acc.address, 2); // short: this runs inside an API request
+      const via = await partnerTier(fetchFn, acc.address, tierFor(balance), partners); // a failed read throws: the last known tier stays
+      acc.balance = balance;
+      acc.tier = via ? via.tier : tierFor(balance);
+      if (via) acc.partner = via.partner;
       acc.checkedAt = Date.now();
       await db.prepare("UPDATE api_keys SET tier = ?, balance = ?, checked = ? WHERE address = ?").bind(acc.tier, acc.balance, acc.checkedAt, acc.address).run();
     } catch {

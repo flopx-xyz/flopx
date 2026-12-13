@@ -140,6 +140,7 @@ require(block.timestamp - t &lt; 2 hours, "stale");   // p = 2_560000 means $2.5
       <tr><td>holder</td><td>1,000,000+ XFLOP</td><td>600</td><td>100</td><td>50</td></tr>
       <tr><td>pro</td><td>5,000,000+ XFLOP</td><td>1,200</td><td>300</td><td>200</td></tr>
     </tbody></table>
+    <p id="partners"><b>Partner tokens.</b> A wallet holding 1,000,000 or more $PAPA, the token of <a class="acc" href="https://paparazzi.fun" target="_blank" rel="noopener">Paparazzi</a> on Robinhood Chain (<code>0x8adB88F79c991d572D82144aE6CA8516df2420FC</code>), gets the holder tier, the same as with 1,000,000 XFLOP. The higher of the two tiers counts; they do not add up. The balance is read the same way: at sign-in and every 6 hours. This is a perk for a partner's holders, not a recommendation of the token. <code>GET /v1/tiers</code> lists partner tokens in <code>partners</code>.</p>
 <pre class="code">curl -H "x-api-key: fx_..." https://flopx.xyz/v1/index
 curl -H "x-api-key: fx_..." https://flopx.xyz/v1/account   # tier, balance, limits, XFLOP to the next tier</pre>
     <p>Over the limit the API answers <code>429</code> with <code>retry-after: 60</code>. Programmatic sign-in: <code>GET /v1/auth/nonce?address=0x…</code> returns a message; sign it (EIP-191 <code>personal_sign</code>) and <code>POST /v1/auth/verify</code> with <code>{"message", "signature"}</code>. Signing in again replaces the old key.</p>
