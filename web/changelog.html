@@ -29,6 +29,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.62.0"><span class="ver">v0.62.0</span><time class="date" datetime="2026-12-13">2026-12-13</time></h2>
+    <ul>
+      <li><b>Six years of quantum prices in one chart.</b> AWS keeps every version of its Braket price list. We read all 35 of them, from 13 August 2020 on: 25 machines, 61 prices per task, per shot and per reserved hour. Not one of them was changed from one list to the next. The chart on <a href="/quantum">Quantum prices</a> shows the per-shot price of each maker's newest machine in the list.</li>
+      <li><b>A price moves only with a new machine.</b> And not always down: one shot on IonQ was $0.01 in the first list, $0.03 on Aria and is $0.08 on Forte; Rigetti went from $0.00035 to $0.0009 and now $0.000425. A task has cost $0.30 on every machine since the first list.</li>
+      <li><b>In the API.</b> <code>/v1/quantum/history</code> gives every machine with the days it entered and left the list, its prices, and each maker's steps. These are days a list was published, not launch or retirement days, and AWS keeps retired machines in the list. AWS only: other clouds are not in this record.</li>
+    </ul>
     <h2 id="v0.61.1"><span class="ver">v0.61.1</span><time class="date" datetime="2026-12-12">2026-12-12</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/dc1118046170a5f250f06481cd7e350fd4162ba9" target="_blank" rel="noopener">commit dc11180</a></h2>
     <ul>
       <li><b>A mistake of ours: an analog machine was priced for gate circuits.</b> QuEra Aquila runs analog programs: AWS lists it under <a href="https://docs.aws.amazon.com/braket/latest/developerguide/braket-devices.html" target="_blank" rel="noopener">Analog Hamiltonian Simulation</a>, not among the gate-based machines. It has a price per task and per shot, so the calculators on <a href="/quantum">Quantum prices</a> showed it next to machines that can run a circuit made of gates. It is now left out of the cost and budget tables, and the page says why.</li>

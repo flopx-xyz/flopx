@@ -13,7 +13,7 @@ import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier } from "./access.js";
 import { countQasm, QASM_MAX } from "../web/qasm.js";
-import { fetchBraket, analogSystems, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, FIDELITY, FIDELITY_CHECKED } from "./quantum.js";
+import { fetchBraket, analogSystems, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, FIDELITY, FIDELITY_CHECKED, quantumHistory } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
 import { baskets, basketRows, customBasket } from "./baskets.js";
@@ -586,6 +586,11 @@ export async function handle(request, env, fetchFn = fetch) {
         const em = url.searchParams.get("mitigation") !== "0";
         return json({ shots, gates1q: g1, gates2q: g2, mitigation: em, machines: sameMachine(em ? withMitigation(t.systems) : t.systems, shots, g1, g2), updatedAt: t.updatedAt ?? null, checked: t.checked,
           note: "List prices for one task of these shots. kind gates: the second cloud bills every gate once per shot with a minimum per program; below minShots the first cloud is cheaper for any circuit, above it the second is cheaper up to maxGates2q two-qubit gates. kind runtime: the second cloud bills the seconds a job runs, so it is cheaper only if the job finishes faster than breakEvenSeconds. Same machine does not mean same service: queues, limits and access differ between clouds. The per-gate cloud (IonQ on Azure Quantum) is priced with error mitigation on, as it is by default there; mitigation=0 prices it switched off, which lowers its minimum per program. The other cloud's price list has no line for it." }, 200, 300);
+      }
+      if (p === "/v1/quantum/history") {
+        // The archive of AWS price lists is fixed; only our own log of later changes is read from the database.
+        const lrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum_log'").first().catch(() => null);
+        return json(quantumHistory(lrow ? JSON.parse(String(lrow.v)) : null), 200, 3600);
       }
       if (p === "/v1/quantum") {
         const rows = (await env.DB.prepare("SELECT k, v FROM kv WHERE k IN ('quantum', 'quantum_log')").all().catch(() => null))?.results ?? [];

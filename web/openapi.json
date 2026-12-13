@@ -1905,6 +1905,18 @@
         }
       }
     },
+    "/v1/quantum/history": {
+      "get": {
+        "summary": "Price record of AWS Braket since its first price list in 2020: every machine that was in the list, its prices, and how each maker's per-shot price stepped",
+        "operationId": "quantumHistory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "{ source, checked, lists: {count, first, last}, machines, prices, moved, watch: {since, moved}, makers: [{provider, machines, left, perShot, steps: [{date, perShot, devices}]}], devices: [{provider, device, listed, gone?, perTask, perShot, perHour?, hourSince?}], unit, note }. Read from every published version of the AWS Braket price list. moved = prices changed between two lists; watch = changes our own reads recorded after the archive was read. listed and gone are days a list was published, not launch or retirement days."
+          }
+        }
+      }
+    },
     "/v1/quantum/budget": {
       "get": {
         "summary": "What a budget buys on each quantum computer: shots per task at list prices",

@@ -81,6 +81,74 @@ export const OTHER = [
 ];
 
 /**
+ * Every machine that has been in the AWS Braket price list, read from all the versions of the list AWS has published
+ * (the version index is HISTORY_SOURCE; read on HISTORY_CHECKED). listed = the day the first list with the machine was
+ * published, gone = the day the first list without it was published, hourSince = the day a reserved-hour price first appeared
+ * if that was later than the machine. device = the name in the list. Across these lists no price of any machine was changed.
+ * AWS keeps retired machines in the list, so a machine without `gone` is not necessarily on sale.
+ */
+export const HISTORY_CHECKED = "2026-12-12";
+export const HISTORY_SOURCE = "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBraket/index.json";
+export const HISTORY_LISTS = { count: 35, first: "2020-08-13", last: "2026-09-11" };
+export const AWS_HISTORY = [
+  { provider: "D-Wave", device: "2000Q", listed: "2020-08-13", gone: "2022-11-17", perTask: 0.3, perShot: 0.00019 },
+  { provider: "IonQ", device: "IonQdevice", listed: "2020-08-13", perTask: 0.3, perShot: 0.01 },
+  { provider: "Rigetti", device: "Aspen-8", listed: "2020-08-13", gone: "2021-03-25", perTask: 0.3, perShot: 0.00035 },
+  { provider: "D-Wave", device: "Advantage_system", listed: "2020-09-29", gone: "2022-11-17", perTask: 0.3, perShot: 0.00019 },
+  { provider: "Rigetti", device: "Aspen-9", listed: "2021-03-25", gone: "2021-11-29", perTask: 0.3, perShot: 0.00035 },
+  { provider: "Rigetti", device: "Aspen-10", listed: "2021-11-29", perTask: 0.3, perShot: 0.00035 },
+  { provider: "Rigetti", device: "Aspen-11", listed: "2021-12-21", perTask: 0.3, perShot: 0.00035 },
+  { provider: "Rigetti", device: "Aspen-M-1", listed: "2022-02-27", perTask: 0.3, perShot: 0.00035 },
+  { provider: "OQC", device: "Lucy", listed: "2022-02-28", gone: "2024-06-28", perTask: 0.3, perShot: 0.00035 },
+  { provider: "Xanadu", device: "Borealis", listed: "2022-08-15", gone: "2023-10-18", perTask: 0.3, perShot: 0.0002 },
+  { provider: "Rigetti", device: "Aspen-M", listed: "2022-08-17", perTask: 0.3, perShot: 0.00035 },
+  { provider: "Rigetti", device: "Aspen-M-2", listed: "2022-08-17", perTask: 0.3, perShot: 0.00035 },
+  { provider: "QuEra", device: "Aquila", listed: "2022-11-17", perTask: 0.3, perShot: 0.01, perHour: 2500, hourSince: "2023-11-28" },
+  { provider: "Rigetti", device: "Aspen-M-3", listed: "2023-01-17", gone: "2024-11-23", perTask: 0.3, perShot: 0.00035, perHour: 3000, hourSince: "2023-11-28" },
+  { provider: "IonQ", device: "Aria-1", listed: "2023-10-18", perTask: 0.3, perShot: 0.03, perHour: 7000, hourSince: "2023-11-28" },
+  { provider: "IonQ", device: "Aria-2", listed: "2023-10-18", perTask: 0.3, perShot: 0.03, perHour: 7000, hourSince: "2023-11-28" },
+  { provider: "IonQ", device: "Harmony", listed: "2023-10-18", perTask: 0.3, perShot: 0.01 },
+  { provider: "IQM", device: "Garnet", listed: "2024-05-22", perTask: 0.3, perShot: 0.00145, perHour: 3000 },
+  { provider: "Rigetti", device: "Ankaa-2", listed: "2024-08-24", perTask: 0.3, perShot: 0.0009 },
+  { provider: "IonQ", device: "Forte-1", listed: "2024-11-23", perTask: 0.3, perShot: 0.08, perHour: 7000 },
+  { provider: "Rigetti", device: "Ankaa-3", listed: "2025-03-12", perTask: 0.3, perShot: 0.0009, perHour: 5750 },
+  { provider: "IonQ", device: "Forte-Enterprise-1", listed: "2025-07-14", perTask: 0.3, perShot: 0.08, perHour: 7000 },
+  { provider: "IQM", device: "Emerald", listed: "2025-07-17", perTask: 0.3, perShot: 0.0016, perHour: 4000 },
+  { provider: "AQT", device: "IBEX-Q1", listed: "2025-11-18", perTask: 0.3, perShot: 0.0235, perHour: 4800 },
+  { provider: "Rigetti", device: "Cepheus-1-108Q", listed: "2026-04-07", perTask: 0.3, perShot: 0.000425, perHour: 4100 },
+];
+
+/**
+ * The price record of AWS Braket since its first price list. makers = one step line per maker: the per-shot price of
+ * the machine it listed last (the dearer one when several arrive in one list); a step is written only where that price differs
+ * from the one before. left = the day the maker's last machine went out of the list.
+ * @param {{since:string, changes:any[]}|null} [log]  price changes our own reads have recorded since the archive was read
+ */
+export function quantumHistory(log = null) {
+  const makers = [];
+  for (const provider of [...new Set(AWS_HISTORY.map((d) => d.provider))]) {
+    const own = AWS_HISTORY.filter((d) => d.provider === provider);
+    const steps = [];
+    for (const date of [...new Set(own.map((d) => d.listed))].sort()) {
+      const group = own.filter((d) => d.listed === date), perShot = Math.max(...group.map((d) => d.perShot));
+      if (steps.length && steps[steps.length - 1].perShot === perShot) continue;
+      steps.push({ date, perShot, devices: group.filter((d) => d.perShot === perShot).map((d) => d.device) });
+    }
+    const left = own.every((d) => d.gone) ? own.map((d) => d.gone).sort().pop() : null;
+    makers.push({ provider, machines: own.length, left, perShot: steps[steps.length - 1].perShot, steps });
+  }
+  return {
+    source: HISTORY_SOURCE, checked: HISTORY_CHECKED, lists: HISTORY_LISTS, unit: "USD",
+    machines: AWS_HISTORY.length,
+    prices: AWS_HISTORY.reduce((n, d) => n + FIELDS.filter((f) => d[f] > 0).length, 0),
+    moved: 0,
+    watch: { since: log?.since ?? null, moved: log?.changes?.length ?? 0 },
+    makers, devices: AWS_HISTORY,
+    note: "Read from every version of the AWS Braket price list that AWS has published, " + HISTORY_LISTS.first + " to " + HISTORY_LISTS.last + ", on the date in checked. prices = the per-task, per-shot and reserved-hour prices of all machines; moved = how many of them were changed between two lists. watch = what our own reads, twice a day, have recorded since watch.since (the same log as changes in /v1/quantum). listed and gone are the days a list with or without the machine was published, not launch or retirement days. AWS keeps retired machines in the list, so a machine without gone is not necessarily on sale. makers[].steps = the per-shot price of the machine the maker listed last, written only where it differs from the step before. Other clouds are not in this record.",
+  };
+}
+
+/**
  * Gate fidelities as the maker (or the cloud that sells the machine) states them: f1 = one-qubit gate, f2 = two-qubit gate.
  * Medians or averages from randomized benchmarking, measured by each maker in its own way and on its own date,
  * so they are comparable only roughly. Checked by hand on FIDELITY_CHECKED.

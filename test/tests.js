@@ -31,7 +31,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY, quantumHistory, AWS_HISTORY } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -787,6 +787,20 @@ tests.push(
     const t = quantumTable(b, null, log1);
     eq([t.changes.since, t.changes.tracked, t.changes.items.length], ["2026-12-08T00:00:00.000Z", 18, 2]);
     eq(quantumTable(b, null).changes, { since: null, tracked: 18, items: [] }, "no log yet");
+  }],
+  ["quantum price record: every machine of the AWS list since 2020, a step per new price", async () => {
+    const h = quantumHistory(null);
+    eq([h.machines, h.prices, h.moved, h.lists.count], [25, 61, 0, 35]);
+    eq(h.watch, { since: null, moved: 0 }, "no log of our own yet");
+    const ionq = h.makers.find((m) => m.provider === "IonQ");
+    eq(ionq.steps.map((s) => [s.date.slice(0, 4), s.perShot, s.devices]), [["2020", 0.01, ["IonQdevice"]], ["2023", 0.03, ["Aria-1", "Aria-2"]], ["2024", 0.08, ["Forte-1"]]], "a same-priced machine adds no step; of two in one list the dearer counts");
+    eq(h.makers.find((m) => m.provider === "Rigetti").steps.map((s) => s.perShot), [0.00035, 0.0009, 0.000425], "a maker's price can go down as well");
+    eq(h.makers.filter((m) => m.left).map((m) => [m.provider, m.left]), [["D-Wave", "2022-11-17"], ["OQC", "2024-06-28"], ["Xanadu", "2023-10-18"]], "left only when every machine of the maker is out of the list");
+    ok(AWS_HISTORY.every((d) => d.perTask === 0.3 && d.perShot > 0 && (!d.gone || d.gone > d.listed)), "every row has both prices and leaves after it arrives");
+    for (const d of quantumTable(null, null).systems.filter((s) => s.via === "AWS Braket")) ok(AWS_HISTORY.some((r) => r.perShot === d.perShot && !r.gone && d.system.startsWith(r.provider)), d.system + " is in the record at today's price");
+    eq(quantumHistory({ since: "2026-12-09T00:00:00.000Z", changes: [{}, {}] }).watch, { since: "2026-12-09T00:00:00.000Z", moved: 2 });
+    const res = await handle(new Request("https://x.test/v1/quantum/history"), { DB: stubDb() });
+    eq([res.status, (await res.json()).devices.length], [200, 25]);
   }],
   ["GeckoTerminal trades fill the swap log when the RPC refuses", () => {
     const t = (block, kind, from, to, ts) => ({ attributes: { block_number: block, kind, from_token_amount: from, to_token_amount: to, block_timestamp: ts, is_anomalous: false } });

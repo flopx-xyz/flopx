@@ -80,6 +80,7 @@
 .tw .dot{fill:var(--hi);stroke:var(--text);stroke-width:2}
 .tw .nm{font:500 13px var(--mono);fill:var(--muted)}
 .tw .nm.on{fill:var(--text);font-weight:700}
+.tw .yr{font:500 12px var(--mono);fill:var(--muted)}
 .qp .panel.tw p.tw-v{font:700 30px/1.15 var(--head);text-transform:uppercase;color:var(--text);margin:0 0 18px}
 @media (max-width:900px){.rp-k{grid-template-columns:1fr 1fr}}
 </style>
@@ -165,6 +166,10 @@
 
   <section class="sec">
     <div class="num-eb">08 / Price changes</div>
+    <div id="qh" hidden>
+      <div class="panel tw"><p class="tw-v" id="qh-v">&nbsp;</p><div id="qh-map"></div></div>
+      <p class="small" id="qh-note" style="margin:16px 0 28px">&nbsp;</p>
+    </div>
     <div class="panel ql" id="q-log"><div class="mu" style="padding:20px 0">Loading…</div></div>
     <p class="small" style="margin-top:16px">We read the AWS price list twice a day and compare it with the previous read. Every price that moved is written down here with the old and the new value. Prices changed before we started watching are not here.</p>
   </section>
@@ -198,6 +203,34 @@
   const usd = (v, d) => v == null ? "–" : "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: d ?? (v >= 100 ? 0 : 2), maximumFractionDigits: d ?? (v >= 100 ? 0 : 2) });
   const shot = (v) => "$" + (v >= 0.01 ? v.toFixed(4).replace(/0+$/, "").replace(/\.$/, "") : String(v));
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+  // 08: every AWS price list since the first one, as one picture: a step line per maker, flat between new machines
+  fetch(BASE + "/v1/quantum/history").then((r) => r.json()).then((h) => {
+    if (!h.makers?.length) return;
+    const narrow = innerWidth < 700, W = narrow ? 560 : 1000, H = narrow ? 470 : 440, L = 74, Rt = narrow ? 150 : 170, T = 22, Bm = 34;
+    const t0 = Date.parse(h.lists.first), t1 = Date.now(), all = h.makers.flatMap((m) => m.steps.map((s) => s.perShot));
+    const lo = Math.floor(Math.log10(Math.min(...all))), hi = Math.ceil(Math.log10(Math.max(...all)));
+    const X = (d) => L + (Math.min(typeof d === "number" ? d : Date.parse(d), t1) - t0) / (t1 - t0) * (W - L - Rt), Y = (v) => H - Bm - (Math.log10(v) - lo) / (hi - lo) * (H - T - Bm);
+    const yt = []; for (let e = lo; e <= hi; e++) yt.push(Math.pow(10, e));
+    const yrs = []; for (let y = new Date(t0).getUTCFullYear() + 1; Date.UTC(y, 0, 1) < t1; y++) yrs.push(y);
+    const live = h.makers.filter((m) => !m.left), left = h.makers.filter((m) => m.left);
+    const path = (m) => m.steps.map((s, i) => i ? `H${X(s.date).toFixed(1)}V${Y(s.perShot).toFixed(1)}` : `M${X(s.date).toFixed(1)} ${Y(s.perShot).toFixed(1)}`).join("") + `H${X(m.left || t1).toFixed(1)}`;
+    const lab = live.map((m) => ({ m, y: Y(m.perShot) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < lab.length; i++) if (lab[i].y - lab[i - 1].y < 17) lab[i].y = lab[i - 1].y + 17;
+    const name = (d) => String(d).replace(/-1$|-1-108Q$/, "");
+    $("qh-map").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Per-shot price of each maker's newest machine in the AWS Braket price list, ${esc(h.lists.first.slice(0, 4))} to today">
+      ${yt.map((v) => `<line class="ax" x1="${L}" x2="${W - Rt}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end">${shot(v)}</text>`).join("")}
+      ${yrs.map((y) => `<line class="ax" x1="${X(Date.UTC(y, 0, 1))}" x2="${X(Date.UTC(y, 0, 1))}" y1="${T}" y2="${H - Bm}"/><text class="yr" x="${X(Date.UTC(y, 0, 1))}" y="${H - Bm + 20}" text-anchor="middle">${y}</text>`).join("")}
+      ${left.map((m) => `<path class="ln" d="${path(m)}"/>`).join("")}${live.map((m) => `<path class="ln on" d="${path(m)}"/>`).join("")}
+      <rect class="fr" x="${L}" y="${T}" width="${W - L - Rt}" height="${H - T - Bm}"/>
+      ${h.makers.flatMap((m) => m.steps.map((s, i) => `<circle class="dot" cx="${X(s.date)}" cy="${Y(s.perShot)}" r="6"><title>${esc(m.provider + " " + s.devices.join(", ") + ": " + shot(s.perShot) + " per shot, in the list published " + s.date)}</title></circle>`
+        + (i || (Date.parse(s.date) > t0 + 9e9 && (!narrow || m.left)) ? `<text class="${m.left ? "nm" : "met"}" x="${X(s.date) - 10}" y="${Y(s.perShot) + ((!i || s.perShot > m.steps[i - 1].perShot) && Y(s.perShot) - 9 > T + 14 ? -9 : 19)}" text-anchor="end">${esc(m.left ? m.provider : name(s.devices[0]))}</text>` : ""))).join("")}
+      ${left.filter((m) => Date.parse(m.steps[0].date) <= t0 + 9e9).map((m) => { const twin = h.makers.some((o) => o !== m && o.steps.some((s) => s.perShot === m.perShot)); return `<text class="nm" x="${X(m.left)}" y="${Y(m.perShot) + (twin ? -9 : 17)}" text-anchor="end">${esc(m.provider)}</text>`; }).join("")}
+      ${lab.map((l) => `<text class="nm on" x="${W - Rt + 10}" y="${l.y + 4}">${esc(l.m.provider)} ${shot(l.m.perShot)}</text>`).join("")}</svg>`;
+    const moved = h.moved + (h.watch?.moved || 0), mon = new Date(t0).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+    $("qh-v").textContent = moved ? `${moved} of ${h.prices} prices moved since ${mon}` : `No price has moved since ${mon}`;
+    $("qh-note").innerHTML = `One shot on each maker's newest machine in the AWS Braket price list; a dot is a machine that came with a new price. Read from all ${h.lists.count} versions of the list that AWS has published since ${esc(h.lists.first)}: ${h.machines} machines, ${h.prices} prices (per task, per shot, per reserved hour), and ${h.moved ? h.moved + " of them were" : "not one of them was"} changed from one list to the next. A task has cost ${usd(0.3)} on every machine since the first list. A maker's price moves only when it brings a new machine, and not always down. Thin lines are makers no longer in the list. Logarithmic scale; AWS only, other clouds are not in this record. AWS keeps retired machines in the list, so being in it does not mean a machine is on sale. Archive read ${esc(h.checked)}; what moved after that is in the log below. Data: <a class="acc" href="/v1/quantum/history">/v1/quantum/history</a>.`;
+    $("qh").hidden = false;
+  }).catch(() => {});
   fetch(BASE + "/v1/quantum").then((r) => r.json()).then((q) => {
     const aws = q.systems.filter((s) => s.via === "AWS Braket");
     const other = q.systems.filter((s) => s.via !== "AWS Braket");
