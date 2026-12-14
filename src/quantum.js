@@ -316,6 +316,10 @@ export function budgetTable(systems, usd, tasks = 1, gates1q = 0, gates2q = 0) {
   return [...rows.filter((r) => r.kind === "shots").sort((a, b) => b.shots - a.shots), ...rows.filter((r) => r.kind === "seconds").sort((a, b) => b.seconds - a.seconds)];
 }
 
+/** The machine a row belongs to: plans of one service ("IBM Quantum (Flex)") are one machine. Each has a page at /quantum/<machineSlug>. */
+export const machineKey = (system) => String(system).replace(/ \(.*\)$/, "");
+export const machineSlug = (system) => machineKey(system).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 /**
  * A run paid per task and shot against one reserved hour of the same machine (AWS Braket sells both).
  * onDemand = tasks × (perTask + shots × perShot). ofHour = onDemand / the reserved hour. breakEvenShots = the shots per task

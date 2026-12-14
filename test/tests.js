@@ -31,7 +31,10 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN, PARTNERS, partnerTier, tokenBalance, betterTier } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY, quantumHistory, AWS_HISTORY, reserveTable } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY, quantumHistory, AWS_HISTORY, reserveTable, machineSlug, machineKey } from "../src/quantum.js";
+import { buildPages, machines } from "../scripts/quantum-pages.mjs";
+import { readFileSync as readPage, existsSync as pageExists } from "node:fs";
+import { fileURLToPath as pagePath } from "node:url";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -787,6 +790,21 @@ tests.push(
     const t = quantumTable(b, null, log1);
     eq([t.changes.since, t.changes.tracked, t.changes.items.length], ["2026-12-08T00:00:00.000Z", 18, 2]);
     eq(quantumTable(b, null).changes, { since: null, tracked: 18, items: [] }, "no log yet");
+  }],
+  ["a page for every quantum computer, written from the same data as the API", () => {
+    eq([machineKey("IBM Quantum (Flex)"), machineSlug("IBM Quantum (Flex)"), machineSlug("AQT IBEX-Q1"), machineSlug("Quantinuum H2 (Premium)")], ["IBM Quantum", "ibm-quantum", "aqt-ibex-q1", "quantinuum-h2"]);
+    const ms = machines();
+    eq(ms.map((m) => m.slug), ["aqt-ibex-q1", "ionq-forte", "iqm-emerald", "iqm-garnet", "quera-aquila", "rigetti-cepheus", "ibm-quantum", "ionq-aria-1", "quantinuum-h2", "pasqal-fresnel"]);
+    eq(ms.find((m) => m.slug === "ionq-forte").rows.map((r) => r.via), ["AWS Braket", "Azure Quantum"], "one machine, two clouds, one page");
+    const web = pagePath(new URL("../web/", import.meta.url)), out = buildPages(web);
+    const forte = out["quantum/ionq-forte.html"];
+    ok(forte.includes("<h1>IonQ Forte</h1>") && forte.includes("$0.08") && forte.includes("$7,000") && forte.includes("87,497 shots") && forte.includes('rel="canonical" href="https://flopx.xyz/quantum/ionq-forte"'), "price, hour, break-even and canonical address");
+    ok(forte.includes("$168.20") && forte.includes("error mitigation on"), "the per-gate cloud is priced with mitigation on, as it is by default");
+    ok(out["quantum/ionq-aria-1.html"].includes("<b>Retired.</b>") && !out["quantum/ionq-aria-1.html"].includes("the calculator</a>"), "a retired machine says so and is not sent to the calculator");
+    ok(out["quantum/quera-aquila.html"].includes("<b>An analog machine.</b>"), "an analog machine says so");
+    ok(out["quantum/pasqal-fresnel.html"].includes("€3,000") && !out["quantum/pasqal-fresnel.html"].includes("What a run costs"), "no run is priced where the list has no per-shot price");
+    ok(out["sitemap.xml"].includes("<loc>https://flopx.xyz/quantum/rigetti-cepheus</loc>") && out["sitemap.xml"].includes("<loc>https://flopx.xyz/quantum</loc>") && !out["sitemap.xml"].includes("embed"), "sitemap lists the pages meant to be found");
+    for (const [f, s] of Object.entries(out)) ok(pageExists(web + f) && readPage(web + f, "utf8").replace(/\r\n/g, "\n") === s, "web/" + f + " is stale: run node scripts/quantum-pages.mjs");
   }],
   ["book the machine or pay per shot: the on-demand bill against one reserved hour", async () => {
     const sys = quantumTable(null, null).systems, rows = reserveTable(sys, 10, 1000);

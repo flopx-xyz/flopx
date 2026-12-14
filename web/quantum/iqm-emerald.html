@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>IQM Emerald price: what it costs to run · FLOPX</title>
+<meta name="description" content="IQM Emerald at list prices: $0.0016 a shot plus $0.30 a task on AWS Braket, or $4,000 for a reserved hour. 54 qubits. Where it is sold, what a typical run costs, and the source of every number.">
+<link rel="canonical" href="https://flopx.xyz/quantum/iqm-emerald">
+<meta property="og:title" content="IQM Emerald: what it costs to run">
+<meta property="og:description" content="IQM Emerald at list prices: $0.0016 a shot plus $0.30 a task on AWS Braket, or $4,000 for a reserved hour. 54 qubits. Where it is sold, what a typical run costs, and the source of every number.">
+<meta property="og:url" content="https://flopx.xyz/quantum/iqm-emerald">
+<meta property="og:type" content="article">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FLOPX","item":"https://flopx.xyz/"},{"@type":"ListItem","position":2,"name":"Quantum prices","item":"https://flopx.xyz/quantum"},{"@type":"ListItem","position":3,"name":"IQM Emerald","item":"https://flopx.xyz/quantum/iqm-emerald"}]}</script>
+<style>
+.rp-k{display:grid;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.rp-k div{background:var(--bg);padding:20px}
+.rp-k span{font:500 11px var(--mono);letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.rp-k b{display:block;margin-top:8px;font:600 28px var(--mono);letter-spacing:-.02em;color:var(--text)}
+.rp-k p{margin:8px 0 0;font-size:13px;color:var(--muted);line-height:1.45}
+.qp p{max-width:760px;line-height:1.65;color:var(--muted)}
+.qp p b{color:var(--text);font-weight:600}
+.qp td.mono,.qp th.mono{font-family:var(--mono)}
+.qc-list{padding:6px 28px}
+.qc-row{display:grid;grid-template-columns:230px minmax(140px,1fr) 240px;gap:28px;align-items:center;padding:20px 0;border-bottom:1px solid var(--border)}
+.qc-row:last-child{border-bottom:0}
+.qc-name{font:700 26px/1 var(--head);text-transform:uppercase;color:var(--text)}
+.qc-name small{display:block;margin-top:7px;font:500 11px var(--mono);letter-spacing:.12em;color:var(--muted)}
+.qc-how{font:13px/1.5 var(--mono);color:var(--muted)}
+.qc-how a{color:var(--text)}
+.qc-n{font:700 40px/1 var(--head);text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.qc-n small{display:block;margin-top:7px;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.qm-flag{margin-top:18px!important;padding:16px 20px;border:1px solid var(--text);border-radius:12px;color:var(--text)!important}
+.qm-links{font:15px/2 var(--mono);max-width:none!important}
+.qm-me td{color:var(--text);font-weight:600}
+.qm-live{margin:0 0 26px;padding:14px 18px;border:1px solid var(--text);border-radius:12px;font:13px/1.5 var(--mono);color:var(--text)}
+@media (max-width:900px){.rp-k{grid-template-columns:1fr 1fr!important}.qc-row{grid-template-columns:1fr auto;gap:12px 16px}.qc-n{grid-column:2;grid-row:1;font-size:32px}.qc-how{grid-column:1/-1}.qc-list{padding:6px 20px}}
+</style>
+</head>
+<body data-page="Quantum">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx quantum iqm-emerald</div>
+  <h1>IQM Emerald</h1>
+  <p class="lede">What IQM Emerald costs to run, at list prices: $0.0016 a shot plus $0.30 a task on AWS Braket, or $4,000 for a reserved hour. Every number below has its source next to it.</p>
+</div></section>
+
+<main class="wrap qp">
+  <p class="qm-live" id="qm-live" hidden></p>
+  <section class="sec"><div class="num-eb">01 / In numbers</div>
+    <div class="rp-k" style="grid-template-columns:repeat(4,1fr)"><div><span>One shot</span><b>$0.0016</b><p>AWS Braket, plus $0.30 for every task.</p></div><div><span>Reserved hour</span><b>$4,000</b><p>The whole machine for an hour, on AWS Braket.</p></div><div><span>Qubits</span><b>54</b><p>Physical qubits, as stated on docs.aws.amazon.com.</p></div><div><span>1,000 shots</span><b>$1.90</b><p>One task of 1,000 shots on AWS Braket.</p></div></div>
+    
+    
+  </section>
+  <section class="sec"><div class="num-eb">02 / Where it is sold</div>
+    <div class="panel qc-list"><div class="qc-row qm-sold"><div class="qc-name">AWS Braket<small>IQM</small></div>
+      <div class="qc-how">on demand: per task + per shot; reserved: per hour (Braket Direct)<br>Source: <a class="acc" href="https://aws.amazon.com/braket/pricing/" target="_blank" rel="noopener">aws.amazon.com</a></div>
+      <div class="qc-n">$0.0016<small>a shot</small></div></div></div>
+  </section>
+  <section class="sec"><div class="num-eb">03 / What a run costs</div>
+    <div class="panel qc-list"><div class="qc-row qm-run"><div class="qc-name">100 shots</div><div class="qc-how">One task on AWS Braket: $0.30 + 100 × $0.0016</div><div class="qc-n">$0.46</div></div><div class="qc-row qm-run"><div class="qc-name">1,000 shots</div><div class="qc-how">One task on AWS Braket: $0.30 + 1,000 × $0.0016</div><div class="qc-n">$1.90</div></div><div class="qc-row qm-run"><div class="qc-name">10,000 shots</div><div class="qc-how">One task on AWS Braket: $0.30 + 10,000 × $0.0016</div><div class="qc-n">$16.30</div></div></div>
+    <p class="small" style="margin-top:16px">List prices. Your own numbers: <a class="acc" href="/quantum#cost">the calculator</a> takes tasks, shots and gates, or a circuit as text.</p>
+  </section>
+  <section class="sec"><div class="num-eb">04 / Book the machine, or pay per shot?</div>
+    <p>AWS Braket sells IQM Emerald two ways: per task and shot, or the whole machine for $4,000 an hour. One task of <b>2,499,813 shots</b> costs as much as that hour. Below it, paying per shot is cheaper. Above it, a booking wins only if the whole run fits in the hour, and no price list says how many shots the machine takes in an hour.</p>
+    <p class="small"><a class="acc" href="/quantum#reserve">Set your own run against the hour</a>.</p>
+  </section>
+  <section class="sec"><div class="num-eb">05 / What its maker states about errors</div>
+    <div class="rp-k" style="grid-template-columns:repeat(3,1fr)">
+      <div><span>One-qubit gate</span><b>99.93%</b><p>Stated fidelity.</p></div>
+      <div><span>Two-qubit gate</span><b>99.50%</b><p>Stated fidelity.</p></div>
+      <div><span>Clean after 100 two-qubit gates</span><b>61%</b><p>Share of shots in which no gate failed, if errors are independent.</p></div>
+    </div>
+    <p class="small" style="margin-top:16px">Fidelities as stated on <a class="acc" href="https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-new-54-qubit-superconducting-quantum-processor-from-iqm" target="_blank" rel="noopener">aws.amazon.com</a>, read 2026-12-10. Each maker measures in its own way, so compare only roughly. The last number is our estimate, not a measurement: readout errors, idle errors and routing gates are not counted.</p>
+  </section>
+  <section class="sec"><div class="num-eb">06 / IQM in the AWS price list since 2024</div>
+    <div class="panel" style="overflow-x:auto"><table><thead><tr><th>Machine, as AWS names it</th><th class="mono">In a list from</th><th class="mono">Out of the list from</th><th class="mono">Per shot</th><th class="mono">Reserved hour</th></tr></thead><tbody>
+    <tr><td>Garnet</td><td class="mono">2024-05-22</td><td class="mono">–</td><td class="mono">$0.00145</td><td class="mono">$3,000</td></tr><tr class="qm-me"><td>Emerald · this machine</td><td class="mono">2025-07-17</td><td class="mono">–</td><td class="mono">$0.0016</td><td class="mono">$4,000</td></tr>
+    </tbody></table></div>
+    <p class="small" style="margin-top:16px">From all 35 versions of the AWS Braket price list, read 2026-12-12. The dates are days a list was published, not launch or retirement days, and AWS keeps retired machines in the list. No price of any machine was changed from one list to the next. <a class="acc" href="/quantum">The chart</a>.</p>
+  </section>
+  <section class="sec"><div class="num-eb">07 / Other machines</div>
+    <p class="qm-links"><a class="acc" href="/quantum/aqt-ibex-q1">AQT IBEX-Q1</a> · <a class="acc" href="/quantum/ionq-forte">IonQ Forte</a> · <a class="acc" href="/quantum/iqm-garnet">IQM Garnet</a> · <a class="acc" href="/quantum/quera-aquila">QuEra Aquila</a> · <a class="acc" href="/quantum/rigetti-cepheus">Rigetti Cepheus</a> · <a class="acc" href="/quantum/ibm-quantum">IBM Quantum</a> · <a class="acc" href="/quantum/ionq-aria-1">IonQ Aria 1</a> · <a class="acc" href="/quantum/quantinuum-h2">Quantinuum H2</a> · <a class="acc" href="/quantum/pasqal-fresnel">Pasqal Fresnel</a></p>
+    <p class="small">All of them on one page, with calculators: <a class="acc" href="/quantum">Quantum prices</a>. New to this? <a class="acc" href="/quantum-cost">What it costs to use a quantum computer</a>. The same data as JSON: <a class="acc" href="/v1/quantum">/v1/quantum</a>.</p>
+    <p class="small">List prices, not a market: they change rarely. AWS Braket prices are read from the official AWS price list; the others were read on the official price pages on 2026-12-08. FLOPX sells no quantum time and takes no commission.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+// This page is written from the price list as it stood when the site was built. If the live list has moved since, say so.
+(function () { const b = {"system":"IQM Emerald","via":"AWS Braket","perTask":0.3,"perShot":0.0016,"perHour":4000};
+  fetch("/v1/quantum").then((r) => r.json()).then((q) => { const s = q.systems.find((x) => x.system === b.system && x.via === b.via);
+    if (!s || ["perTask", "perShot", "perHour"].every((f) => s[f] === b[f])) return;
+    const el = document.getElementById("qm-live"); el.hidden = false;
+    el.innerHTML = "The live price list differs from this page. Current " + b.via + " prices: $" + s.perShot + " a shot, $" + s.perTask + " a task, $" + Number(s.perHour).toLocaleString("en-US") + " a reserved hour. See <a class=\"acc\" href=\"/quantum\">Quantum prices</a>.";
+  }).catch(function () {}); })();
+</script>
+</body>
+</html>
