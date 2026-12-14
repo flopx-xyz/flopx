@@ -27,6 +27,7 @@
         ["building", "TypeScript SDK", "Typed client in the repo (sdk/): index, history, baskets, model fit, alerts; npm release next", "https://github.com/flopx-xyz/flopx/tree/main/sdk"],
         ["done", "Status page", "Public health of every collector and oracle round", "status.html"],
         ["done", "$XFLOP holder tiers", "Wallet sign-in; 100k / 1M / 5M XFLOP unlock more requests, AI questions and alerts", "account.html"],
+        ["done", "Partner tokens", "A partner's holders get the holder tier here, read on-chain; first partner: Paparazzi ($PAPA)", "docs.html#partners"],
       ] },
     { n: "03", name: "Signals", when: "Building now", status: "building",
       lead: "From a number to something that tells you when to act.",
@@ -50,11 +51,27 @@
         ["building", "Settlement reference", "Oracle v2 keeps a final fixing per GPU per hour, so a contract can settle against a past price; contract written and simulated, deployment next", "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracleV2.sol"],
         ["later", "Agent procurement", "Agents pick a GPU, price it against the index and hand off to the provider"],
       ] },
+    { n: "05", name: "Quantum prices", when: "Live · growing", status: "building",
+      lead: "What a quantum computer costs, from the official price lists. Next to the GPU index, not part of it.",
+      items: [
+        ["done", "Quantum price lists", "15 systems on AWS Braket, IBM Quantum and Azure Quantum; AWS read twice a day, every row with its source", "quantum.html"],
+        ["done", "Cost and budget calculators", "Tasks, shots and gates in, the bill on every machine out; or a budget in, shots out", "quantum.html#cost"],
+        ["done", "Price of a clean shot", "An estimate from the gate fidelities each maker states: what a shot with no gate error costs", "quantum.html#clean"],
+        ["done", "Paste a circuit", "OpenQASM 2 or 3 text, counted in your browser and priced; the same for agents by API", "quantum.html#cost"],
+        ["done", "Machines that cannot run it, left out", "Retired, analog or too few qubits: left out of every bill, and the page says why", "quantum.html#cost"],
+        ["done", "Price record since 2020", "All 35 versions of the AWS price list: 25 machines, 61 prices, not one changed", "quantum.html"],
+        ["done", "Book the machine, or pay per shot", "A run set against one reserved hour of the same machine", "quantum.html#reserve"],
+        ["done", "A page for every machine", "Price, where it is sold, a typical run and every source, one address per machine", "quantum/ionq-forte"],
+        ["done", "Plain guide to quantum prices", "The four ways you are billed, one experiment on six machines", "quantum-cost.html"],
+        ["next", "Circuit and price record in MCP", "The newest quantum tools inside Claude, Cursor and any MCP agent"],
+        ["next", "More quantum clouds", "Price lists of other clouds, where their terms allow it"],
+      ] },
   ];
   const TOKEN = [
     ["Holder access", "Phase 02", "Hold $XFLOP, sign in with your wallet, get higher API limits for apps and agents.", "account.html"],
     ["Early signals", "Phase 03", "Holders get price and availability alerts before they hit the public feed."],
     ["A say in the index", "Phase 03", "Holders vote on the next GPUs and data sources to add."],
+    ["Partner perks", "Phase 02", "Hold 1,000,000 $XFLOP and get partner perks on Paparazzi; their holders get the holder tier here.", "docs.html#partners"],
   ];
   const LABEL = { done: "Shipped", building: "Building", next: "Next", later: "Later" };
 

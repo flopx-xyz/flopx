@@ -16,7 +16,7 @@
 
 /* stepper */
 .rm-stepper-sec{padding-top:24px}
-.rm-stepper{display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+.rm-stepper{display:grid;grid-template-columns:repeat(5,1fr);position:relative}
 .rm-stepper::before{content:"";position:absolute;left:12px;right:12px;top:11px;height:2px;background:linear-gradient(90deg,#fff 0,#fff 30%,rgba(255,255,255,.12) 42%)}
 .st-step{position:relative;display:flex;flex-direction:column;gap:6px;padding-right:20px;color:var(--text)}
 .st-node{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:#050506;position:relative;z-index:1;margin-bottom:14px}
