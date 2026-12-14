@@ -1024,6 +1024,24 @@ tests.push(
     const off = await handle(new Request("https://flopx.xyz/v1/ask/paid", { method: "POST", headers: { "sec-fetch-site": "same-origin" } }), { DEEPSEEK_API_KEY: "k", DB: x402Db() }, down);
     eq(JSON.parse(atob(off.headers.get("payment-required"))).accepts[0].scheme, "flopx-transfer");
   }],
+  ["/v1/export format=lines: the rows as an array of strings, no long text field", async () => {
+    const rows = [{ gpu: "H100_SXM", ts: Date.UTC(2026, 11, 13, 15, 35, 12, 722), idx: 2.8, min: 2.55, max: 7.0716, providers: 3, offers: 127, available: 96 },
+      { gpu: "H100_SXM", ts: Date.UTC(2026, 11, 13, 15, 40, 12), idx: 2.81, min: 2.55, max: 7.0716, providers: 3, offers: 127, available: null }];
+    const st = { bind() { return st; }, first: async () => null, all: async () => ({ results: rows }), run: async () => ({}) };
+    const env = { DB: { prepare: () => st, batch: async () => [] } }, h = { "sec-fetch-site": "same-origin" };
+    const get = async (q) => { const r = await handle(new Request("https://flopx.xyz/v1/export?" + q, { headers: h }), env); return [r.status, r.headers.get("content-type"), r.status === 200 && /json/.test(r.headers.get("content-type")) ? await r.json() : await r.text()]; };
+    const [s1, , j] = await get("gpu=H100_SXM&format=lines&preview");
+    eq([s1, Object.keys(j).sort()], [200, ["columns", "days", "gpu", "lines", "preview", "rows", "step"]], "lines in place of csv");
+    eq([j.gpu, j.days, j.step, j.rows, j.columns.length], ["H100_SXM", 30, "5m", 2, 8]);
+    eq(j.lines, ["2026-12-13T15:35:12.722Z,H100_SXM,2.8,2.55,7.0716,3,127,96", "2026-12-13T15:40:12.000Z,H100_SXM,2.81,2.55,7.0716,3,127,"], "one string per row, no header line, an empty cell where a value is missing");
+    const [, , k] = await get("gpu=H100_SXM&format=json&preview");
+    eq([Object.keys(k).includes("csv"), Object.keys(k).includes("lines"), k.csv.split("\n").slice(1, 3)], [true, false, j.lines], "format=json is unchanged and carries the same rows");
+    const [s3, ct, t] = await get("gpu=H100_SXM&preview");
+    eq([s3, /text\/csv/.test(ct), t.split("\n")[1]], [200, true, j.lines[0]], "the default is still raw CSV");
+    eq((await get("gpu=all&format=lines&preview"))[2].step, "1h");
+    eq([(await get("gpu=H100_SXM&format=xml&preview"))[0], (await get("gpu=all&format=lines&days=31"))[0]], [400, 400], "an unknown format and too many days are refused");
+    eq((await handle(new Request("https://flopx.xyz/v1/export?gpu=H100_SXM&format=lines", { headers: h }), { DB: x402Db() })).status, 402, "without preview it is paid, as before");
+  }],
   ["/v1/export days: a shorter window, refused before any payment when it is not 1 to 30", async () => {
     const env = { DB: x402Db() }, h = { "sec-fetch-site": "same-origin" };
     for (const d of ["0", "31", "7.5", "abc", "-1"]) eq((await handle(new Request(`https://flopx.xyz/v1/export?gpu=all&format=json&days=${d}`, { headers: h }), env)).status, 400);

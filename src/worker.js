@@ -334,7 +334,10 @@ export async function handle(request, env, fetchFn = fetch) {
         const preview = url.searchParams.has("preview");
         // format=json: the same CSV inside a JSON object, for callers that only take JSON. Kept under 1 MB,
         // so for every GPU at once it covers the last 30 days and not 90.
-        const asJson = url.searchParams.get("format") === "json";
+        // format=lines: the same JSON with the rows as an array of strings (lines) and no header line, for gateways that refuse one long text field.
+        const fmt = url.searchParams.get("format");
+        if (fmt != null && !["json", "lines", "csv"].includes(fmt)) return json({ error: "format is csv (default), json or lines" }, 400, 0);
+        const asJson = fmt === "json" || fmt === "lines";
         const tool = PAID.find((t) => t.id === (all ? "export-all" : "export-gpu"));
         const maxDays = all && !asJson ? 90 : 30, dq = url.searchParams.get("days");
         if (dq != null && !(/^\d{1,2}$/.test(dq) && Number(dq) >= 1 && Number(dq) <= maxDays)) return json({ error: `send days as a whole number from 1 to ${maxDays}, or leave it out for ${maxDays}` }, 400, 0);
@@ -346,9 +349,10 @@ export async function handle(request, env, fetchFn = fetch) {
             ? await env.DB.prepare(`SELECT gpu, (ts / ${HOUR}) * ${HOUR} AS ts, AVG(idx) AS idx, MIN(min) AS min, MAX(max) AS max, AVG(providers) AS providers, AVG(offers) AS offers, AVG(available) AS available FROM points WHERE ts >= ? GROUP BY gpu, (ts / ${HOUR}) ORDER BY ts, gpu${preview ? " LIMIT 12" : ""}`).bind(since).all()
             : await env.DB.prepare(`SELECT gpu, ts, idx, min, max, providers, offers, available FROM points WHERE gpu = ? AND ts >= ? ORDER BY ts${preview ? " LIMIT 12" : ""}`).bind(id, since).all();
           const n = (x, d = 4) => (x == null ? "" : String(Math.round(Number(x) * 10 ** d) / 10 ** d));
-          const csv = "time_utc,gpu,usd_per_gpu_hour,min,max,providers,offers,rentable_now\n" + (results ?? []).map((r) => [new Date(Number(r.ts)).toISOString(), r.gpu, n(r.idx), n(r.min), n(r.max), n(r.providers, 1), n(r.offers, 0), n(r.available, 0)].join(",")).join("\n") + "\n";
+          const lines = (results ?? []).map((r) => [new Date(Number(r.ts)).toISOString(), r.gpu, n(r.idx), n(r.min), n(r.max), n(r.providers, 1), n(r.offers, 0), n(r.available, 0)].join(","));
+          const csv = "time_utc,gpu,usd_per_gpu_hour,min,max,providers,offers,rentable_now\n" + lines.join("\n") + "\n";
           if (asJson) {
-            const out = json({ gpu: all ? "all" : id, days, step: all ? "1h" : "5m", preview, rows: (results ?? []).length, columns: ["time_utc", "gpu", "usd_per_gpu_hour", "min", "max", "providers", "offers", "rentable_now"], csv }, 200, 0);
+            const out = json({ gpu: all ? "all" : id, days, step: all ? "1h" : "5m", preview, rows: lines.length, columns: ["time_utc", "gpu", "usd_per_gpu_hour", "min", "max", "providers", "offers", "rentable_now"], ...(fmt === "lines" ? { lines } : { csv }) }, 200, 0);
             if (paid) out.headers.set("payment-response", paymentResponse(paid.payer, paid.tx, paid.balanceMicro));
             return out;
           }

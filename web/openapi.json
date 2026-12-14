@@ -1593,11 +1593,31 @@
               "type": "boolean"
             },
             "description": "First 12 rows, free"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["csv", "json", "lines"],
+              "default": "csv"
+            },
+            "description": "csv: raw text/csv. json: a JSON object with the CSV in one text field, csv. lines: the same object with the rows as an array of strings, lines, and no header line. With json or lines, gpu=all covers 30 days, not 90."
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90
+            },
+            "description": "Days of history: 1 to 30 (1 to 90 for gpu=all as raw CSV). Default: the most allowed."
           }
         ],
         "responses": {
           "200": {
-            "description": "text/csv: time_utc,gpu,usd_per_gpu_hour,min,max,providers,offers,rentable_now"
+            "description": "text/csv: time_utc,gpu,usd_per_gpu_hour,min,max,providers,offers,rentable_now. With format=json or lines: { gpu, days, step, preview, rows, columns, csv } or { ..., lines }."
           },
           "402": {
             "description": "Payment required: x402 v2 body with price in USDG, ETH and XFLOP (25% off)"
