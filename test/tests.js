@@ -31,7 +31,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN, PARTNERS, partnerTier, tokenBalance, betterTier } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY, quantumHistory, AWS_HISTORY } from "../src/quantum.js";
+import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY, quantumHistory, AWS_HISTORY, reserveTable } from "../src/quantum.js";
 import { buildBaskets, basketRows, BASE_TS, HOUR as BH } from "../src/baskets.js";
 import { providersView, providerSeries } from "../src/providers.js";
 import { heartbeat, coverage } from "../src/numbers.js";
@@ -787,6 +787,23 @@ tests.push(
     const t = quantumTable(b, null, log1);
     eq([t.changes.since, t.changes.tracked, t.changes.items.length], ["2026-12-08T00:00:00.000Z", 18, 2]);
     eq(quantumTable(b, null).changes, { since: null, tracked: 18, items: [] }, "no log yet");
+  }],
+  ["book the machine or pay per shot: the on-demand bill against one reserved hour", async () => {
+    const sys = quantumTable(null, null).systems, rows = reserveTable(sys, 10, 1000);
+    eq(rows.map((r) => r.system), ["IonQ Forte", "AQT IBEX-Q1", "QuEra Aquila", "IQM Garnet", "IQM Emerald", "Rigetti Cepheus"], "AWS machines only, largest share of the hour first");
+    const forte = rows[0], ceph = rows[5];
+    eq([forte.onDemand, forte.reservedHour, forte.ofHour, forte.cheaper, forte.breakEvenShots], [803, 7000, 0.1147, "onDemand", 8747], "10 × (0.30 + 1000 × 0.08) = 803; even at (700 - 0.30) / 0.08 shots per task");
+    eq([ceph.onDemand, ceph.ofHour], [7.25, 0.0018]);
+    eq(rows.find((r) => r.system === "QuEra Aquila").analog, true, "an analog machine is marked");
+    eq(reserveTable(sys, 1, 87_497).find((r) => r.system === "IonQ Forte").cheaper, "reservedHour", "0.30 + 87,497 × 0.08 passes 7,000");
+    eq(reserveTable(sys, 1, 87_496).find((r) => r.system === "IonQ Forte").cheaper, "onDemand");
+    eq(reserveTable(sys, 1, 1).find((r) => r.system === "IonQ Forte").breakEvenShots, 87_497);
+    eq(reserveTable(sys, 30_000, 1).find((r) => r.system === "QuEra Aquila").breakEvenShots, 0, "30,000 task fees alone pass a 2,500 hour");
+    ok(rows.every((r) => r.via === "AWS Braket"), "clouds that do not sell both ways are left out");
+    const env = { DB: stubDb() }, get = (qs) => handle(new Request("https://x.test/v1/quantum/reserve" + qs), env);
+    const j = await (await get("?tasks=10&shots=1000&qubits=30")).json();
+    eq([j.rows.map((r) => r.system), j.tooSmall.map((x) => x.system).includes("AQT IBEX-Q1")], [["IonQ Forte", "QuEra Aquila", "IQM Emerald", "Rigetti Cepheus"], true], "a 30-qubit circuit: smaller machines are left out");
+    eq([(await get("?tasks=0")).status, (await get("?shots=1.5")).status, (await get("")).status], [400, 400, 200]);
   }],
   ["quantum price record: every machine of the AWS list since 2020, a step per new price", async () => {
     const h = quantumHistory(null);

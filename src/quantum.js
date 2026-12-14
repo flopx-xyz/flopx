@@ -317,6 +317,25 @@ export function budgetTable(systems, usd, tasks = 1, gates1q = 0, gates2q = 0) {
 }
 
 /**
+ * A run paid per task and shot against one reserved hour of the same machine (AWS Braket sells both).
+ * onDemand = tasks × (perTask + shots × perShot). ofHour = onDemand / the reserved hour. breakEvenShots = the shots per task
+ * from which the on-demand bill reaches the reserved hour (0 when the task fees alone already do).
+ * A reserved hour is cheaper only if the whole run fits in it; how many shots a machine takes in an hour is not in any price list.
+ * Largest share of the hour first.
+ */
+export function reserveTable(systems, tasks = 1, shots = 1000) {
+  return systems.filter((s) => !s.retired && s.hourKind === "reservation" && s.perHour > 0 && s.perTask > 0 && s.perShot > 0).map((s) => {
+    const onDemand = Math.round(tasks * (s.perTask + shots * s.perShot) * 100) / 100;
+    return {
+      system: s.system, via: s.via, ...(s.analog ? { analog: true } : {}),
+      onDemand, reservedHour: s.perHour, ofHour: Math.round((onDemand / s.perHour) * 1e4) / 1e4,
+      cheaper: onDemand < s.perHour ? "onDemand" : "reservedHour",
+      breakEvenShots: s.perHour > tasks * s.perTask ? Math.ceil((s.perHour / tasks - s.perTask) / s.perShot - 1e-9) : 0,
+    };
+  }).sort((a, b) => b.ofHour - a.ofHour);
+}
+
+/**
  * The same machine sold two ways: per task and shot (a + b per shot) and per gate with a minimum per program.
  * Returns where the cheaper one flips. Below minShots the per-task cloud is always cheaper, because the other
  * charges its minimum. Above it the per-gate cloud is cheaper while the gates of one shot cost less than

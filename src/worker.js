@@ -13,7 +13,7 @@ import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier, PARTNERS } from "./access.js";
 import { countQasm, QASM_MAX } from "../web/qasm.js";
-import { fetchBraket, analogSystems, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, FIDELITY, FIDELITY_CHECKED, quantumHistory } from "./quantum.js";
+import { fetchBraket, analogSystems, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, FIDELITY, FIDELITY_CHECKED, quantumHistory, reserveTable } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
 import { baskets, basketRows, customBasket } from "./baskets.js";
@@ -588,6 +588,19 @@ export async function handle(request, env, fetchFn = fetch) {
         const em = url.searchParams.get("mitigation") !== "0";
         return json({ shots, gates1q: g1, gates2q: g2, mitigation: em, machines: sameMachine(em ? withMitigation(t.systems) : t.systems, shots, g1, g2), updatedAt: t.updatedAt ?? null, checked: t.checked,
           note: "List prices for one task of these shots. kind gates: the second cloud bills every gate once per shot with a minimum per program; below minShots the first cloud is cheaper for any circuit, above it the second is cheaper up to maxGates2q two-qubit gates. kind runtime: the second cloud bills the seconds a job runs, so it is cheaper only if the job finishes faster than breakEvenSeconds. Same machine does not mean same service: queues, limits and access differ between clouds. The per-gate cloud (IonQ on Azure Quantum) is priced with error mitigation on, as it is by default there; mitigation=0 prices it switched off, which lowers its minimum per program. The other cloud's price list has no line for it." }, 200, 300);
+      }
+      if (p === "/v1/quantum/reserve") {
+        // A run paid per task and shot against one reserved hour of the same machine.
+        const num = (k, d) => { const v = url.searchParams.get(k); return v == null || v === "" ? d : Number(v); };
+        const tasks = num("tasks", 1), shots = num("shots", 1000), need = num("qubits", 0);
+        if (!Number.isInteger(tasks) || tasks < 1 || tasks > 1e6) return json({ error: "tasks must be a whole number from 1 to 1000000" }, 400, 0);
+        if (!Number.isInteger(shots) || shots < 1 || shots > 1e9) return json({ error: "shots must be a whole number from 1 to 1000000000" }, 400, 0);
+        if (!Number.isInteger(need) || need < 0 || need > 100000) return json({ error: "qubits must be a whole number from 0 to 100000" }, 400, 0);
+        const qrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum'").first().catch(() => null);
+        const t = quantumTable(qrow ? JSON.parse(String(qrow.v)) : null, null);
+        const { fit, tooSmall } = fitQubits(t.systems, need);
+        return json({ tasks, shots, qubits: need || null, rows: reserveTable(fit, tasks, shots), tooSmall, updatedAt: t.updatedAt ?? null, checked: t.checked,
+          note: "List prices of AWS Braket, which sells the same machine per task and shot and by the reserved hour. onDemand = tasks × (per task + shots × per shot). ofHour = onDemand divided by one reserved hour: 0.02 means the run costs 2% of it. breakEvenShots = the shots per task from which paying per shot costs as much as the hour. cheaper = reservedHour only says the on-demand bill is larger than one hour: the booking wins only if the whole run fits in that hour, and how many shots a machine takes in an hour depends on the machine and the circuit and is in no price list. A reservation also buys a place without a queue, which is not priced here. analog: true marks a machine that runs analog programs, not gate circuits. Other clouds do not sell both ways and are left out." }, 200, 300);
       }
       if (p === "/v1/quantum/history") {
         // The archive of AWS price lists is fixed; only our own log of later changes is read from the database.

@@ -155,8 +155,15 @@
     <p class="small" id="tw-note" style="margin-top:16px">&nbsp;</p>
   </section>
 
+  <section class="sec" id="reserve">
+    <div class="num-eb">07 / Book the machine, or pay per shot?</div>
+    <p style="max-width:820px">AWS sells the same quantum computer two ways: per task and shot, or the whole machine for an hour. This is your run from the calculator above, set against one reserved hour. The large number is how much of that hour's price the run costs when paid per shot.</p>
+    <div class="panel qc-list" id="qr-rows" style="margin-top:18px"><div class="mu" style="padding:20px 0">Loading…</div></div>
+    <p class="small" id="qr-note" style="margin-top:16px">&nbsp;</p>
+  </section>
+
   <section class="sec">
-    <div class="num-eb">07 / AWS Braket</div>
+    <div class="num-eb">08 / AWS Braket</div>
     <div class="panel" style="overflow-x:auto;overflow-y:hidden"><table>
       <thead><tr><th>QPU</th><th class="mono">Per task</th><th class="mono">Per shot</th><th class="mono">1 task × 1,000 shots</th><th class="mono">Reserved hour</th><th class="mono">Qubits</th><th class="mono">Hour per qubit</th></tr></thead>
       <tbody id="q-aws"><tr><td colspan="7" class="mu">Loading…</td></tr></tbody>
@@ -165,7 +172,7 @@
   </section>
 
   <section class="sec">
-    <div class="num-eb">08 / Price changes</div>
+    <div class="num-eb">09 / Price changes</div>
     <div id="qh" hidden>
       <div class="panel tw"><p class="tw-v" id="qh-v">&nbsp;</p><div id="qh-map"></div></div>
       <p class="small" id="qh-note" style="margin:16px 0 28px">&nbsp;</p>
@@ -175,7 +182,7 @@
   </section>
 
   <section class="sec">
-    <div class="num-eb">09 / IBM Quantum &amp; Azure Quantum</div>
+    <div class="num-eb">10 / IBM Quantum &amp; Azure Quantum</div>
     <div class="panel" style="overflow-x:auto;overflow-y:hidden"><table>
       <thead><tr><th>System</th><th>Via</th><th class="mono">Per hour</th><th>How it is billed</th></tr></thead>
       <tbody id="q-other"></tbody>
@@ -183,7 +190,7 @@
   </section>
 
   <section class="sec">
-    <div class="num-eb">10 / How to read this</div>
+    <div class="num-eb">11 / How to read this</div>
     <p><b>These are list prices, not a market.</b> GPU rentals change every few minutes as hosts compete; quantum providers publish one price list and change it rarely. That is why quantum prices are a reference table here and are not part of the GPU index or the on-chain oracle.</p>
     <p><b>An hour is not the same work.</b> "Reserved hour" is a whole QPU booked for you (Braket Direct); IBM and Azure Rigetti rates are QPU runtime converted to an hour. A QPU hour and a GPU hour do completely different jobs: you do not train or serve an LLM on a quantum computer. The H100 figure is there for scale only.</p>
     <p><b>Most real use is per task.</b> On AWS a job costs $0.30 per task plus a per-shot fee, so a 1,000-shot experiment costs from under a dollar to about $80 depending on the machine.</p>
@@ -298,6 +305,23 @@
     };
     // 03: the calculator turned around. Same rules as src/quantum.js budgetBuys.
     const timed = other.filter((x) => x.perHour > 0 && x.hourKind === "runtime" && !x.commitment);
+    // 07: the same run paid per task and shot, against one reserved hour of the same machine (same rule as src/quantum.js reserveTable)
+    const book = () => {
+      const t = int("qc-t", 1), sh = int("qc-s", 1);
+      const rows = billed.filter((x) => x.perHour > 0 && x.hourKind === "reservation").map((x) => { const cost = t * (x.perTask + sh * x.perShot);
+        return { x, cost, of: cost / x.perHour, even: x.perHour > t * x.perTask ? Math.ceil((x.perHour / t - x.perTask) / x.perShot - 1e-9) : 0 }; }).sort((a, c) => c.of - a.of);
+      if (!rows.length) { $("qr-rows").innerHTML = `<div class="mu" style="padding:20px 0">No machine here is sold both ways.</div>`; $("qr-note").textContent = ""; return; }
+      const big = (v) => v >= 1 ? (v >= 10 ? n(Math.round(v)) : v.toFixed(1)) + " h" : v >= 0.1 ? Math.round(v * 100) + "%" : v >= 0.001 ? (v * 100).toFixed(1) + "%" : "<0.1%";
+      $("qr-rows").innerHTML = rows.map(({ x, cost, of, even }) => `<div class="qc-row"><div class="qc-name">${esc(x.system)}<small>${esc(x.via)}</small></div>
+        <div class="qc-bar"><i style="width:${Math.min(100, of * 100).toFixed(1)}%"></i></div>
+        <div class="qc-how">on demand ${usd(cost, 2)} · reserved hour ${usd(x.perHour)}<br>${even ? `even at ${n(even)} shots per task` : "the task fees alone pass the hour"}</div>
+        <div class="qc-n">${big(of)}</div></div>`).join("");
+      const over = rows.filter((r) => r.of >= 1), top = rows[0];
+      $("qr-note").textContent = (over.length
+        ? `Paid per shot, this run costs more than a reserved hour on ${over.map((r) => r.x.system).join(", ")}. A booking is cheaper there only if the whole run fits in the hours you book, and how many shots a machine takes in an hour depends on the machine and the circuit: no price list states it. `
+        : `Pay per shot: on every machine this run costs less than one reserved hour. The closest is ${top.x.system}, at ${big(top.of)} of its hour. `)
+        + `${n(t)} task${t === 1 ? "" : "s"} of ${n(sh)} shot${sh === 1 ? "" : "s"}. "h" is the on-demand bill counted in reserved hours. "Even at" is the shots per task from which paying per shot costs as much as the hour. A reservation also gives you the machine without a queue; that is not priced here. Gates do not change these numbers: AWS bills the shot, not the gate. Other clouds do not sell both ways.`;
+    };
     const budget = () => {
       const b = Number(String($("qb-usd").value).replace(",", ".").replace(/[^0-9.]/g, "")), t = int("qc-t", 1), g1 = nat("qc-g1", 0), g2 = nat("qc-g2", 0);
       if (!(b > 0)) { $("qb-rows").innerHTML = `<div class="mu" style="padding:20px 0">Enter a budget above 0.</div>`; $("qb-note").textContent = ""; return; }
@@ -458,10 +482,10 @@
       sm.hidden = !small.length && !gone.length && !analog.length;
       sm.textContent = goneText + anaText + (small.length ? `Left out below, fewer than ${n(needQ)} qubits: ${small.map((x) => `${x.system} (${qOf(x)}, ${x.via})`).join(", ")}. Physical qubits as each maker states them; a circuit mapped to a machine can need more than its own width.` : "");
       if (!billed.length && !gated.length) { const none = `<div class="mu" style="padding:20px 0">No machine priced here has ${n(needQ)} qubits.</div>`;
-        for (const id of ["qc-rows", "qb-rows", "qk-rows", "qn-rows"]) $(id).innerHTML = none;
-        for (const id of ["qc-note", "qb-note", "qk-note", "qn-note"]) $(id).textContent = "";
+        for (const id of ["qc-rows", "qb-rows", "qk-rows", "qn-rows", "qr-rows"]) $(id).innerHTML = none;
+        for (const id of ["qc-note", "qb-note", "qk-note", "qn-note", "qr-note"]) $(id).textContent = "";
         $("qd").hidden = true; $("tw-sec").hidden = true; sync(); return; }
-      calc0(); budget(); clean(); need(); two(int("qc-s", 1), nat("qc-g1", 0), nat("qc-g2", 0)); sync(); };
+      calc0(); budget(); clean(); need(); book(); two(int("qc-s", 1), nat("qc-g1", 0), nat("qc-g2", 0)); sync(); };
     for (const id of ["qc-t", "qc-s", "qc-g1", "qc-g2", "qc-q"]) $(id).addEventListener("input", calcAll);
     calcAll();
     // a circuit pasted as OpenQASM is counted here, in the browser, and fills the fields above: the text is sent nowhere

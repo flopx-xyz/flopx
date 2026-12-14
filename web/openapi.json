@@ -1905,6 +1905,25 @@
         }
       }
     },
+    "/v1/quantum/reserve": {
+      "get": {
+        "summary": "Book the machine or pay per shot: a run's on-demand bill against one reserved hour of the same quantum computer (AWS Braket)",
+        "operationId": "quantumReserve",
+        "parameters": [
+          { "name": "tasks", "in": "query", "required": false, "description": "Tasks (programs) in the run.", "schema": { "type": "integer", "minimum": 1, "maximum": 1000000, "default": 1 } },
+          { "name": "shots", "in": "query", "required": false, "description": "Shots per task.", "schema": { "type": "integer", "minimum": 1, "maximum": 1000000000, "default": 1000 } },
+          { "name": "qubits", "in": "query", "required": false, "description": "Qubits the circuit needs; machines with fewer are left out and listed in tooSmall.", "schema": { "type": "integer", "minimum": 0, "maximum": 100000, "default": 0 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ tasks, shots, qubits, rows: [{system, via, onDemand, reservedHour, ofHour, cheaper, breakEvenShots, analog?}], tooSmall, updatedAt, checked, note }. ofHour = the on-demand bill divided by one reserved hour. cheaper = reservedHour only means the bill is larger than one hour: the booking wins only if the run fits in it, which no price list states."
+          },
+          "400": {
+            "description": "{ error }: a parameter is missing or out of range"
+          }
+        }
+      }
+    },
     "/v1/quantum/history": {
       "get": {
         "summary": "Price record of AWS Braket since its first price list in 2020: every machine that was in the list, its prices, and how each maker's per-shot price stepped",
