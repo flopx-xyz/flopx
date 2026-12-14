@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <h2 id="v0.65.1"><span class="ver">v0.65.1</span><time class="date" datetime="2026-12-14">2026-12-14</time></h2>
+    <h2 id="v0.65.1"><span class="ver">v0.65.1</span><time class="date" datetime="2026-12-14">2026-12-14</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/f05caa8eddc43f7c48f7d5bf277d41cafd8c08e5" target="_blank" rel="noopener">commit f05caa8</a></h2>
     <ul>
       <li><b>History exports as an array of rows.</b> <code>/v1/export</code> has a third format, <code>format=lines</code>: the same JSON as <code>format=json</code>, with the rows as an array of strings, <code>lines</code>, instead of one long text field. Some agent gateways refuse a single text field above a size limit as a guard against prompt injection; a day of 5-minute history was already too long for one.</li>
       <li><b>Nothing else changes.</b> Raw CSV is still the default and <code>format=json</code> answers as before. The price and the way to pay are the same. An unknown <code>format</code> is now refused with a plain error.</li>
