@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Sun, 13 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 14 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.64.0: Book the machine, or pay per shot?</title>
+<link>https://flopx.xyz/changelog#v0.64.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.64.0</guid>
+<pubDate>Mon, 14 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Book the machine, or pay per shot? AWS sells the same quantum computer two ways: per task and shot, or the whole machine for an hour. A new block on Quantum prices sets your run against one reserved hour: the bill paid per shot, how much of the hour's price that is, and the shots per task from which the two cost the same.&lt;/p&gt;&lt;p&gt;An example. Ten tasks of 1,000 shots on IonQ Forte cost $803 on demand, 11% of its $7,000 hour; the two meet at 8,747 shots per task. On Rigetti Cepheus the same run is $7.25, 0.2% of the hour.&lt;/p&gt;&lt;p&gt;What it does not know. A booking is cheaper only if the whole run fits in the hour. How many shots a machine takes in an hour is in no price list, and we do not guess it. The queue a reservation skips is not priced either.&lt;/p&gt;&lt;p&gt;In the API. /v1/quantum/reserve?tasks=10&amp;amp;shots=1000.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/f87d1bc0a3d4c23b69bfa4ade055ed7f2ad0225e"&gt;Commit f87d1bc&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.63.0: A partner token</title>
 <link>https://flopx.xyz/changelog#v0.63.0</link>
