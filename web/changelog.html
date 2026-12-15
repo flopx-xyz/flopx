@@ -29,7 +29,7 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
-    <h2 id="v0.67.0"><span class="ver">v0.67.0</span><time class="date" datetime="2026-12-15">2026-12-15</time></h2>
+    <h2 id="v0.67.0"><span class="ver">v0.67.0</span><time class="date" datetime="2026-12-15">2026-12-15</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/94c346d1fe4485cb8906f884e1fd24a1d649e74b" target="_blank" rel="noopener">commit 94c346d</a></h2>
     <ul>
       <li><b>Oracle v2: the price of every hour, kept on-chain.</b> A new contract on Robinhood Chain, <code>FlopxOracleV2</code> at <a href="https://robinhoodchain.blockscout.com/address/0xe1b8dc2215f5cd7819cb5afa79c305f867ca9ab1" target="_blank" rel="noopener"><code>0xe1b8dc2215f5cd7819cb5afa79c305f867ca9ab1</code></a>. The first index run of each hour is written once for every GPU and basket and cannot be changed afterwards, by us either.</li>
       <li><b>What it is for.</b> Until now a contract could read only the latest price. Now it can settle a deal against a past hour, or against the average of up to 744 hours: <code>fixingAtOrBefore</code> and <code>averageFixing</code>. <a href="/docs#oracle-v2">How to use it</a>.</li>
