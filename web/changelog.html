@@ -12,10 +12,11 @@
 <link rel="stylesheet" href="premium.css">
 <link rel="stylesheet" href="extras.css">
 <link rel="stylesheet" href="lux.css?v=11">
+<link rel="stylesheet" href="glass.css?v=1">
 <script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <style>
 .log h2{margin:0;padding:0;border:0;font:inherit;letter-spacing:0;text-transform:none;display:flex;flex-wrap:wrap;align-items:baseline;scroll-margin-top:90px}
-.log .cm{margin-left:14px;font:13px var(--mono);color:var(--muted);text-decoration:none;border-bottom:1px solid var(--border)}
+.log .cm{margin-left:14px;font:15px var(--mono);color:var(--muted);text-decoration:none;border-bottom:1px solid var(--border)}
 .log .cm:hover{color:var(--text);border-color:var(--text)}
 </style>
 </head>
@@ -29,6 +30,14 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.68.0"><span class="ver">v0.68.0</span><time class="date" datetime="2026-12-15">2026-12-15</time></h2>
+    <ul>
+      <li><b>A new look, on all 47 pages.</b> Glass cards, one typeface, larger small print, and the lime marker only where something matters. Light and dark themes, switched in the header; the site remembers your choice.</li>
+      <li><b>The home page shows how a price is made.</b> Pick a GPU and see what each marketplace asks, which of them the median rests on, and the one number that comes out. The prices are the live index.</li>
+      <li><b>Every GPU, one number.</b> The board is now a list: the index of each GPU, where every marketplace sits around it, how many are free to rent and the 24-hour change. The chart, the terminal, the heatmap and the calculator are still below it.</li>
+      <li><b>A quantum computer by the hour, on the home page.</b> Move the hours and see the bill, and how long the same money would run one H100.</li>
+      <li><b>Nothing changes for the API.</b> Same addresses, same answers. The embeddable price card has the new look too; the code you pasted stays the same.</li>
+    </ul>
     <h2 id="v0.67.0"><span class="ver">v0.67.0</span><time class="date" datetime="2026-12-15">2026-12-15</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/94c346d1fe4485cb8906f884e1fd24a1d649e74b" target="_blank" rel="noopener">commit 94c346d</a></h2>
     <ul>
       <li><b>Oracle v2: the price of every hour, kept on-chain.</b> A new contract on Robinhood Chain, <code>FlopxOracleV2</code> at <a href="https://robinhoodchain.blockscout.com/address/0xe1b8dc2215f5cd7819cb5afa79c305f867ca9ab1" target="_blank" rel="noopener"><code>0xe1b8dc2215f5cd7819cb5afa79c305f867ca9ab1</code></a>. The first index run of each hour is written once for every GPU and basket and cannot be changed afterwards, by us either.</li>

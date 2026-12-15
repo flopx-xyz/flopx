@@ -1,21 +1,9 @@
-// FLOPX homepage: stats, terminal, headline index, board, heatmap, calculator.
+// FLOPX homepage: terminal, headline index and chart, heatmap, calculator. The scene, the board and the quantum hour are in home.js.
 (function () {
   const $ = (id) => document.getElementById(id);
   const { usd, esc, pname } = FX;
   const perGb = (g) => (g.vram ? g.index / g.vram : null);
   let D = null, LIVE = false, range = "7d";
-
-  // ---------- stats + strip ----------
-  function renderStats() {
-    const okP = D.providers.filter((p) => p.ok).length;
-    const offers = D.gpus.reduce((a, g) => a + g.offers, 0);
-    const t = new Date(D.updatedAt);
-    const stats = [["Providers " + (LIVE ? "live" : "sampled"), `${okP} / ${D.providers.length}`], ["GPU models", D.gpus.length], ["Offers sampled", offers.toLocaleString("en-US")], ["Method", "v" + D.method], [LIVE ? "Last update" : "Snapshot", LIVE ? t.toISOString().slice(11, 19) + " UTC" : t.toISOString().slice(0, 10)]];
-    $("stats").innerHTML = stats.map(([k, v]) => `<div><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join("");
-    const strip = D.gpus.map((g) => `${g.label} ${g.index.toFixed(2)}${g.change24h == null ? "" : (g.change24h >= 0 ? " ▲" : " ▼") + Math.abs(g.change24h).toFixed(1) + "%"}`).join(" · ");
-    $("strip").textContent = (strip + " · ").repeat(3);
-    $("mode").innerHTML = LIVE ? `<span class="badge">Live</span>` : `<span class="badge warn">Snapshot · not live</span>`;
-  }
 
   // ---------- terminal ----------
   const out = () => $("term-out");
@@ -103,46 +91,6 @@ index = median of provider prices (one vote per provider);\noffers outside 0.25�
     setTimeout(tick, 600);
   }
 
-  // ---------- hero live card ----------
-  async function renderLiveCard(id) {
-    const g = D.gpus.find((x) => x.gpu === id) || D.gpus[0];
-    $("lc-name").textContent = `${g.label} · ${g.vram} GB`;
-    $("lc-price").innerHTML = `<span id="lc-num">${usd(g.index)}</span><small>/GPU-hr</small>`;
-    FXA.countUp($("lc-num"), 700);
-    $("lc-time").textContent = LIVE ? new Date(D.updatedAt).toISOString().slice(11, 16) + " UTC" : "snapshot";
-    // Sparkline: live history when available, otherwise the per-provider medians as steps.
-    const vals = LIVE ? (await FX.history(g.gpu, "24h")).map((p) => p[1]) : [];
-    const W = 300, H = 70;
-    if (vals.length < 2) {
-      // No history yet: an honest range bar (min – max), index marker and provider dots, not a fake time series.
-      const lo = g.min * 0.97, hi = g.max * 1.03 || g.index * 1.1, x = (v) => 8 + ((v - lo) / (hi - lo || 1)) * (W - 16);
-      const dots = Object.entries(g.byProvider).map(([p, v]) => `<circle cx="${x(v)}" cy="38" r="4" fill="var(--paper)" stroke="currentColor" style="fill:var(--paper)" stroke-width="2"><title>${esc(pname(p))} ${usd(v)}</title></circle>`).join("");
-      $("lc-spark").innerHTML = `<svg viewBox="0 0 ${W} ${H}"><rect x="${x(g.min)}" y="34" width="${Math.max(x(g.max) - x(g.min), 2)}" height="8" rx="4" fill="currentColor" fill-opacity=".15"/>
-        <line x1="${x(g.index)}" x2="${x(g.index)}" y1="22" y2="54" stroke="currentColor" stroke-width="2"/>${dots}
-        <text x="${x(g.index)}" y="15" text-anchor="middle" fill="currentColor" font-size="10" font-family="IBM Plex Mono,monospace">index</text>
-        <text x="8" y="68" fill="#8b8b92" font-size="10" font-family="IBM Plex Mono,monospace">${usd(g.min)}</text><text x="${W - 8}" y="68" text-anchor="end" fill="#8b8b92" font-size="10" font-family="IBM Plex Mono,monospace">${usd(g.max)}</text></svg>`;
-    } else {
-    const mn = Math.min(...vals), mx = Math.max(...vals);
-    const pts = vals.map((v, i) => `${(i / Math.max(vals.length - 1, 1)) * W},${H - 6 - ((v - mn) / (mx - mn || 1)) * (H - 12)}`).join(" ");
-    $("lc-spark").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="lcg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
-      <polygon points="0,${H} ${pts} ${W},${H}" fill="url(#lcg)"/><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" class="lc-line"/></svg>`;
-    }
-    $("lc-rows").innerHTML = Object.entries(g.byProvider).map(([p, v]) => `<div><span>${esc(pname(p))}</span><b>${usd(v)}</b></div>`).join("") +
-      `<div><span>Range</span><b>${usd(g.min)} – ${usd(g.max)}</b></div><div><span>Available now</span><b>${FX.avail(g)}</b></div>`;
-  }
-  function initLiveCard() {
-    const picks = ["H100_SXM", "H200", "B300", "RTX5090"].filter((id) => D.gpus.some((g) => g.gpu === id));
-    let cur = D.gpus.some((g) => g.gpu === D.headline) ? D.headline : picks[0];
-    $("lc-switch").innerHTML = picks.map((id) => `<button type="button" data-id="${id}">${esc(D.gpus.find((g) => g.gpu === id).label.replace(" SXM", ""))}</button>`).join("");
-    const set = (id) => { cur = id; for (const b of $("lc-switch").children) b.classList.toggle("on", b.dataset.id === id); renderLiveCard(id); };
-    $("lc-switch").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) { set(b.dataset.id); clearInterval(timer); } });
-    set(cur);
-    // Auto-rotate until the visitor picks one.
-    const timer = FXA.reduce ? 0 : setInterval(() => set(picks[(picks.indexOf(cur) + 1) % picks.length]), 5000);
-    $("hero-live").textContent = LIVE ? "Live" : "Snapshot";
-    if (!LIVE) $("hero-live").classList.add("warn");
-  }
-
   // ---------- headline + chart ----------
   function renderHeadline() {
     const h = D.gpus.find((g) => g.gpu === D.headline) || D.gpus[0];
@@ -160,17 +108,6 @@ index = median of provider prices (one vote per provider);\noffers outside 0.25�
     el.innerHTML = pts.length >= 2 ? FX.barsSvg(pts) + FX.movesNote(pts) : `<div class="empty">Collecting history: ${pts.length} point(s) so far. The chart fills in every 5 minutes.</div>` + FX.providerBars(h);
   }
 
-  // ---------- board ----------
-  function renderRows() {
-    $("rows").innerHTML = D.gpus.map((g) => {
-      const ch = g.change24h == null ? `<span class="mu">—</span>` : `<span class="${g.change24h >= 0 ? "up" : "dn"}">${g.change24h >= 0 ? "+" : ""}${g.change24h.toFixed(1)}%</span>`;
-      return `<tr class="${g.gpu === D.headline ? "head" : ""}" onclick="location.href='gpu.html?id=${g.gpu}'"><td><a href="gpu.html?id=${g.gpu}"><b>${esc(g.label)}</b></a></td><td class="mono mu">${g.vram} GB</td>
-        <td class="mono num">${usd(g.index)}<span class="mu">/hr</span></td><td class="mono mu">${usd(perGb(g))}</td><td class="mono">${ch}</td>
-        <td class="mono">${g.providers} <span class="pv">${esc(Object.keys(g.byProvider).map(pname).join(", "))}</span></td>
-        <td class="mono mu">${usd(g.min)} – ${usd(g.max)}</td><td class="avcell">${FX.availBar(g)}</td></tr>`;
-    }).join("");
-  }
-
   // ---------- heatmap ----------
   function renderHeat() {
     const provs = D.providers.map((p) => p.id);
@@ -179,7 +116,7 @@ index = median of provider prices (one vote per provider);\noffers outside 0.25�
       if (v == null) return `<td class="hm-empty">—</td>`;
       const r = v / g.index; // <1 cheaper than index
       const a = Math.max(0.12, Math.min(1, 1.15 - (r - 0.7) * 1.4));
-      return `<td style="background:rgba(var(--ink-rgb),${a.toFixed(2)});color:${a > 0.55 ? "var(--paper)" : "var(--ink)"}" title="${esc(pname(p))} · ${esc(g.label)}: ${usd(v)}/hr (${((r - 1) * 100).toFixed(0)}% vs index)">${usd(v)}</td>`;
+      return `<td style="background:rgba(var(--hi-a),${a.toFixed(2)});color:${a > 0.45 ? "var(--hi-ink)" : "var(--ink)"}" title="${esc(pname(p))} · ${esc(g.label)}: ${usd(v)}/hr (${((r - 1) * 100).toFixed(0)}% vs index)">${usd(v)}</td>`;
     };
     $("heatmap").innerHTML = `<table class="hm"><thead><tr><th>GPU</th>${provs.map((p) => `<th>${esc(pname(p))}</th>`).join("")}<th>Index</th></tr></thead><tbody>` +
       D.gpus.map((g) => `<tr><td><a href="gpu.html?id=${g.gpu}"><b>${esc(g.label)}</b></a></td>${provs.map((p) => cell(g, p)).join("")}<td class="mono">${usd(g.index)}</td></tr>`).join("") + `</tbody></table>`;
@@ -197,21 +134,13 @@ index = median of provider prices (one vote per provider);\noffers outside 0.25�
   }
 
   async function main() {
-    FX.header("Index"); FX.footer(); FXA.matrix($("motif"));
-    FXA.decode(document.querySelector(".hero h1"));
+    FX.header("Index"); FX.footer();
     const r = await FX.load(); D = r.data; LIVE = r.live;
-    if (!D) { $("rows").innerHTML = `<tr><td colspan="8" class="dn">No data available.</td></tr>`; return; }
-    renderStats(); initLiveCard(); renderRows(); renderHeat(); renderCalc(); initTerminal();
-    document.querySelectorAll("#stats > div:not(:last-child) .v").forEach((el) => FXA.countUp(el));
-    const h100 = D.gpus.find((g) => g.gpu === D.headline);
-    $("tk-gpus").textContent = D.gpus.length; $("tk-offers").textContent = D.gpus.reduce((a, g) => a + g.offers, 0).toLocaleString("en-US");
-    $("tk-h100").textContent = h100 ? usd(h100.index) : "—"; $("tk-src").textContent = D.providers.filter((p) => p.ok).length;
-    ["tk-gpus", "tk-offers", "tk-h100", "tk-src"].forEach((id) => FXA.countUp($(id), 1200));
+    if (!D) return;
+    $("mode").innerHTML = LIVE ? `<span class="badge">Live</span>` : `<span class="badge warn">Snapshot, not live</span>`;
+    renderHeat(); renderCalc(); initTerminal();
     FXA.reveal();
-    FXA.stagger($("rows"), "tr", 40);
     FXA.stagger($("heatmap"), "tbody tr", 50);
-    // Ticker feel: every few seconds one board price blips.
-    if (!FXA.reduce) setInterval(() => { const c = document.querySelectorAll("#rows td.num"); FXA.blip(c[(Math.random() * c.length) | 0]); }, 2200);
     for (const id of ["c-vram", "c-n", "c-h", "c-d"]) $(id).addEventListener("input", renderCalc);
     const h = renderHeadline(); await renderChart(h);
     $("tabs").addEventListener("click", (e) => {

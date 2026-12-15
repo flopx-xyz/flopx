@@ -11,24 +11,25 @@
 <link rel="stylesheet" href="premium.css">
 <link rel="stylesheet" href="extras.css">
 <link rel="stylesheet" href="lux.css?v=11">
+<link rel="stylesheet" href="glass.css?v=1">
 <script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <style>
 .rc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:40px;align-items:start}
 .rc-form{padding:26px 28px}
 .rc-f{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;align-items:end}
-.rc-f label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.rc-f label{display:block;font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .rc-f select,.rc-f input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:15px var(--mono)}
 .rc-f select:focus,.rc-f input:focus{outline:none;border-color:var(--text)}
 .rc-f[hidden]{display:none}
 .rc-mode{display:flex;gap:8px;margin-bottom:20px}
-.rc-mode button{cursor:pointer;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--muted);padding:9px 16px;font:500 13px var(--mono)}
+.rc-mode button{cursor:pointer;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--muted);padding:9px 16px;font:500 15px var(--mono)}
 .rc-mode button.on{border-color:var(--text);color:var(--text)}
 .rc-pre{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.rc-pre button,.rc-act button,.rc-act a{cursor:pointer;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--text);padding:9px 16px;font:500 13px var(--mono);text-decoration:none}
+.rc-pre button,.rc-act button,.rc-act a{cursor:pointer;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--text);padding:9px 16px;font:500 15px var(--mono);text-decoration:none}
 .rc-pre button:hover,.rc-act a:hover{border-color:var(--text)}
 .rc-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
 .rc-act .go{background:var(--hi);color:#111;border-color:#111}
-.rc-note{margin-top:22px;padding-top:18px;border-top:1px solid var(--border);font:13px/1.6 var(--mono);color:var(--muted)}
+.rc-note{margin-top:22px;padding-top:18px;border-top:1px solid var(--border);font:15px/1.6 var(--mono);color:var(--muted)}
 .rc-paper{filter:drop-shadow(0 24px 40px rgba(0,0,0,.22))}
 .rc-paper canvas{display:block;width:100%;height:auto}
 .rc-how{padding:8px 22px}
@@ -147,7 +148,7 @@
   function draw(s) {
     const cv = $("r-cv"), W = 920, P = 70, c = cv.getContext("2d");
     const css = getComputedStyle(document.documentElement);
-    const mono = css.getPropertyValue("--mono").trim() || "monospace", head = '"Barlow Condensed","Arial Narrow",sans-serif';
+    const mono = css.getPropertyValue("--mono").trim() || "monospace", head = '"Inter Tight",system-ui,sans-serif';
     const H = 1094 + (s.extras.length - 1) * 48 + (s.rows.length - 4) * 60; // one line per extra row under the total, and per row above it past the usual four
     cv.width = W; cv.height = H;
     // paper with a torn edge top and bottom
@@ -164,7 +165,7 @@
     c.fillStyle = "#000"; c.fillRect(P, y - 50, 58, 58);
     c.strokeStyle = "#fff"; c.lineWidth = 3; c.strokeRect(P + 14, y - 36, 30, 30);
     c.beginPath(); for (const [dy, w] of [[-27, 18], [-21, 13], [-15, 8]]) { c.moveTo(P + 20, y + dy); c.lineTo(P + 20 + w, y + dy); } c.stroke();
-    text("FLOPX", P + 76, y, `700 62px ${head}`);
+    text("FLOPX", P + 76, y, `600 58px ${head}`);
     text(s.kind, W - P, y - 22, `500 20px ${mono}`, mu, "right");
     text(s.stamp, W - P, y + 6, `400 20px ${mono}`, mu, "right");
     y += 60; dash(y); y += 64;
@@ -174,9 +175,9 @@
     y += 104;
     text("TOTAL", P, y - 12, `500 26px ${mono}`);
     const big = usd(s.total), size = big.length > 11 ? 92 : big.length > 9 ? 108 : 124;
-    c.font = `700 ${size}px ${head}`; const tw = c.measureText(big).width;
+    c.font = `600 ${size}px ${head}`; const tw = c.measureText(big).width;
     c.fillStyle = "#d2f53c"; c.fillRect(W - P - tw - 10, y - 46, tw + 20, 56);
-    text(big, W - P, y, `700 ${size}px ${head}`, ink, "right");
+    text(big, W - P, y, `600 ${size}px ${head}`, ink, "right");
     y += 70; dash(y); y += 56;
     s.extras.forEach(([k, v], i) => { text(k, P, y, `500 20px ${mono}`, mu); text(v, W - P, y, `500 ${i === s.extras.length - 1 ? 22 : 26}px ${mono}`, ink, "right"); y += 48; });
     y -= 14; dash(y);
@@ -206,7 +207,7 @@
     if (m === "q" && !qd) loadQuantum().then(() => render(push)); else render(push);
   }
 
-  const fonts = async () => { try { await document.fonts.load('700 124px "Barlow Condensed"'); await document.fonts.load('500 30px "IBM Plex Mono"'); } catch {} };
+  const fonts = async () => { try { await document.fonts.load('600 124px "Inter Tight"'); await document.fonts.load('500 30px "Inter Tight"'); } catch {} };
 
   async function loadQuantum() {
     try {

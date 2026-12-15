@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="premium.css">
 <link rel="stylesheet" href="extras.css">
 <link rel="stylesheet" href="lux.css?v=11">
+<link rel="stylesheet" href="glass.css?v=1">
 <script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <style>
 .pt{padding:22px}
@@ -21,17 +22,17 @@
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
 .row select,.row input{padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:14px var(--mono);min-width:200px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.chips label{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font:13px var(--mono);color:var(--muted);cursor:pointer;user-select:none}
+.chips label{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font:15px var(--mono);color:var(--muted);cursor:pointer;user-select:none}
 .chips input{display:none}
 .chips label:has(input:checked){background:var(--text);color:var(--bg);border-color:var(--text)}
-.out{margin-top:16px;font:13px/1.7 var(--mono);color:var(--text);word-break:break-word}
+.out{margin-top:16px;font:15px/1.7 var(--mono);color:var(--text);word-break:break-word}
 .out .mu{color:var(--muted)}
 .out button{margin:8px 8px 0 0}
-.wal{font:13px var(--mono);color:var(--muted);line-height:1.8}
+.wal{font:15px var(--mono);color:var(--muted);line-height:1.8}
 .wal b{color:var(--text);font-weight:600}
 .lvl{font:700 72px/1 var(--head);color:var(--text)}
 .chips label.all{border-color:var(--text);color:var(--text)}
-.pick{margin-top:14px;padding:12px 14px;border:1px solid var(--border);font:13px var(--mono);color:var(--muted)}
+.pick{margin-top:14px;padding:12px 14px;border:1px solid var(--border);font:15px var(--mono);color:var(--muted)}
 .pick b{color:var(--text);font-weight:600}
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .how .panel{padding:20px 22px}
@@ -45,7 +46,7 @@
 .po{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;min-height:132px}
 .po:hover{border-color:var(--text)}
 .po.best{border-color:var(--text);background:var(--hi);color:#111}
-.po .po-k{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.po .po-k{font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .po.best .po-k,.po.best i{color:#33331f}
 .po b{font:700 30px/1.05 var(--head);color:var(--text)}
 .po.best b{color:#111}
@@ -56,14 +57,14 @@
 .stp li{display:flex;align-items:center;gap:12px;font:15px/1.4 var(--body, inherit);color:var(--muted)}
 .stp li::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border)}
 .stp li.done{color:var(--text)}
-.stp li.done::before{content:"✓";display:grid;place-items:center;background:var(--hi);border-color:#111;color:#111;font:700 13px var(--mono)}
+.stp li.done::before{content:"✓";display:grid;place-items:center;background:var(--hi);border-color:#111;color:#111;font:700 15px var(--mono)}
 .stp li.now{color:var(--text);font-weight:600}
 .stp li.now::before{border-color:var(--text);border-top-color:transparent;animation:stpspin .8s linear infinite}
 @keyframes stpspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.stp li.now::before{animation:none;background:var(--text)}}
 .pay-e{margin-top:14px;padding:12px 14px;border-radius:10px;border:1.5px solid var(--text);font:14px/1.5 var(--body, inherit);color:var(--text)}
 .wbal{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.wbal span{border:1px solid var(--border);border-radius:999px;padding:5px 12px;font:13px var(--mono);color:var(--text)}
+.wbal span{border:1px solid var(--border);border-radius:999px;padding:5px 12px;font:15px var(--mono);color:var(--text)}
 @media (max-width:760px){.how,.pay-o{grid-template-columns:1fr}.po{min-height:0}}
 </style>
 </head>

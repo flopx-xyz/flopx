@@ -1,9 +1,9 @@
 // Shared helpers for every FLOPX page: data loading, formatting, header and footer.
 (function () {
-  // Fonts: Barlow Condensed for headings, Barlow for text, IBM Plex Mono for data (falls back to system fonts offline).
+  // Fonts: Inter Tight for everything, IBM Plex Mono for code (falls back to system fonts offline).
   if (!document.querySelector("link[data-fonts]")) {
     for (const [rel, href, extra] of [["preconnect", "https://fonts.googleapis.com"], ["preconnect", "https://fonts.gstatic.com", "anonymous"],
-      ["stylesheet", "https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"]]) {
+      ["stylesheet", "https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..600&family=IBM+Plex+Mono:wght@400;500&display=swap"]]) {
       const l = document.createElement("link"); l.rel = rel; l.href = href; l.dataset.fonts = "1"; if (extra) l.crossOrigin = extra; document.head.appendChild(l);
     }
   }
@@ -99,8 +99,8 @@
     if (!h) return "";
     const t = new Date(h.since);
     const when = t.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) + ", " + t.toISOString().slice(11, 16) + " UTC";
-    if (short) return `<a href="method-v4.html" class="mu" style="display:block;font-size:11px;line-height:1.3" title="No listing for this GPU right now. The last price stays in the index for up to 24 hours.">held · ${when.replace(",", "").replace(" UTC", "")}</a>`;
-    return ` <a href="method-v4.html" class="mu" style="font-size:12px;white-space:nowrap" title="This marketplace has no listing for this GPU right now. Its last price stays in the index for up to 24 hours.">held since ${when}</a>`;
+    if (short) return `<a href="method-v4.html" class="mu" style="display:block;font-size:14px;line-height:1.3" title="No listing for this GPU right now. The last price stays in the index for up to 24 hours.">held · ${when.replace(",", "").replace(" UTC", "")}</a>`;
+    return ` <a href="method-v4.html" class="mu" style="font-size:14px;white-space:nowrap" title="This marketplace has no listing for this GPU right now. Its last price stays in the index for up to 24 hours.">held since ${when}</a>`;
   }
 
   function providerBars(g) {

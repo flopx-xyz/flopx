@@ -8,38 +8,38 @@
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..600&display=swap" rel="stylesheet">
 <style>
 /* A 1600x900 card for X, in the site's light look. ?gpu=H100_SXM picks the GPU; otherwise it rotates daily. */
-:root{--bg:#ededea;--ink:#111;--mu:#6b6b68;--line:rgba(0,0,0,.18)}
+:root{--bg:#f4f3ef;--ink:#111;--mu:#6b6b68;--line:rgba(0,0,0,.18)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:1600px;height:900px;background:var(--bg);color:var(--ink);overflow:hidden}
-body{font-family:Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{font-family:"Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .card{position:relative;width:1600px;height:900px;display:grid;grid-template-columns:640px 1fr}
-.waves{position:absolute;inset:0;opacity:.22;pointer-events:none}
+.waves{display:none;position:absolute;inset:0;opacity:.22;pointer-events:none}
 .l{position:relative;padding:64px 0 56px 80px;display:flex;flex-direction:column}
-.brand{display:flex;align-items:center;gap:14px;font:700 40px "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.01em}
-.eb{margin-top:54px;font:500 17px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--mu)}
-h1{margin-top:18px;font:700 132px/0.9 "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:-.005em}
-.px{margin-top:22px;font:700 104px/1 "Barlow Condensed","Arial Narrow",sans-serif}
-.px small{font:500 30px "IBM Plex Mono",ui-monospace,monospace;color:var(--mu);margin-left:8px}
+.brand{display:flex;align-items:center;gap:14px;font:600 38px "Inter Tight",system-ui,sans-serif;letter-spacing:.01em}
+.eb{margin-top:54px;font:500 17px "Inter Tight",system-ui,sans-serif;letter-spacing:0;color:var(--mu)}
+h1{margin-top:18px;font:600 112px/0.95 "Inter Tight",system-ui,sans-serif;letter-spacing:-.045em}
+.px{margin-top:22px;letter-spacing:-.04em;font:600 96px/1 "Inter Tight",system-ui,sans-serif}
+.px small{letter-spacing:-.01em;font:500 30px "Inter Tight",system-ui,sans-serif;color:var(--mu);margin-left:8px}
 .facts{margin-top:30px;border-top:1px solid var(--line);display:grid;grid-template-columns:1.5fr 1fr .6fr;column-gap:28px}
-.facts div{padding:16px 0 0;font:500 14px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.16em;color:var(--mu);text-transform:uppercase}
-.facts b{display:block;margin-top:6px;font:700 36px "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:0;color:var(--ink);text-transform:none}
-.foot{margin-top:auto;font:500 16px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.18em;color:var(--mu);text-transform:uppercase}
+.facts div{padding:16px 0 0;font:500 18px "Inter Tight",system-ui,sans-serif;letter-spacing:0;color:var(--mu)}
+.facts b{display:block;margin-top:6px;font:600 32px "Inter Tight",system-ui,sans-serif;letter-spacing:0;color:var(--ink);text-transform:none}
+.foot{margin-top:auto;font:500 16px "Inter Tight",system-ui,sans-serif;letter-spacing:0;color:var(--mu)}
 .r{position:relative;padding:64px 80px 56px 40px;display:flex;flex-direction:column}
-.rh{display:flex;justify-content:space-between;font:500 15px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.18em;color:var(--mu);text-transform:uppercase;padding-bottom:12px;border-bottom:1px solid var(--ink)}
+.rh{display:flex;justify-content:space-between;font:500 18px "Inter Tight",system-ui,sans-serif;letter-spacing:0;color:var(--mu);padding-bottom:12px;border-bottom:1px solid var(--ink)}
 table{width:100%;border-collapse:collapse}
-td{padding:11px 0;border-bottom:1px solid var(--line);font:500 25px "Barlow",system-ui,sans-serif;white-space:nowrap}
-td.p{text-align:right;font:500 25px "IBM Plex Mono",ui-monospace,monospace;width:150px}
+td{padding:11px 0;border-bottom:1px solid var(--line);font:500 25px "Inter Tight",system-ui,sans-serif;white-space:nowrap}
+td.p{text-align:right;font:500 25px "Inter Tight",system-ui,sans-serif;width:150px}
 td.a{width:250px;padding-left:34px}
-td.n{text-align:right;width:120px;font:400 18px "IBM Plex Mono",ui-monospace,monospace;color:var(--mu)}
-tr.on td{font-weight:700}
-.bar{height:8px;border:1px solid var(--ink);position:relative}
+td.n{text-align:right;width:120px;font:400 18px "Inter Tight",system-ui,sans-serif;color:var(--mu)}
+tr.on td{font-weight:600}
+.bar{height:8px;border-radius:9px;overflow:hidden;background:rgba(0,0,0,.09);position:relative}
 .bar i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
 .notes{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
-.notes div{padding:16px 18px 0 0;font:500 13px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.14em;color:var(--mu);text-transform:uppercase}
-.notes b{display:block;margin-top:6px;font:600 26px "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:0;color:var(--ink);text-transform:none}
+.notes div{padding:16px 18px 0 0;font:500 17px "Inter Tight",system-ui,sans-serif;letter-spacing:0;color:var(--mu)}
+.notes b{display:block;margin-top:6px;font:600 26px "Inter Tight",system-ui,sans-serif;letter-spacing:0;color:var(--ink);text-transform:none}
 </style>
 </head>
 <body>
