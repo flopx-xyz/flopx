@@ -29,6 +29,13 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.67.0"><span class="ver">v0.67.0</span><time class="date" datetime="2026-12-15">2026-12-15</time></h2>
+    <ul>
+      <li><b>Oracle v2: the price of every hour, kept on-chain.</b> A new contract on Robinhood Chain, <code>FlopxOracleV2</code> at <a href="https://robinhoodchain.blockscout.com/address/0xe1b8dc2215f5cd7819cb5afa79c305f867ca9ab1" target="_blank" rel="noopener"><code>0xe1b8dc2215f5cd7819cb5afa79c305f867ca9ab1</code></a>. The first index run of each hour is written once for every GPU and basket and cannot be changed afterwards, by us either.</li>
+      <li><b>What it is for.</b> Until now a contract could read only the latest price. Now it can settle a deal against a past hour, or against the average of up to 744 hours: <code>fixingAtOrBefore</code> and <code>averageFixing</code>. <a href="/docs#oracle-v2">How to use it</a>.</li>
+      <li><b>The first oracle stays.</b> <code>FlopxOracle</code> keeps following moves of 2%, at the same address. Use it for the price right now; v2 is written once an hour. Contracts that read the first one need no change.</li>
+      <li><b>Limits.</b> The record starts today. It was tested in simulations of the live chain, not audited by a third party. One wallet writes the prices, the same as before. Both addresses are on <a href="/contracts">Contracts</a> and in <code>/v1/oracle</code>.</li>
+    </ul>
     <h2 id="v0.66.0"><span class="ver">v0.66.0</span><time class="date" datetime="2026-12-15">2026-12-15</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/86c447527ec438aab3bb58b6e795e7a3e3b23a55" target="_blank" rel="noopener">commit 86c4475</a></h2>
     <ul>
       <li><b>What do a few hours cost?</b> A new block on <a href="/quantum#hours">Quantum prices</a>: type a number of hours and see the bill on every quantum computer sold by the hour, and how long the same money would keep one H100 GPU running at the live FLOPX index. The hours stay in the address, so the answer can be sent as a link.</li>

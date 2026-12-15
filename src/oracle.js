@@ -17,6 +17,7 @@ const transport = custom({
 export const DEVIATION = 0.02; // 2% (was 1% until v0.19; 2% halves the gas and stays fresh for GPU rental prices)
 export const HEARTBEAT = 3600; // seconds
 const GAS_LIMIT = 2_500_000n; // a full push of 16 GPUs into empty slots measured 1.22M
+const FIX_GAS_LIMIT = 6_000_000n; // the first v2 push writes about seven new slots per id: ~160k gas each
 export const UNKNOWN = 0xffffffff; // `available` when a source does not report it
 
 export const robinhood = defineChain({
@@ -94,7 +95,42 @@ export function gasRunway(samples) {
   return { perDay: Math.round(perDay * 1e7) / 1e7, daysLeft: Math.round((b.eth / perDay) * 10) / 10 };
 }
 
-export async function pushOracle(env, run, anchor = "") {
+/** Sign and send one push(). Returns the hash and the nonce it used. */
+async function send(env, pub, address, items, { gas = GAS_LIMIT, anchor = "", nonce = null } = {}) {
+  const key = env.ORACLE_KEY.startsWith("0x") ? env.ORACLE_KEY : "0x" + env.ORACLE_KEY;
+  // Few RPC calls on purpose (Worker subrequest limit): nonce + gas price, sign locally, send. No estimateGas.
+  const account = privateKeyToAccount(/** @type {`0x${string}`} */ (key));
+  const [n, gasPrice] = await Promise.all([nonce ?? pub.getTransactionCount({ address: account.address, blockTag: "pending" }), pub.getGasPrice()]);
+  const data = /** @type {`0x${string}`} */ (encodeFunctionData({ abi: ORACLE_ABI, functionName: "push", args: [items.map((x) => x.id), items.map((x) => x.price)] }) + anchor);
+  const tx = await account.signTransaction({ type: "eip1559", chainId: robinhood.id, to: address, data, nonce: n, gas, maxFeePerGas: gasPrice * 2n, maxPriorityFeePerGas: 0n });
+  return { tx: await pub.request({ method: "eth_sendRawTransaction", params: [tx] }), nonce: n };
+}
+
+/** Ids with no record yet in the hour of this run: the next push gives each its fixing. Same shape as toPush. */
+export function toFix(next, onchain) {
+  const hour = (t) => Math.floor(t / HEARTBEAT);
+  return next.filter(({ id, price: p }) => hour(p.updatedAt) > hour(onchain.get(id)?.updatedAt ?? 0));
+}
+
+/**
+ * Hourly fixings on FlopxOracleV2 (contracts/FlopxOracleV2.sol): every id once an hour, with the first run of that hour.
+ * v1 keeps following moves of 2%; v2 is the record to settle against. Off unless ORACLE_V2_ADDRESS is set.
+ * The chain is read before every push, so a transaction that never landed is sent again five minutes later.
+ * @param {{ORACLE_V2_ADDRESS?: string, ORACLE_KEY?: string}} env @param {{at:number, rows:any[]}} run
+ * @param {number|null} [nonce]  the nonce to use when v1 has just sent one (the RPC may not count it yet)
+ * @returns {Promise<{done:boolean, tx:string|null}>} done: every id already has its fixing for this hour
+ */
+export async function pushFixings(env, run, nonce = null) {
+  const address = /** @type {`0x${string}`} */ (env.ORACLE_V2_ADDRESS);
+  const pub = createPublicClient({ chain: robinhood, transport });
+  const [ids, prices] = await pub.readContract({ address, abi: ORACLE_ABI, functionName: "getAll" });
+  const due = toFix(toPrices(run.rows, run.at), new Map(ids.map((id, i) => [id, prices[i]])));
+  if (!due.length) return { done: true, tx: null };
+  return { done: false, tx: (await send(env, pub, address, due, { gas: FIX_GAS_LIMIT, nonce })).tx };
+}
+
+/** @param {{nonce?: number}} [used]  filled with the nonce of the transaction, when one was sent */
+export async function pushOracle(env, run, anchor = "", used = {}) {
   if (!env.ORACLE_ADDRESS || !env.ORACLE_KEY) return null;
   const address = /** @type {`0x${string}`} */ (env.ORACLE_ADDRESS);
   const pub = createPublicClient({ chain: robinhood, transport });
@@ -104,11 +140,7 @@ export async function pushOracle(env, run, anchor = "") {
   if (!due.length) return null;
   // Heartbeat or a big move: refresh every GPU at once, so the whole board shares one timestamp.
   const all = toPrices(run.rows, run.at).filter((x) => (onchain.get(x.id)?.updatedAt ?? 0) < x.price.updatedAt);
-  const key = env.ORACLE_KEY.startsWith("0x") ? env.ORACLE_KEY : "0x" + env.ORACLE_KEY;
-  // Few RPC calls on purpose (Worker subrequest limit): nonce + gas price, sign locally, send. No estimateGas.
-  const account = privateKeyToAccount(/** @type {`0x${string}`} */ (key));
-  const [nonce, gasPrice] = await Promise.all([pub.getTransactionCount({ address: account.address, blockTag: "pending" }), pub.getGasPrice()]);
-  const data = /** @type {`0x${string}`} */ (encodeFunctionData({ abi: ORACLE_ABI, functionName: "push", args: [all.map((x) => x.id), all.map((x) => x.price)] }) + anchor);
-  const tx = await account.signTransaction({ type: "eip1559", chainId: robinhood.id, to: address, data, nonce, gas: GAS_LIMIT, maxFeePerGas: gasPrice * 2n, maxPriorityFeePerGas: 0n });
-  return pub.request({ method: "eth_sendRawTransaction", params: [tx] });
+  const r = await send(env, pub, address, all, { anchor });
+  used.nonce = r.nonce;
+  return r.tx;
 }

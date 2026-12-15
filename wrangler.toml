@@ -15,6 +15,10 @@ directory = "./web"
 binding = "ASSETS"
 run_worker_first = ["/v1/*", "/health", "/badge/*"]
 
+# Oracle v2: hourly fixings (contracts/FlopxOracleV2.sol). Public address; the updater is the same wallet as v1's. Remove to stop.
+[vars]
+ORACLE_V2_ADDRESS = "0xe1B8DC2215f5cd7819CB5afA79c305f867Ca9Ab1"
+
 # Collect prices every 5 minutes.
 [triggers]
 crons = ["*/5 * * * *", "2-59/5 * * * *", "4-59/5 * * * *"] # index; oracle push; $XFLOP swaps + supply

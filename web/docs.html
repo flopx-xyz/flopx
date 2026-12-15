@@ -128,6 +128,16 @@ claude mcp add flopx -- node ./flopx/mcp/index.js
 
 (uint64 p, uint32 t) = IFlopxOracle(ORACLE).getPrice(bytes32("H100_SXM"));
 require(block.timestamp - t &lt; 2 hours, "stale");   // p = 2_560000 means $2.56 per GPU-hour</pre>
+    <p id="oracle-v2"><b>The price of a past hour.</b> <code>FlopxOracleV2</code> at <a class="acc" href="https://robinhoodchain.blockscout.com/address/0xe1b8dc2215f5cd7819cb5afa79c305f867ca9ab1" target="_blank" rel="noopener"><code>0xe1b8dc2215f5cd7819cb5afa79c305f867ca9ab1</code></a> keeps one price per GPU per hour, for good: the first index run of the hour, written once. An hour is unix time / 3600, the ids are the same. Use it to settle a deal against a past hour, or against the average of up to 744 hours. Settle only after the hour has passed. For the price right now use <code>FlopxOracle</code>: v2 is written once an hour. The record starts on 15 December 2026; not audited by a third party.</p>
+<pre class="code">interface IFlopxOracleV2 {
+  function fixingAtOrBefore(bytes32 gpu, uint32 hour, uint32 maxBack) external view returns (uint64 price, uint32 usedHour, uint32 updatedAt);
+  function averageFixing(bytes32 gpu, uint32 fromHour, uint32 toHour) external view returns (uint64 price, uint32 count);
+}
+
+uint32 hour = uint32(block.timestamp / 3600) - 1;                        // the last full hour
+(uint64 p, uint32 used, ) = IFlopxOracleV2(V2).fixingAtOrBefore(bytes32("H100_SXM"), hour, 3);
+(uint64 avg, uint32 n) = IFlopxOracleV2(V2).averageFixing(bytes32("H100_SXM"), hour - 23, hour);
+require(n &gt;= 20, "thin average");                                        // decide yourself how many hours you need</pre>
     <p><b>Basket indices on-chain.</b> The same contract carries the three <a class="acc" href="indices.html">basket indices</a> under the ids <code>IDX_COMPUTE</code>, <code>IDX_DATACENTER</code> and <code>IDX_CONSUMER</code>: <code>getPrice(bytes32("IDX_COMPUTE"))</code> returns the level with 6 decimals (98.52 is <code>98520000</code>), base 100. They follow the same 2% and hourly rule. The verify script checks GPU prices against raw offers and skips these three, which are built from the hourly index history (<code>/v1/baskets</code>).</p>
     <p><b>Example consumer:</b> <code>FlopxQuote</code> at <a class="acc" href="https://robinhoodchain.blockscout.com/address/0xe4c144a67d937512408a338278d06d636dc740d2?tab=read_contract" target="_blank" rel="noopener"><code>0xe4c144a67d937512408a338278d06d636dc740d2</code></a> prices a GPU job at the live index. <code>quote("H100_SXM", 8, 24)</code> returns the USD cost of 8 H100s for 24 hours (6 decimals), the price per GPU-hour, how many are rentable and when the index ran. <code>cheapest(["H100_SXM","H200","B200"], 8, 24)</code> picks the cheapest model with enough GPUs free. It reverts on prices older than 2 hours. Source: <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxQuote.sol" target="_blank" rel="noopener">FlopxQuote.sol</a> (MIT).</p>
 

@@ -68,8 +68,9 @@
   <section class="sec">
     <div class="num-eb">04 / What this does not prove</div>
     <div class="panel lim"><ul style="margin:0;padding-left:20px">
-      <li><b>"Partial match" is the explorer's wording.</b> The deployed code is the published source; only the compiler's metadata hash at the end of the bytecode differs. An exact match needs the original compiler input file uploaded.</li>
-      <li><b>One wallet writes the prices.</b> The oracle accepts pushes from a single updater address. The owner can replace the updater and hand over ownership. There is no proxy: the code at the oracle address cannot be changed.</li>
+      <li><b>"Partial match" is the explorer's wording</b> for FlopxOracle and FlopxQuote. The deployed code is the published source; only the compiler's metadata hash at the end of the bytecode differs. An exact match needs the original compiler input file uploaded.</li>
+      <li><b>One wallet writes the prices.</b> Both oracles accept pushes from a single updater address. The owner can replace the updater and hand over ownership. There is no proxy: the code at an oracle address cannot be changed. In FlopxOracleV2 a written hour is final, for us too: a wrong price would stay in the record.</li>
+      <li><b>No outside audit.</b> Both oracles were tested by us in simulations of the live chain. Nobody else has reviewed them for us.</li>
       <li><b>The prices come from our server.</b> The contract stores what the updater sends. What makes them checkable is the published raw data and the on-chain root, not the contract itself.</li>
       <li><b>If the updater runs out of gas, pushes stop.</b> The <a class="acc" href="status.html">status page</a> shows how many days of gas are left.</li>
     </ul></div>
@@ -86,6 +87,8 @@
   const contracts = [
     { id: "oracle", name: "FlopxOracle", addr: "0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5", tag: "Source verified", ok: true,
       role: "The price feed. Holds the latest FLOPX price, range, provider count and rentable GPUs for every GPU model, plus the basket indices. Any contract can read it for free.", tab: "?tab=contract" },
+    { id: "oracle2", name: "FlopxOracleV2", addr: "0xe1b8dc2215f5cd7819cb5afa79c305f867ca9ab1", tag: "Hourly record",
+      role: "The price of every hour, kept for good. The first index run of an hour is written once for each GPU and basket and can never be changed, so a contract can settle against a past hour or the average of many. The live feed stays in FlopxOracle above.", tab: "" },
     { id: "quote", name: "FlopxQuote", addr: "0xe4c144a67d937512408a338278d06d636dc740d2", tag: "Source verified", ok: true,
       role: "Example consumer. Reads the oracle and prices a GPU job on-chain, or picks the cheapest of several models. Holds no funds and has no owner.", tab: "?tab=read_write_contract" },
     { id: "token", name: "$XFLOP token", addr: "0x82b9519671c05e39f12b67197a6a4f14ead3116d", tag: "Launchpad contract",
@@ -95,9 +98,9 @@
   ];
   const wallets = [
     { id: "updater", name: "Oracle updater", addr: "0x66d19fd8504db6566e9c98e1a5d55b1901ad529d", tag: "Pushes prices",
-      role: "The only address the oracle accepts prices from. It holds ETH for gas and nothing else of value." },
+      role: "The only address the two oracles accept prices from. It holds ETH for gas and nothing else of value." },
     { id: "owner", name: "Owner and payments", addr: "0x363f561a75cde69e15306792c217a9c443c1cafe", tag: "Project wallet",
-      role: "Owns the oracle (can replace the updater) and receives payments for paid tools in USDG or ETH." },
+      role: "Owns both oracles (can replace the updater) and receives payments for paid tools in USDG or ETH." },
     { id: "dead", name: "Burn address", addr: "0x000000000000000000000000000000000000dEaD", tag: "Nobody's",
       role: "Where XFLOP goes when a paid tool is paid for with the token. Nobody holds its key, so what is sent there is gone." },
   ];
@@ -113,7 +116,8 @@
   const set = (id, html) => { const el = document.getElementById("lv-" + id); if (el) el.innerHTML = html; };
   const ago = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 90 ? m + " min ago" : Math.round(m / 60) + " h ago"; };
   const get = (p) => fetch(p).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  get("/v1/oracle").then((o) => { if (o) set("oracle", `Now: <b>${o.live ? "live" : "not live"}</b>${o.lastRun && o.lastRun.at ? " · last check " + ago(o.lastRun.at) : ""} · pushes on a ${Math.round(o.deviation * 100)}% move or every ${Math.round(o.heartbeatSeconds / 60)} min`); });
+  get("/v1/oracle").then((o) => { if (o) set("oracle", `Now: <b>${o.live ? "live" : "not live"}</b>${o.lastRun && o.lastRun.at ? " · last check " + ago(o.lastRun.at) : ""} · pushes on a ${Math.round(o.deviation * 100)}% move or every ${Math.round(o.heartbeatSeconds / 60)} min`);
+    if (o && o.v2) set("oracle2", o.v2.lastPush ? `Last write: <b>${ago(o.v2.lastPush.at)}</b>${o.v2.lastHour ? " · newest hour " + esc(o.v2.lastHour.slice(0, 16).replace("T", " ")) + " UTC" : ""} · once an hour` : "Waiting for the first hour"); });
   get("/v1/token/burns").then((b) => { if (b) set("dead", `Burned by payments so far: <b>${Math.round(b.burnedXflop).toLocaleString("en-US")} XFLOP</b> in <b>${b.burns}</b> ${b.burns === 1 ? "payment" : "payments"} · <a class="acc" href="token.html">list on the token page</a>`); });
   get("/v1/status").then((s) => { const o = s && s.oracle; if (!o) return;
     if (o.gas && o.gas.eth != null) set("updater", `Gas now: <b>${Number(o.gas.eth).toFixed(4)} ETH</b>${o.gas.daysLeft != null ? " · about <b>" + Number(o.gas.daysLeft).toFixed(1) + " days</b> left" : ""}${o.lastPush && o.lastPush.at ? " · last push " + ago(o.lastPush.at) : ""}`);

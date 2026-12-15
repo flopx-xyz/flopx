@@ -1756,6 +1756,18 @@
         }
       }
     },
+    "/v1/oracle": {
+      "get": {
+        "summary": "The oracle contracts on Robinhood Chain: the live feed and the hourly record (v2)",
+        "operationId": "oracle",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "{ chain, chainId, address, live, lastRun, decimals, deviation, heartbeatSeconds, source, v2?: {address, what, ok, lastPush: {tx, at}|null, lastHour, source} }. v2 = FlopxOracleV2: the first index run of every hour, written once per GPU and never changed."
+          }
+        }
+      }
+    },
     "/v1/oracle/tracking": {
       "get": {
         "summary": "Does the oracle keep its promise: for every index run, the price the contract held at that moment against the index of that run",

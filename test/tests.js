@@ -28,7 +28,7 @@ import { seriesMoves, candleSourceChanges } from "../src/moves.js";
 import { priceCheck, findGpuId } from "../src/check.js";
 import { decodeSwap, parseGtTrades, GT_LOG_BASE, fetchSwaps } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
-import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
+import { toPrices, toPush, toFix, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN, PARTNERS, partnerTier, tokenBalance, betterTier } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
 import { hoursTable, tasksFor, shotBill, breakEven, parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY, quantumHistory, AWS_HISTORY, reserveTable, machineSlug, machineKey } from "../src/quantum.js";
@@ -821,6 +821,20 @@ tests.push(
     eq([budgetBuys(aws("IonQ Forte"), 5).shots, budgetBuys(aws("IonQ Forte"), 5).needs], [0, 8.3], "fewer than 100 shots cannot be sent");
     const c = cleanTable(sys, 10000, 0, 0).find((r) => r.system === "AQT IBEX-Q1"); eq([c.tasks, c.cost], [5, 236.5]);
     const r = reserveTable(sys, 1, 100000).find((x) => x.system === "Rigetti Cepheus"); eq([r.sentAs, r.onDemand, r.breakEvenTasks], [2, 43.1, 191]);
+  }],
+  ["oracle v2: /v1/oracle names the hourly record only when it is set", async () => {
+    const get = (env) => handle(new Request("https://x.test/v1/oracle"), env).then((r) => r.json());
+    eq((await get({ DB: stubDb() })).v2, undefined);
+    const v = { hour: 500_000, ok: true, tx: "0xab", pushedAt: 7 }, j = await get({ DB: stubDb({ first: { v: JSON.stringify(v) } }), ORACLE_V2_ADDRESS: "0x2" });
+    eq([j.v2.address, j.v2.lastPush, j.v2.lastHour], ["0x2", { tx: "0xab", at: 7 }, new Date(500_000 * 3_600_000).toISOString()]);
+  }],
+  ["oracle v2: each id is due once an hour, whatever minute its last record came", () => {
+    const H = 3_600_000, t = 500_000 * H, rows = [{ gpu: "H100_SXM", index: 3 }, { gpu: "RTX4090", index: 0.4 }, { gpu: "B200", index: 9 }];
+    const on = (id, ms) => [gpuId(id), { price: 1n, updatedAt: ms / 1000 }];
+    const due = (at, chain) => toFix(toPrices(rows, at), new Map(chain)).map((x) => gpuName(x.id));
+    eq(due(t + 10_000, [on("H100_SXM", t - 120_000), on("RTX4090", t + 5_000)]), ["H100_SXM", "B200"], "two minutes old but from the hour before: due; from this hour: not; never pushed: due");
+    eq(due(t + 59 * 60_000, [on("H100_SXM", t), on("RTX4090", t), on("B200", t)]), [], "nothing more in the same hour");
+    eq(due(t - 60_000, [on("H100_SXM", t), on("RTX4090", t), on("B200", t)]), [], "a late run is not due");
   }],
   ["a whole quantum computer by the hour, and the same money in H100s", async () => {
     const sys = quantumTable(null, null).systems, rows = hoursTable(sys, 24, 4);

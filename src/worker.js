@@ -9,7 +9,7 @@ import { createAlert, listAlerts, deleteAlert, checkAlerts, chatBody, AlertError
 import { XFLOP, tokenStatsSafe } from "./token.js";
 import { syncSwaps, swapCandles, burnPriceEth, ethUsdOnChain } from "./swaps.js";
 import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
-import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle.js";
+import { pushOracle, pushFixings, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier, PARTNERS } from "./access.js";
 import { countQasm, QASM_MAX } from "../web/qasm.js";
@@ -522,7 +522,9 @@ export async function handle(request, env, fetchFn = fetch) {
       }
       if (p === "/v1/oracle") {
         const row = env.ORACLE_ADDRESS ? await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle'").first().catch(() => null) : null;
-        return json({ chain: "Robinhood Chain", chainId: 4663, address: env.ORACLE_ADDRESS || null, live: !!(env.ORACLE_ADDRESS && env.ORACLE_KEY), lastRun: row ? JSON.parse(String(row.v)) : null, decimals: 6, deviation: DEVIATION, heartbeatSeconds: HEARTBEAT, source: "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol" }, 200, 60);
+        const r2 = env.ORACLE_V2_ADDRESS ? await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle_v2'").first().catch(() => null) : null, s2 = r2 ? JSON.parse(String(r2.v)) : null;
+        const v2 = env.ORACLE_V2_ADDRESS ? { v2: { address: env.ORACLE_V2_ADDRESS, what: "hourly fixings: the first run of each hour, written once and never changed", ok: s2?.ok ?? null, lastPush: s2?.tx ? { tx: s2.tx, at: s2.pushedAt } : null, lastHour: s2?.hour ? new Date(s2.hour * HOUR).toISOString() : null, source: "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracleV2.sol" } } : {};
+        return json({ chain: "Robinhood Chain", chainId: 4663, address: env.ORACLE_ADDRESS || null, live: !!(env.ORACLE_ADDRESS && env.ORACLE_KEY), lastRun: row ? JSON.parse(String(row.v)) : null, decimals: 6, deviation: DEVIATION, heartbeatSeconds: HEARTBEAT, source: "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracle.sol", ...v2 }, 200, 60);
       }
       if (p === "/v1/quantum/budget") {
         // The calculator turned around: what a budget buys on each quantum computer, at list prices.
@@ -758,7 +760,7 @@ export default {
           .then((r) => { if (r.sent || r.failed) console.log(`alerts sent ${r.sent}, failed ${r.failed}`); })
           .catch((e) => console.warn(`alerts check failed: ${e.message}`)));
         // On-chain oracle (no-op until ORACLE_ADDRESS and ORACLE_KEY are set).
-        let st;
+        let st; const used = {};
         // Anchor: a root over the raw runs since the last anchored one rides along in the push calldata.
         let anchor = null;
         try {
@@ -766,7 +768,7 @@ export default {
           if (pend?.length) anchor = { root: await anchorRoot(pend), from: Number(pend[0].ts), to: Number(pend[pend.length - 1].ts), runs: pend.length };
         } catch (e) { console.warn(`anchor skipped: ${e.message}`); }
         try {
-          const tx = await pushOracle(env, run, anchor ? encodeAnchor(anchor.root, anchor.from, anchor.to) : "");
+          const tx = await pushOracle(env, run, anchor ? encodeAnchor(anchor.root, anchor.from, anchor.to) : "", used);
           st = { at: Date.now(), ok: true, tx }; if (tx) console.log(`oracle push ${tx}`);
           if (tx && anchor) await env.DB.prepare("INSERT OR REPLACE INTO anchors (root, from_ts, to_ts, runs, tx, at) VALUES (?, ?, ?, ?, ?, ?)")
             .bind(anchor.root, anchor.from, anchor.to, anchor.runs, tx, Date.now()).run().catch((e) => console.warn(`anchor not saved: ${e.message}`));
@@ -780,6 +782,17 @@ export default {
           const old = await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle_fails'").first().catch(() => null);
           const list = [...(old ? JSON.parse(String(old.v)).list ?? [] : []), { at: st.at, error: String(st.error).slice(0, 160) }].slice(-200);
           await env.DB.prepare(kv).bind("oracle_fails", JSON.stringify({ since: old ? JSON.parse(String(old.v)).since ?? st.at : st.at, list }), st.at).run().catch(() => {});
+        }
+        // Hourly fixings on oracle v2 (no-op until ORACLE_V2_ADDRESS is set). The state remembers the last hour seen complete on-chain.
+        if (env.ORACLE_V2_ADDRESS && env.ORACLE_KEY) {
+          const row = await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle_v2'").first().catch(() => null);
+          const prev = row ? JSON.parse(String(row.v)) : {}, hour = Math.floor(run.at / HOUR);
+          if (prev.hour !== hour) {
+            let s2;
+            try { const r = await pushFixings(env, run, used.nonce == null ? null : used.nonce + 1); s2 = { ...prev, at: Date.now(), ok: true, error: null, ...(r.done ? { hour } : {}), ...(r.tx ? { tx: r.tx, pushedAt: Date.now() } : {}) }; }
+            catch (e) { s2 = { ...prev, at: Date.now(), ok: false, error: String(e.shortMessage || e.message).slice(0, 300) }; console.warn(`fixings push failed: ${s2.error}`); }
+            await env.DB.prepare(kv).bind("oracle_v2", JSON.stringify(s2), s2.at).run().catch(() => {});
+          }
         }
         // Gas watch: sample the oracle wallet once an hour, keep 48 samples, warn the operator below 2 days of runway.
         try {

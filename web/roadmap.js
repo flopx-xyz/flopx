@@ -48,7 +48,7 @@
       items: [
         ["done", "Basket indices", "FLOPX Compute, Datacenter and Consumer: the GPU market in one number, base 100", "indices.html"],
         ["done", "Historical data", "CSV exports of the index history: one GPU at 5 minutes, all GPUs hourly, free sample", "pro.html"],
-        ["building", "Settlement reference", "Oracle v2 keeps a final fixing per GPU per hour, so a contract can settle against a past price; contract written and simulated, deployment next", "https://github.com/flopx-xyz/flopx/blob/main/contracts/FlopxOracleV2.sol"],
+        ["done", "Settlement reference", "Oracle v2 keeps a final price per GPU per hour on Robinhood Chain, so a contract can settle against a past hour", "docs.html#oracle-v2"],
         ["later", "Agent procurement", "Agents pick a GPU, price it against the index and hand off to the provider"],
       ] },
     { n: "05", name: "Quantum prices", when: "Live · growing", status: "building",

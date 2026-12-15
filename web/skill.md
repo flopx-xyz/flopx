@@ -87,7 +87,7 @@ Flag a GPU with one source or the `jumpy` flag when you quote it.
 To verify from raw data: `https://flopx.xyz/verify` (one script recomputes the on-chain prices).
 
 ### On-chain
-Oracle on Robinhood Chain (chain id 4663): `0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5`.
+Oracle on Robinhood Chain (chain id 4663): `0xc2d1cacea37a0bc7f25e3396f69608f52cab50d5` (live price). Hourly record for settling a past hour: `0xe1b8dc2215f5cd7819cb5afa79c305f867ca9ab1` (`fixingAtOrBefore`, `averageFixing`; written once an hour, starts 2026-12-15).
 `getPrice(bytes32 id) → (uint64 price, uint32 updatedAt)`, 6 decimals, id = ASCII left-aligned, e.g. `bytes32("H100_SXM")`.
 Check `updatedAt` yourself; it updates on a 2% move and at least hourly.
 
