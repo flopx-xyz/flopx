@@ -8,31 +8,38 @@
 <language>en</language>
 <lastBuildDate>Tue, 15 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.68.1: A footer you can read</title>
+<link>https://flopx.xyz/changelog#v0.68.1</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.68.1</guid>
+<pubDate>Tue, 15 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;A footer you can read. The links at the bottom of every page are in six short groups: prices, tools, quantum, build, proof and project. One column had grown to 25 links.&lt;/p&gt;&lt;p&gt;GitHub and X in the header. Both are one click away on every page, on phones too.&lt;/p&gt;&lt;p&gt;Fixed: the lines on the home page are drawn again when the width of the page changes.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/5fae24d5522fa2c3a74da1112430f50a243d89d2"&gt;Commit 5fae24d&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.68.0: A new look, on all 47 pages</title>
 <link>https://flopx.xyz/changelog#v0.68.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.68.0</guid>
-<pubDate>Tue, 15 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Tue, 15 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;A new look, on all 47 pages. Glass cards, one typeface, larger small print, and the lime marker only where something matters. Light and dark themes, switched in the header; the site remembers your choice.&lt;/p&gt;&lt;p&gt;The home page shows how a price is made. Pick a GPU and see what each marketplace asks, which of them the median rests on, and the one number that comes out. The prices are the live index.&lt;/p&gt;&lt;p&gt;Every GPU, one number. The board is now a list: the index of each GPU, where every marketplace sits around it, how many are free to rent and the 24-hour change. The chart, the terminal, the heatmap and the calculator are still below it.&lt;/p&gt;&lt;p&gt;A quantum computer by the hour, on the home page. Move the hours and see the bill, and how long the same money would run one H100.&lt;/p&gt;&lt;p&gt;Nothing changes for the API. Same addresses, same answers. The embeddable price card has the new look too; the code you pasted stays the same.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/27e1804ce51861f0d6e2da5d4dceb8bcce2b5b22"&gt;Commit 27e1804&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.67.0: Oracle v2: the price of every hour, kept on-chain</title>
 <link>https://flopx.xyz/changelog#v0.67.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.67.0</guid>
-<pubDate>Tue, 15 Dec 2026 22:00:00 GMT</pubDate>
+<pubDate>Tue, 15 Dec 2026 21:00:00 GMT</pubDate>
 <description>&lt;p&gt;Oracle v2: the price of every hour, kept on-chain. A new contract on Robinhood Chain, FlopxOracleV2 at 0xe1b8dc2215f5cd7819cb5afa79c305f867ca9ab1. The first index run of each hour is written once for every GPU and basket and cannot be changed afterwards, by us either.&lt;/p&gt;&lt;p&gt;What it is for. Until now a contract could read only the latest price. Now it can settle a deal against a past hour, or against the average of up to 744 hours: fixingAtOrBefore and averageFixing. How to use it.&lt;/p&gt;&lt;p&gt;The first oracle stays. FlopxOracle keeps following moves of 2%, at the same address. Use it for the price right now; v2 is written once an hour. Contracts that read the first one need no change.&lt;/p&gt;&lt;p&gt;Limits. The record starts today. It was tested in simulations of the live chain, not audited by a third party. One wallet writes the prices, the same as before. Both addresses are on Contracts and in /v1/oracle.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/94c346d1fe4485cb8906f884e1fd24a1d649e74b"&gt;Commit 94c346d&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.66.0: What do a few hours cost?</title>
 <link>https://flopx.xyz/changelog#v0.66.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.66.0</guid>
-<pubDate>Tue, 15 Dec 2026 21:00:00 GMT</pubDate>
+<pubDate>Tue, 15 Dec 2026 20:00:00 GMT</pubDate>
 <description>&lt;p&gt;What do a few hours cost? A new block on Quantum prices: type a number of hours and see the bill on every quantum computer sold by the hour, and how long the same money would keep one H100 GPU running at the live FLOPX index. The hours stay in the address, so the answer can be sent as a link.&lt;/p&gt;&lt;p&gt;An example. One reserved hour of Rigetti Cepheus on AWS is $4,100. With the H100 SXM at $3.75 an hour, that is 46 days of one GPU.&lt;/p&gt;&lt;p&gt;What it does not say. The two do different work: this compares the price, not what you get. Whether a machine is free for many hours in a row is in no price list. Rates that need a yearly commitment and machines with no hourly price in dollars are left out.&lt;/p&gt;&lt;p&gt;In the API. /v1/quantum/hours?hours=24.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/86c447527ec438aab3bb58b6e795e7a3e3b23a55"&gt;Commit 86c4475&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>v0.65.2: Corrected: big quantum runs are priced as several tasks</title>
 <link>https://flopx.xyz/changelog#v0.65.2</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.65.2</guid>
-<pubDate>Tue, 15 Dec 2026 20:00:00 GMT</pubDate>
+<pubDate>Tue, 15 Dec 2026 19:00:00 GMT</pubDate>
 <description>&lt;p&gt;Corrected: big quantum runs are priced as several tasks. AWS limits the shots in one task: 50,000 on Rigetti Cepheus, 20,000 on the IQM machines, 2,000 on AQT, 1,000 on QuEra. Our calculators priced a run of any size as one task and left out the $0.30 fee of every extra one. Now a run over the limit is split and each task pays its fee: 10,000 shots on AQT cost $236.50, not $235.30.&lt;/p&gt;&lt;p&gt;What moved. The shots from which one reserved hour costs the same: AQT 202,954 (was 204,243), IQM Garnet 2,047,656 (was 2,068,759), IQM Emerald 2,476,750 (was 2,499,813), Rigetti Cepheus 9,512,236 (was 9,646,353), QuEra Aquila 242,710 (was 249,970). IonQ Forte stays at 87,497.&lt;/p&gt;&lt;p&gt;IonQ has a minimum. AWS takes no fewer than 100 shots per task there, so a budget that buys fewer now says it is too small.&lt;/p&gt;&lt;p&gt;In the API. /v1/quantum lists maxShots and minShots with a link to the AWS page they come from. The limits were read on 15 December.&lt;/p&gt;&lt;p&gt;JSON exports stay under 900 KB. If a paid export would pass that, the oldest rows are left out and days says how many it covers. Raw CSV is not cut.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/b3473e57fed7fc966f64cc139989f89ca1b66f40"&gt;Commit b3473e5&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
