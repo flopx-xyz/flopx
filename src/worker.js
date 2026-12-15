@@ -9,6 +9,7 @@ import { createAlert, listAlerts, deleteAlert, checkAlerts, chatBody, AlertError
 import { XFLOP, tokenStatsSafe } from "./token.js";
 import { syncSwaps, swapCandles, burnPriceEth, ethUsdOnChain } from "./swaps.js";
 import { MODELS, MODEL_BY_ID, QUANT, requiredGb, fit } from "./fit.js";
+import { answer as siroFit, secretMatches } from "./fitpaid.js";
 import { pushOracle, pushFixings, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle.js";
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier, PARTNERS } from "./access.js";
@@ -225,7 +226,11 @@ export async function handle(request, env, fetchFn = fetch) {
         return r.status === 200 ? json({ key: r.key, account: r.account }, 200, 0) : json({ error: r.error }, r.status, 0);
       }
       const alertsPath = p === "/v1/alerts" || p.startsWith("/v1/alerts/");
-      if (request.method !== "GET" && !((p === "/v1/ask" || p === "/v1/ask/paid") && request.method === "POST") && !(alertsPath && ["POST", "DELETE"].includes(request.method)) && !(p === "/v1/quantum/circuit" && request.method === "POST")) return json({ error: "method not allowed" }, 405);
+      if (request.method !== "GET" && !((p === "/v1/ask" || p === "/v1/ask/paid") && request.method === "POST") && !(alertsPath && ["POST", "DELETE"].includes(request.method)) && !((p === "/v1/quantum/circuit" || p === "/v1/siro/fit") && request.method === "POST")) return json({ error: "method not allowed" }, 405);
+
+      // Detailed model fit, sold per call on siroagent.com: Siro takes the payment and proves itself with a shared secret.
+      // Its paid calls all come from one place, so they skip the per-IP limit; everyone else meets it below.
+      const fromSiro = p === "/v1/siro/fit" && (await secretMatches(request.headers.get("x-siro-secret"), env.SIRO_SECRET));
 
       // Access tiers and rate limits.
       const key = keyFrom(request, url);
@@ -242,7 +247,7 @@ export async function handle(request, env, fetchFn = fetch) {
       // The site's own pages are not limited (same-origin browser requests).
       const sameOrigin = request.headers.get("sec-fetch-site") === "same-origin";
       const RL = { free: env.RL_FREE, supporter: env.RL_SUPPORTER, holder: env.RL_HOLDER, pro: env.RL_PRO };
-      const rl = acc ? (RL[tier] ?? env.RL_FREE) : sameOrigin ? null : env.RL_ANON;
+      const rl = acc ? (RL[tier] ?? env.RL_FREE) : sameOrigin || fromSiro ? null : env.RL_ANON;
       if (rl) {
         const id = acc ? acc.address : request.headers.get("cf-connecting-ip") || "unknown";
         const { success } = await rl.limit({ key: id });
@@ -253,6 +258,11 @@ export async function handle(request, env, fetchFn = fetch) {
         }
       }
       if (p === "/health") return json({ ok: true }, 200, 0);
+      if (p === "/v1/siro/fit") {
+        if (request.method !== "POST") return json({ error: "use POST" }, 405, 0);
+        const r = await siroFit(request, env.DB, latestIndex, fromSiro);
+        return json(r.body, r.status, 0);
+      }
       if (alertsPath) {
         if (!acc) return json({ error: "price alerts need an API key in the x-api-key header: https://flopx.xyz/account" }, 401, 0);
         const id = p.slice("/v1/alerts/".length);

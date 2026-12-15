@@ -28,6 +28,7 @@ import { seriesMoves, candleSourceChanges } from "../src/moves.js";
 import { priceCheck, findGpuId } from "../src/check.js";
 import { decodeSwap, parseGtTrades, GT_LOG_BASE, fetchSwaps } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
+import { detailedFit, answer as siroAnswer, SAMPLE } from "../src/fitpaid.js";
 import { toPrices, toPush, toFix, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN, PARTNERS, partnerTier, tokenBalance, betterTier } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
@@ -1796,5 +1797,34 @@ tests.push(
     eq(r.supply.a.listed, 12); eq(r.supply.a.free, 8);
     eq(r.supply.b.listed, 3); eq(r.supply.b.free, null); // b does not report availability
     eq(r.offers, 15); eq(r.available, 8);
+  }],
+  ["siro fit: one marketplace must fill the setup, held prices are not recommended", () => {
+    const now = METHOD_SINCE + 20 * 3_600_000, data = { updatedAt: "x", providers: [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }], gpus: [
+      { gpu: "H100_SXM", label: "H100 SXM", vram: 80, index: 2, available: 4, byProvider: { a: 1, b: 2, c: 0.5 }, supply: { a: { free: 1 }, b: { free: 3 }, c: { free: 9 } }, held: [{ provider: "c", since: "s" }] },
+      { gpu: "A40", label: "A40", vram: 48, index: 0.4, available: 3, byProvider: { a: 0.4 }, supply: { a: { free: 3 } }, held: [] }] };
+    const rows = Array.from({ length: 10 }, (_, i) => ({ gpu: "H100_SXM", t: METHOD_SINCE + i * 3_600_000, v: i < 4 ? 1.5 : 3 }));
+    rows.push({ gpu: "H100_SXM", t: METHOD_SINCE - 3_600_000, v: 0.01 }); // an older method: not counted
+    const r = detailedFit({ gb: 140 }, data, rows, now), [h, a] = r.options[0].setups;
+    eq(h.gpu, "H100_SXM"); eq(h.count, 2); eq(h.cheapest.id, "b"); eq(h.cheapest.perHour, 4);
+    eq(h.marketplaces[0].id, "c"); eq(h.marketplaces[0].priceFrom, "s"); eq(h.marketplaces[1].enoughFree, false);
+    eq(h.range.low, 1.5); eq(h.range.hours, 10); eq(h.range.cheaperHoursPct, 40);
+    eq(a.gpu, "A40"); eq(a.count, 4); eq(a.cheapest, null); eq(a.range, null); // 3 free, 4 needed
+    eq(r.cheapestNow.marketplace, "B");
+    const none = detailedFit({ gb: 1e6 }, data, rows, now); eq(none.options[0].setups, []); eq(none.cheapestNow, null);
+    eq(detailedFit(SAMPLE, data, rows, now).options.length, 4);
+  }],
+  ["siro fit: the route opens only to the secret, the test call gets the fixed sample", async () => {
+    const env = { DB: stubDb(), SIRO_SECRET: "s3" };
+    const post = (headers, body = '{"model":"mistral-7b"}', e = env) => handle(new Request("https://x.test/v1/siro/fit", { method: "POST", headers, body }), e);
+    eq((await post({})).status, 401); eq((await post({ "x-siro-secret": "no" })).status, 401);
+    eq((await post({ "x-siro-secret": "" }, undefined, { DB: stubDb() })).status, 401, "no secret set: closed");
+    eq((await post({ "x-siro-secret": "undefined" }, undefined, { DB: stubDb() })).status, 401);
+    eq((await post({ "x-siro-secret": "s3" })).status, 503, "open, empty db");
+    for (const b of ["", "[]", "{}", '{"model":"nope"}', '{"model":"constructor"}', '{"gb":-1}', '{"model":"mistral-7b","ctx":1}', '{"model":"mistral-7b","batch":1.5}']) eq((await post({ "x-siro-secret": "s3" }, b)).status, 400, b);
+    eq((await handle(new Request("https://x.test/v1/siro/fit"), env)).status, 405);
+    const req = (h) => new Request("https://x.test/", { method: "POST", headers: h, body: '{"model":"mistral-7b"}' });
+    const idx = async () => ({ updatedAt: "x", providers: [], gpus: [] });
+    const s = await siroAnswer(req({ "x-siro-test": "1" }), stubDb(), idx, false); eq(s.status, 200); eq(s.body.sample, true); eq(s.body.input.model, "llama-3.1-70b");
+    const full = await siroAnswer(req({}), stubDb(), idx, true); eq(full.body.sample, undefined); eq(full.body.input.model, "mistral-7b");
   }],
 );
