@@ -31,7 +31,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN, PARTNERS, partnerTier, tokenBalance, betterTier } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY, quantumHistory, AWS_HISTORY, reserveTable, machineSlug, machineKey } from "../src/quantum.js";
+import { tasksFor, shotBill, breakEven, parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY, quantumHistory, AWS_HISTORY, reserveTable, machineSlug, machineKey } from "../src/quantum.js";
 import { buildPages, machines } from "../scripts/quantum-pages.mjs";
 import { readFileSync as readPage, existsSync as pageExists } from "node:fs";
 import { fileURLToPath as pagePath } from "node:url";
@@ -706,7 +706,7 @@ tests.push(
     eq(rows.length, 6, "the same six rows as the clean-shot table");
     eq(rows.map((r) => r.cost), [...rows.map((r) => r.cost)].sort((a, b) => a - b), "smallest bill first");
     const aqt = rows.find((r) => r.system === "AQT IBEX-Q1"), sh = Math.ceil(1000 / Math.pow(0.987, 200) - 1e-9);
-    eq([aqt.cleanShare, aqt.shots, aqt.cost, aqt.overhead], [0.073, sh, Math.round((0.3 + 0.0235 * sh) * 100) / 100, Math.round(sh / 10) / 100]);
+    eq([aqt.cleanShare, aqt.shots, aqt.tasks, aqt.cost, aqt.overhead], [0.073, sh, 7, Math.round((7 * 0.3 + 0.0235 * sh) * 100) / 100, Math.round(sh / 10) / 100], "13,703 shots are seven tasks: the machine takes 2,000 in one");
     for (const r of rows) eq(r.shots >= 1000 && Math.floor(r.shots * Math.pow(r.f2, 200) + 1e-6) >= 1000, true, "the shots bought leave the clean shots asked for");
     eq(cleanNeed(sys, 1000, 0, 0).every((r) => r.shots === 1000 && r.overhead === 1), true, "no gates: buy what you want");
     eq(cleanNeed(sys, 1000, 0, 100000).every((r) => r.shots === null && r.cost === null), true, "nothing survives: no price");
@@ -805,6 +805,22 @@ tests.push(
     ok(out["quantum/pasqal-fresnel.html"].includes("€3,000") && !out["quantum/pasqal-fresnel.html"].includes("What a run costs"), "no run is priced where the list has no per-shot price");
     ok(out["sitemap.xml"].includes("<loc>https://flopx.xyz/quantum/rigetti-cepheus</loc>") && out["sitemap.xml"].includes("<loc>https://flopx.xyz/quantum</loc>") && !out["sitemap.xml"].includes("embed"), "sitemap lists the pages meant to be found");
     for (const [f, s] of Object.entries(out)) ok(pageExists(web + f) && readPage(web + f, "utf8").replace(/\r\n/g, "\n") === s, "web/" + f + " is stale: run node scripts/quantum-pages.mjs");
+  }],
+  ["shots per task: a run over the machine's limit is several tasks, each with its fee", () => {
+    const sys = quantumTable(null, null).systems, aws = (name) => sys.find((s) => s.system === name && s.via === "AWS Braket");
+    eq(AWS_DEVICES.map((d) => [d.device, d.maxShots ?? null, d.minShots ?? null]), [["IBEX-Q1", 2000, null], ["Forte-1", null, 100], ["Emerald", 20000, null], ["Garnet", 20000, null], ["Aquila", 1000, null], ["Cepheus-1-108Q", 50000, null]], "as the AWS quotas page states them");
+    eq([tasksFor(aws("AQT IBEX-Q1"), 2000), tasksFor(aws("AQT IBEX-Q1"), 2001), tasksFor(aws("IonQ Forte"), 1e6)], [1, 2, 1]);
+    eq(Math.round(shotBill(aws("AQT IBEX-Q1"), 3, 10000) * 100) / 100, 709.5, "3 × (5 × 0.30 + 10,000 × 0.0235)");
+    for (const s of sys.filter((x) => x.via === "AWS Braket")) for (const t of [1, 7, 300]) {
+      const e = breakEven(s, t); // the first size at which the bill reaches the hour
+      ok(shotBill(s, t, e) >= s.perHour - 1e-6 && (e === 1 || shotBill(s, t, e - 1) < s.perHour), s.system + " breaks even at " + e + " × " + t);
+      for (const usd of [1, 9, 100, 5000]) { const b = budgetBuys(s, usd, t), n = b.shots;
+        ok(n === 0 ? usd < b.needs : shotBill(s, t, n) <= usd + 1e-6 && shotBill(s, t, n + 1) > usd, s.system + ": " + n + " shots are the most " + usd + " buys over " + t); }
+    }
+    const b = budgetBuys(aws("Rigetti Cepheus"), 100); eq([b.shots, b.sentAs], [231764, 5], "five task fees, not one");
+    eq([budgetBuys(aws("IonQ Forte"), 5).shots, budgetBuys(aws("IonQ Forte"), 5).needs], [0, 8.3], "fewer than 100 shots cannot be sent");
+    const c = cleanTable(sys, 10000, 0, 0).find((r) => r.system === "AQT IBEX-Q1"); eq([c.tasks, c.cost], [5, 236.5]);
+    const r = reserveTable(sys, 1, 100000).find((x) => x.system === "Rigetti Cepheus"); eq([r.sentAs, r.onDemand, r.breakEvenTasks], [2, 43.1, 191]);
   }],
   ["book the machine or pay per shot: the on-demand bill against one reserved hour", async () => {
     const sys = quantumTable(null, null).systems, rows = reserveTable(sys, 10, 1000);
@@ -1041,6 +1057,26 @@ tests.push(
     eq((await get("gpu=all&format=lines&preview"))[2].step, "1h");
     eq([(await get("gpu=H100_SXM&format=xml&preview"))[0], (await get("gpu=all&format=lines&days=31"))[0]], [400, 400], "an unknown format and too many days are refused");
     eq((await handle(new Request("https://flopx.xyz/v1/export?gpu=H100_SXM&format=lines", { headers: h }), { DB: x402Db() })).status, 402, "without preview it is paid, as before");
+  }],
+  ["/v1/export as JSON stays under 1 MB: the oldest rows go, the newest stay, days says what is covered", async () => {
+    const now = Date.now(), HOUR = 3_600_000, GPUS = Array.from({ length: 40 }, (_, i) => "GPU_" + String(i).padStart(2, "0"));
+    const rows = []; // 40 GPUs, hourly, 30 days: 28,800 rows, well past the cap
+    for (let h = 30 * 24; h >= 1; h--) for (const gpu of GPUS) rows.push({ gpu, ts: Math.floor((now - h * HOUR) / HOUR) * HOUR, idx: 12.3456, min: 10.1234, max: 16.6611, providers: 3, offers: 127, available: 96 });
+    const st = { bind() { return st; }, first: async () => null, all: async () => ({ results: rows }), run: async () => ({}) };
+    const env = { DB: { prepare: () => st, batch: async () => [] } }, h = { "sec-fetch-site": "same-origin" };
+    for (const fmt of ["lines", "json"]) {
+      const r = await handle(new Request(`https://flopx.xyz/v1/export?gpu=all&format=${fmt}&preview`, { headers: h }), env), text = await r.text(), j = JSON.parse(text);
+      ok(text.length < 1_000_000 && text.length > 700_000, fmt + ": " + text.length + " bytes, under 1 MB and not cut more than needed");
+      const got = fmt === "lines" ? j.lines : j.csv.trim().split("\n").slice(1);
+      eq([j.rows, got.length < rows.length, j.rows === got.length], [got.length, true, true], fmt + ": rows counts what is really there");
+      ok(got[got.length - 1].startsWith(new Date(rows[rows.length - 1].ts).toISOString()), fmt + ": the newest row is kept");
+      ok(j.days >= 1 && j.days < 30 && new Date(got[0].slice(0, 24)).getTime() >= now - j.days * 24 * HOUR - HOUR, fmt + ": days is lowered to what the answer covers");
+    }
+    const small = { DB: { prepare: () => ({ bind() { return this; }, first: async () => null, all: async () => ({ results: rows.slice(-500) }), run: async () => ({}) }), batch: async () => [] } };
+    const s = await (await handle(new Request("https://flopx.xyz/v1/export?gpu=all&format=lines&preview", { headers: h }), small)).json();
+    eq([s.rows, s.days], [500, 30], "an answer under the cap is left whole");
+    const csv = await (await handle(new Request("https://flopx.xyz/v1/export?gpu=all&preview", { headers: h }), env)).text();
+    eq(csv.trim().split("\n").length, rows.length + 1, "raw CSV is not cut: the cap is for JSON only");
   }],
   ["/v1/export days: a shorter window, refused before any payment when it is not 1 to 30", async () => {
     const env = { DB: x402Db() }, h = { "sec-fetch-site": "same-origin" };

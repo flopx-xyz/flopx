@@ -1917,7 +1917,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "{ systems: [{provider, system, via, perTask?, perShot?, cost1kShots?, perHour?, hourKind?, qubits?, perHourPerQubit?, per1qGateShot?, per2qGateShot?, perProgramMin?, perProgramMinEm?, fidelity?: {f1, f2, source}, source, note, live}], changes, unit, perHourRange, h100SxmPerHour, multipleOfH100, notes, updatedAt, awsPublishedAt, checked, fidelityChecked }. AWS rows are refreshed twice a day from the AWS Price List API; the others are read from the official price pages on the date in checked."
+            "description": "{ systems: [{provider, system, via, perTask?, perShot?, cost1kShots?, perHour?, hourKind?, maxShots?, minShots?, limitsSource?, qubits?, perHourPerQubit?, per1qGateShot?, per2qGateShot?, perProgramMin?, perProgramMinEm?, fidelity?: {f1, f2, source}, source, note, live}], changes, unit, perHourRange, h100SxmPerHour, multipleOfH100, notes, updatedAt, awsPublishedAt, checked, fidelityChecked }. AWS rows are refreshed twice a day from the AWS Price List API; the others are read from the official price pages on the date in checked."
           },
           "400": {
             "description": "{ error }: a parameter is missing or out of range"
@@ -1936,7 +1936,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{ tasks, shots, qubits, rows: [{system, via, onDemand, reservedHour, ofHour, cheaper, breakEvenShots, analog?}], tooSmall, updatedAt, checked, note }. ofHour = the on-demand bill divided by one reserved hour. cheaper = reservedHour only means the bill is larger than one hour: the booking wins only if the run fits in it, which no price list states."
+            "description": "{ tasks, shots, qubits, rows: [{system, via, onDemand, reservedHour, ofHour, cheaper, breakEvenShots, breakEvenTasks, sentAs?, analog?}], tooSmall, updatedAt, checked, note }. A run over the machine's shots-per-task limit is priced as several tasks: sentAs = the tasks in all, breakEvenTasks = the tasks breakEvenShots would take. ofHour = the on-demand bill divided by one reserved hour. cheaper = reservedHour only means the bill is larger than one hour: the booking wins only if the run fits in it, which no price list states."
           },
           "400": {
             "description": "{ error }: a parameter is missing or out of range"
@@ -2036,7 +2036,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{ usd, tasks, gates1q, gates2q, mitigation, rows: [{system, via, kind (shots|seconds), shots?, spent?, needs?, seconds?}], updatedAt, checked, note }. needs = the least these tasks cost on that system. Systems billed by runtime are given as seconds of QPU time. With qubits set: qubits echoes it, and tooSmall lists the systems left out as {system, via, qubits}. retired lists systems the maker has retired, as {system, via, retired, source}: they are left out of rows."
+            "description": "{ usd, tasks, gates1q, gates2q, mitigation, rows: [{system, via, kind (shots|seconds), shots?, sentAs?, spent?, needs?, seconds?}], updatedAt, checked, note }. needs = the least these tasks cost on that system. sentAs = the tasks each run is split into where it passes the machine's shots-per-task limit; every one pays the task fee. Systems billed by runtime are given as seconds of QPU time. With qubits set: qubits echoes it, and tooSmall lists the systems left out as {system, via, qubits}. retired lists systems the maker has retired, as {system, via, retired, source}: they are left out of rows."
           },
           "400": {
             "description": "{ error }: a parameter is missing or out of range"
@@ -2179,7 +2179,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{ shots, gates1q, gates2q, mitigation, rows: [{system, via, cost, cleanShare, cleanShots, perShot, perCleanShot, halfDepth2q, f1, f2, source}] cheapest clean shot first, crossings: [{cheaper, cheaperVia, cleaner, cleanerVia, gates2q, cleanShare}], updatedAt, checked, fidelityChecked, note }. crossings = where a dearer machine with a better stated two-qubit fidelity gives cheaper clean shots from gates2q gates on. cleanShare = f1^gates_1q * f2^gates_2q from the fidelities each maker states. halfDepth2q = two-qubit gates at which half the shots are lost. Readout, idle errors, crosstalk and routing gates are not counted. With qubits set: qubits echoes it, and tooSmall lists the systems left out as {system, via, qubits}. retired lists systems the maker has retired, as {system, via, retired, source}: they are left out of rows."
+            "description": "{ shots, gates1q, gates2q, mitigation, rows: [{system, via, cost, tasks?, cleanShare, cleanShots, perShot, perCleanShot, halfDepth2q, f1, f2, source}] cheapest clean shot first, crossings: [{cheaper, cheaperVia, cleaner, cleanerVia, gates2q, cleanShare}], updatedAt, checked, fidelityChecked, note }. crossings = where a dearer machine with a better stated two-qubit fidelity gives cheaper clean shots from gates2q gates on. cleanShare = f1^gates_1q * f2^gates_2q from the fidelities each maker states. halfDepth2q = two-qubit gates at which half the shots are lost. Readout, idle errors, crosstalk and routing gates are not counted. With qubits set: qubits echoes it, and tooSmall lists the systems left out as {system, via, qubits}. retired lists systems the maker has retired, as {system, via, retired, source}: they are left out of rows."
           },
           "400": {
             "description": "{ error }: a parameter is missing or out of range"
@@ -2256,7 +2256,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{ cleanShots, gates1q, gates2q, mitigation, rows: [{system, via, cleanShare, shots, cost, overhead, f1, f2, source}] smallest bill first, updatedAt, checked, fidelityChecked, note }. shots = clean_shots / cleanShare, rounded up; an average. shots and cost are null where the task would pass a billion shots. One task is priced: a cloud's limit on shots per task is not applied. With qubits set: qubits echoes it, and tooSmall lists the systems left out as {system, via, qubits}. retired lists systems the maker has retired, as {system, via, retired, source}: they are left out of rows."
+            "description": "{ cleanShots, gates1q, gates2q, mitigation, rows: [{system, via, cleanShare, shots, tasks?, cost, overhead, f1, f2, source}] smallest bill first, updatedAt, checked, fidelityChecked, note }. shots = clean_shots / cleanShare, rounded up; an average. shots and cost are null where the task would pass a billion shots. A run over the AWS limit on shots per task is priced as several tasks (tasks = how many); limits on Azure are not applied. With qubits set: qubits echoes it, and tooSmall lists the systems left out as {system, via, qubits}. retired lists systems the maker has retired, as {system, via, retired, source}: they are left out of rows."
           },
           "400": {
             "description": "{ error }: a parameter is missing or out of range"

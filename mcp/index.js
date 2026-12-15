@@ -24,10 +24,12 @@ export function findGpu(gpus, q) {
   return gpus.find((g) => norm(g.gpu) === k) || gpus.find((g) => norm(g.label) === k) || gpus.find((g) => norm(g.gpu).startsWith(k) || norm(g.label).startsWith(k));
 }
 
+/** Tasks a run has to be sent as: the cloud limits the shots in one task (maxShots), and each extra task pays its fee. */
+const tasksFor = (s, shots) => (s.maxShots > 0 ? Math.max(1, Math.ceil(shots / s.maxShots)) : 1);
 /** Cost of one experiment on every system billed per task and per shot, cheapest first. */
 export function quantumCost(systems, tasks, shots, gated = false) {
   return systems.filter((s) => s.perTask > 0 && s.perShot > 0 && !(gated && s.analog)) // an analog machine cannot run a circuit made of gates
-    .map((s) => ({ system: s.system, via: s.via, ...(s.analog ? { analog: true } : {}), perTask: s.perTask, perShot: s.perShot, cost: Math.round((tasks * s.perTask + tasks * shots * s.perShot) * 100) / 100 }))
+    .map((s) => ({ system: s.system, via: s.via, ...(s.analog ? { analog: true } : {}), perTask: s.perTask, perShot: s.perShot, ...(tasksFor(s, shots) > 1 ? { sentAs: tasks * tasksFor(s, shots), maxShots: s.maxShots } : {}), cost: Math.round((tasks * tasksFor(s, shots) * s.perTask + tasks * shots * s.perShot) * 100) / 100 }))
     .sort((a, b) => a.cost - b.cost);
 }
 /** Cost on systems billed per gate (IonQ on Azure): every gate once per shot, with a minimum per program. One task = one program. */
@@ -56,9 +58,9 @@ export function checkText(d) {
 export function needText(d) {
   const n = (v) => Number(v).toLocaleString("en-US");
   const lines = d.rows.map((r) => r.shots == null ? `${r.system} (${r.via}): too few shots survive this circuit to price it.`
-    : `${r.system} (${r.via}): buy ${n(r.shots)} shots, ${money(r.cost)} for one task; ${(r.cleanShare * 100).toFixed(1)}% of shots have no gate error.`);
+    : `${r.system} (${r.via}): buy ${n(r.shots)} shots, ${money(r.cost)}${r.tasks > 1 ? ` sent as ${r.tasks} tasks` : " for one task"}; ${(r.cleanShare * 100).toFixed(1)}% of shots have no gate error.`);
   return `For ${n(d.cleanShots)} shot(s) with no gate error through ${d.gates1q} one-qubit and ${d.gates2q} two-qubit gates, smallest bill first:\n` + lines.join("\n")
-    + `\nAn estimate and an average, from stated gate fidelities (checked ${d.fidelityChecked}). One task is priced; clouds limit the shots in a task and each extra task adds its fee. Readout, idle errors and routing overhead are not counted, so real machines need more.\nPage: https://flopx.xyz/quantum`;
+    + `\nAn estimate and an average, from stated gate fidelities (checked ${d.fidelityChecked}). AWS limits the shots in one task, so a larger run is priced as several tasks; limits on Azure are not applied. Readout, idle errors and routing overhead are not counted, so real machines need more.\nPage: https://flopx.xyz/quantum`;
 }
 
 export function cloudsText(d) {
@@ -211,7 +213,7 @@ const TOOLS = [
       }
       const lines = rows.map((r) => r.perProgramMin
         ? `${r.system} (${r.via}): ${money(r.cost)} = ` + (r.atMinimum ? `${t} x $${r.perProgramMin} minimum per program` : `${t} x ${sh} shots x (${g1 ?? 0} x $${r.per1qGateShot} + ${g2 ?? 0} x $${r.per2qGateShot})`)
-        : `${r.system} (${r.via}): ${money(r.cost)} = ${t} x $${r.perTask} + ${t * sh} x $${r.perShot}${r.analog ? " (an analog machine: analog programs only, not gate circuits)" : ""}`);
+        : `${r.system} (${r.via}): ${money(r.cost)} = ${r.sentAs ?? t} x $${r.perTask} + ${t * sh} x $${r.perShot}${r.sentAs ? ` (sent as ${r.sentAs} tasks: ${r.maxShots} shots is the most in one)` : ""}${r.analog ? " (an analog machine: analog programs only, not gate circuits)" : ""}`);
       const rc = rows.find((r) => r.perTask);
       return { text: `${t} task(s) of ${sh} shot(s)${gated ? `, ${g1 ?? 0} one-qubit and ${g2 ?? 0} two-qubit gates per circuit` : ""}, list prices:\n` + lines.join("\n")
         + (gated ? "\nPer-gate systems: one task is counted as one program, " + (emOn ? "with error mitigation on, the default on Azure Quantum (a higher minimum per program)." : "with error mitigation switched off.") : "")

@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { quantumTable, withMitigation, gateCost, reserveTable, machineKey, machineSlug, AWS_HISTORY, AWS_DEVICES, CHECKED, FIDELITY_CHECKED, HISTORY_CHECKED, HISTORY_LISTS } from "../src/quantum.js";
+import { quantumTable, withMitigation, gateCost, reserveTable, tasksFor, shotBill, machineKey, machineSlug, AWS_HISTORY, AWS_DEVICES, CHECKED, FIDELITY_CHECKED, HISTORY_CHECKED, HISTORY_LISTS } from "../src/quantum.js";
 
 const SITE = "https://flopx.xyz";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -72,7 +72,7 @@ function page(m, all) {
 
   if (aws || gated.length) {
     const runs = [];
-    if (aws) for (const sh of [100, 1000, 10000]) runs.push([`${n(sh)} shots`, `One task on ${aws.via}: ${usd(aws.perTask)} + ${n(sh)} × ${shot(aws.perShot)}`, usd(aws.perTask + sh * aws.perShot, 2)]);
+    if (aws) for (const sh of [100, 1000, 10000]) runs.push([`${n(sh)} shots`, `${tasksFor(aws, sh) > 1 ? `${tasksFor(aws, sh)} tasks, ${n(aws.maxShots)} shots at most in one,` : "One task"} on ${aws.via}: ${tasksFor(aws, sh) > 1 ? `${tasksFor(aws, sh)} × ` : ""}${usd(aws.perTask)} + ${n(sh)} × ${shot(aws.perShot)}`, usd(shotBill(aws, 1, sh), 2)]);
     for (const g of withMitigation(gated)) { const c = gateCost(g, GATES[0], GATES[1], 1000);
       runs.push(["1,000 shots", `One program on ${g.via}, a circuit of ${GATES[0]} one-qubit and ${GATES[1]} two-qubit gates${g.mitigation ? ", error mitigation on" : ""}${c.atMinimum ? ": the minimum per program" : ""}`, usd(c.cost, 2)]); }
     sec.push(`<section class="sec">${head("What a run costs")}
@@ -83,7 +83,7 @@ function page(m, all) {
 
   const book = reserveTable(m.rows, 1, 1)[0];
   if (book) sec.push(`<section class="sec">${head("Book the machine, or pay per shot?")}
-    <p>${esc(aws.via)} sells ${esc(m.name)} two ways: per task and shot, or the whole machine for ${usd(book.reservedHour)} an hour. One task of <b>${n(book.breakEvenShots)} shots</b> costs as much as that hour. Below it, paying per shot is cheaper. Above it, a booking wins only if the whole run fits in the hour, and no price list says how many shots the machine takes in an hour.</p>
+    <p>${esc(aws.via)} sells ${esc(m.name)} two ways: per task and shot, or the whole machine for ${usd(book.reservedHour)} an hour. A run of <b>${n(book.breakEvenShots)} shots</b> costs as much as that hour${book.breakEvenTasks > 1 ? `, sent as ${n(book.breakEvenTasks)} tasks, because AWS takes at most ${n(aws.maxShots)} shots in one` : ""}. Below it, paying per shot is cheaper. Above it, a booking wins only if the whole run fits in the hour, and no price list says how many shots the machine takes in an hour.</p>
     <p class="small"><a class="acc" href="/quantum#reserve">Set your own run against the hour</a>.</p>
   </section>`);
 

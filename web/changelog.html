@@ -29,6 +29,14 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.65.2"><span class="ver">v0.65.2</span><time class="date" datetime="2026-12-15">2026-12-15</time></h2>
+    <ul>
+      <li><b>Corrected: big quantum runs are priced as several tasks.</b> AWS limits the shots in one task: 50,000 on Rigetti Cepheus, 20,000 on the IQM machines, 2,000 on AQT, 1,000 on QuEra. Our calculators priced a run of any size as one task and left out the $0.30 fee of every extra one. Now a run over the limit is split and each task pays its fee: 10,000 shots on AQT cost $236.50, not $235.30.</li>
+      <li><b>What moved.</b> The shots from which one reserved hour costs the same: AQT 202,954 (was 204,243), IQM Garnet 2,047,656 (was 2,068,759), IQM Emerald 2,476,750 (was 2,499,813), Rigetti Cepheus 9,512,236 (was 9,646,353), QuEra Aquila 242,710 (was 249,970). IonQ Forte stays at 87,497.</li>
+      <li><b>IonQ has a minimum.</b> AWS takes no fewer than 100 shots per task there, so a budget that buys fewer now says it is too small.</li>
+      <li><b>In the API.</b> <code>/v1/quantum</code> lists <code>maxShots</code> and <code>minShots</code> with a link to the AWS page they come from. The limits were read on 15 December.</li>
+      <li><b>JSON exports stay under 900 KB.</b> If a paid export would pass that, the oldest rows are left out and <code>days</code> says how many it covers. Raw CSV is not cut.</li>
+    </ul>
     <h2 id="v0.65.1"><span class="ver">v0.65.1</span><time class="date" datetime="2026-12-14">2026-12-14</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/f05caa8eddc43f7c48f7d5bf277d41cafd8c08e5" target="_blank" rel="noopener">commit f05caa8</a></h2>
     <ul>
       <li><b>History exports as an array of rows.</b> <code>/v1/export</code> has a third format, <code>format=lines</code>: the same JSON as <code>format=json</code>, with the rows as an array of strings, <code>lines</code>, instead of one long text field. Some agent gateways refuse a single text field above a size limit as a guard against prompt injection; a day of 5-minute history was already too long for one.</li>

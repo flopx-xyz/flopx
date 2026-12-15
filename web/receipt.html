@@ -112,12 +112,14 @@
       const all = billed(); if (!all.length) return null;
       const x = all.find((s) => s.system === $("r-q").value) || all[0];
       const t = whole($("r-t").value, 1e6, 10), sh = whole($("r-s").value, 1e7, 1000);
-      const cost = (s) => t * s.perTask + t * sh * s.perShot, costs = all.map(cost);
+      // more shots than the machine takes in one task: several tasks, each with its fee (same rule as src/quantum.js shotBill)
+      const parts = (s) => s.maxShots > 0 ? Math.max(1, Math.ceil(sh / s.maxShots)) : 1, k = parts(x);
+      const cost = (s) => t * parts(s) * s.perTask + t * sh * s.perShot, costs = all.map(cost);
       const what = `${n(t)} task${t === 1 ? "" : "s"} × ${n(sh)} shot${sh === 1 ? "" : "s"} on ${x.system}`;
       return {
         kind: "QUANTUM RECEIPT", stamp: "list price, read " + day(qd.updatedAt),
-        rows: [["System", x.system], ["Tasks", n(t)], ["Shots per task", n(sh)], ["Rate", `${usd(x.perTask)} + ${shot(x.perShot)} / shot`]],
-        formula: `${n(t)} × ${usd(x.perTask)} + ${n(t * sh)} × ${shot(x.perShot)}`, total: cost(x),
+        rows: [["System", x.system], ["Tasks", n(t)], ["Shots per task", n(sh)], ...(k > 1 ? [["Sent as", `${n(t * k)} tasks, ${n(x.maxShots)} shots at most`]] : []), ["Rate", `${usd(x.perTask)} + ${shot(x.perShot)} / shot`]],
+        formula: `${n(t * k)} × ${usd(x.perTask)} + ${n(t * sh)} × ${shot(x.perShot)}`, total: cost(x),
         extras: [["CHEAPEST SYSTEM", usd(Math.min(...costs))], ["DEAREST SYSTEM", usd(Math.max(...costs))], ["PRICED FROM", "AWS Braket, on demand"]],
         foot: "List price, not a quote. Machines differ in what they run.", seed: x.system + t + "x" + sh,
         note: `${what}: ${usd(cost(x))}. The same experiment runs from ${usd(Math.min(...costs))} to ${usd(Math.max(...costs))} across the ${all.length} systems billed this way.`,
@@ -146,7 +148,7 @@
     const cv = $("r-cv"), W = 920, P = 70, c = cv.getContext("2d");
     const css = getComputedStyle(document.documentElement);
     const mono = css.getPropertyValue("--mono").trim() || "monospace", head = '"Barlow Condensed","Arial Narrow",sans-serif';
-    const H = 1094 + (s.extras.length - 1) * 48; // one line per extra row under the total
+    const H = 1094 + (s.extras.length - 1) * 48 + (s.rows.length - 4) * 60; // one line per extra row under the total, and per row above it past the usual four
     cv.width = W; cv.height = H;
     // paper with a torn edge top and bottom
     c.fillStyle = "#fbfaf6"; c.beginPath(); c.moveTo(0, 14);

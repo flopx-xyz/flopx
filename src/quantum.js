@@ -12,15 +12,19 @@ const AWS_SOURCE = "https://aws.amazon.com/braket/pricing/";
 /**
  * QPUs currently listed on the AWS Braket pricing page. device = `devicename` in the AWS price list.
  * qubits = physical qubits as stated on qubitsSource (checked 2026-12-08).
+ * maxShots, minShots = the most and the fewest shots AWS takes in one on-demand task (LIMITS_SOURCE, checked LIMITS_CHECKED);
+ * a missing one means the page states none.
  * analog = the machine runs analog programs (AWS lists it under Analog Hamiltonian Simulation), not gate circuits (checked 2026-12-12).
  */
+export const LIMITS_SOURCE = "https://docs.aws.amazon.com/braket/latest/developerguide/braket-quotas.html";
+export const LIMITS_CHECKED = "2026-12-15";
 export const AWS_DEVICES = [
-  { provider: "AQT", device: "IBEX-Q1", system: "AQT IBEX-Q1", qubits: 12, qubitsSource: "https://www.aqt.eu/products/ibex-q1/" },
-  { provider: "IonQ", device: "Forte-1", system: "IonQ Forte", qubits: 36, qubitsSource: "https://ionq.com/quantum-systems/forte" },
-  { provider: "IQM", device: "Emerald", system: "IQM Emerald", qubits: 54, qubitsSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" },
-  { provider: "IQM", device: "Garnet", system: "IQM Garnet", qubits: 20, qubitsSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" },
-  { provider: "QuEra", device: "Aquila", system: "QuEra Aquila", qubits: 256, qubitsSource: "https://aws.amazon.com/braket/quantum-computers/quera/", analog: true, analogSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-devices.html" },
-  { provider: "Rigetti", device: "Cepheus-1-108Q", system: "Rigetti Cepheus", qubits: 108, qubitsSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" },
+  { provider: "AQT", device: "IBEX-Q1", system: "AQT IBEX-Q1", maxShots: 2000, qubits: 12, qubitsSource: "https://www.aqt.eu/products/ibex-q1/" },
+  { provider: "IonQ", device: "Forte-1", system: "IonQ Forte", minShots: 100, qubits: 36, qubitsSource: "https://ionq.com/quantum-systems/forte" },
+  { provider: "IQM", device: "Emerald", system: "IQM Emerald", maxShots: 20_000, qubits: 54, qubitsSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" },
+  { provider: "IQM", device: "Garnet", system: "IQM Garnet", maxShots: 20_000, qubits: 20, qubitsSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" },
+  { provider: "QuEra", device: "Aquila", system: "QuEra Aquila", maxShots: 1000, qubits: 256, qubitsSource: "https://aws.amazon.com/braket/quantum-computers/quera/", analog: true, analogSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-devices.html" },
+  { provider: "Rigetti", device: "Cepheus-1-108Q", system: "Rigetti Cepheus", maxShots: 50_000, qubits: 108, qubitsSource: "https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-tasks.html" },
 ];
 
 const FIELDS = ["perTask", "perShot", "perHour"];
@@ -194,6 +198,11 @@ export function fitQubits(systems, qubits) {
   return { fit, tooSmall };
 }
 
+/** How many tasks a run of `shots` shots has to be sent as: more than the machine takes in one task means several. */
+export const tasksFor = (s, shots) => (s.maxShots > 0 ? Math.max(1, Math.ceil(shots / s.maxShots)) : 1);
+/** The bill for `tasks` runs of `shots` shots on a system billed per task and shot: every task it is split into pays the task fee. */
+export const shotBill = (s, tasks, shots) => tasks * (tasksFor(s, shots) * s.perTask + shots * s.perShot);
+
 /** Share of shots in which no gate failed, if gate errors are independent: f1^gates1q * f2^gates2q. Readout is not counted. */
 export function cleanShare(f, gates1q, gates2q) {
   return Math.pow(f.f1, gates1q) * Math.pow(f.f2, gates2q);
@@ -210,11 +219,11 @@ export function cleanTable(systems, shots = 1000, gates1q = 0, gates2q = 0) {
     const f = FIDELITY[s.system];
     if (!f || s.retired) continue;
     let cost = null;
-    if (s.perTask > 0 && s.perShot > 0) cost = s.perTask + s.perShot * shots;
+    if (s.perTask > 0 && s.perShot > 0) cost = shotBill(s, 1, shots);
     else if (s.per1qGateShot > 0 && s.perProgramMin > 0) cost = gateCost(s, gates1q, gates2q, shots).cost;
     if (cost == null) continue;
     const share = cleanShare(f, gates1q, gates2q), left = 0.5 / Math.pow(f.f1, gates1q);
-    rows.push({ system: s.system, via: s.via, cost: r(cost, 2), cleanShare: r(share, 4), cleanShots: Math.floor(shots * share + 1e-9),
+    rows.push({ system: s.system, via: s.via, cost: r(cost, 2), ...(tasksFor(s, shots) > 1 ? { tasks: tasksFor(s, shots) } : {}), cleanShare: r(share, 4), cleanShots: Math.floor(shots * share + 1e-9),
       perShot: r(cost / shots, 6), perCleanShot: r(cost / (shots * share), 6),
       halfDepth2q: left >= 1 ? 0 : Math.floor(Math.log(left) / Math.log(f.f2)), f1: f.f1, f2: f.f2, source: f.source });
   }
@@ -231,7 +240,7 @@ export function cleanTable(systems, shots = 1000, gates1q = 0, gates2q = 0) {
  */
 export function cleanCross(systems, shots = 1000, gates1q = 0) {
   const rows = [], out = [];
-  for (const s of systems) { const f = FIDELITY[s.system]; if (f && s.perTask > 0 && s.perShot > 0) rows.push({ s, f, cost: s.perTask + s.perShot * shots, k: Math.pow(f.f1, gates1q) }); }
+  for (const s of systems) { const f = FIDELITY[s.system]; if (f && s.perTask > 0 && s.perShot > 0) rows.push({ s, f, cost: shotBill(s, 1, shots), k: Math.pow(f.f1, gates1q) }); }
   for (const a of rows) for (const b of rows) {
     if (!(a.cost < b.cost && b.f.f2 > a.f.f2)) continue;
     const g = Math.log((b.cost / b.k) / (a.cost / a.k)) / Math.log(b.f.f2 / a.f.f2);
@@ -245,7 +254,7 @@ export function cleanCross(systems, shots = 1000, gates1q = 0) {
 
 /**
  * The clean-shot table turned around: how many shots to buy so that, on average, `clean` of them have no gate error,
- * and what one task of that many shots costs. Same rule as cleanTable: cleanShare = f1^gates1q * f2^gates2q.
+ * and what they cost, split into as many tasks as the machine needs. Same rule as cleanTable: cleanShare = f1^gates1q * f2^gates2q.
  * A share so small that the task would pass a billion shots gives shots and cost of null.
  * @returns {{system:string, via:string, cleanShare:number, shots:number|null, cost:number|null, overhead:number|null, f1:number, f2:number, source:string}[]}  cheapest first
  */
@@ -257,8 +266,8 @@ export function cleanNeed(systems, clean = 1000, gates1q = 0, gates2q = 0) {
     const perTask = s.perTask > 0 && s.perShot > 0, perGate = s.per1qGateShot > 0 && s.perProgramMin > 0;
     if (!perTask && !perGate) continue;
     const share = cleanShare(f, gates1q, gates2q), raw = Math.ceil(clean / share - 1e-9), shots = raw <= 1e9 ? raw : null;
-    const cost = shots == null ? null : perTask ? s.perTask + s.perShot * shots : gateCost(s, gates1q, gates2q, shots).cost;
-    rows.push({ system: s.system, via: s.via, cleanShare: r(share, 4), shots, cost: cost == null ? null : r(cost, 2),
+    const cost = shots == null ? null : perTask ? shotBill(s, 1, shots) : gateCost(s, gates1q, gates2q, shots).cost;
+    rows.push({ system: s.system, via: s.via, cleanShare: r(share, 4), shots, ...(shots != null && tasksFor(s, shots) > 1 ? { tasks: tasksFor(s, shots) } : {}), cost: cost == null ? null : r(cost, 2),
       overhead: shots == null ? null : r(shots / clean, 2), f1: f.f1, f2: f.f2, source: f.source });
   }
   return rows.sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity));
@@ -286,7 +295,8 @@ export function gateCost(s, gates1q, gates2q, shots) {
 
 /**
  * What a budget buys on one system: the calculator turned around.
- * Billed per task and shot: shots per task once the task fee is paid. Billed per gate: shots per program, where a
+ * Billed per task and shot: shots per run once the task fee is paid; a run over the machine's limit is split into more tasks, each with its fee
+ * (`sentAs` = how many tasks one run becomes), and a run under its minimum cannot be sent. Billed per gate: shots per program, where a
  * program that costs less than the minimum is charged the minimum. Billed by runtime: seconds of QPU time.
  * @param {object} s  one row of quantumTable().systems @param {number} usd  the whole budget @param {number} [tasks]  tasks (programs) it is split over
  * @returns {{kind:"shots", shots:number, spent:number, needs:number}|{kind:"seconds", seconds:number}|null}  needs = the least this system costs for these tasks
@@ -294,8 +304,10 @@ export function gateCost(s, gates1q, gates2q, shots) {
 export function budgetBuys(s, usd, tasks = 1, gates1q = 0, gates2q = 0) {
   const per = usd / tasks, c = (v) => Math.round(v * 100) / 100, EPS = 1e-9;
   if (s.perTask > 0 && s.perShot > 0) {
-    const shots = Math.max(0, Math.floor((per - s.perTask) / s.perShot + EPS));
-    return { kind: "shots", shots, spent: shots ? c(tasks * (s.perTask + shots * s.perShot)) : 0, needs: c(tasks * (s.perTask + s.perShot)) };
+    const least = s.minShots ?? 1, full = s.maxShots > 0 ? Math.floor(per / (s.perTask + s.maxShots * s.perShot) + EPS) : 0;
+    const left = per - full * (s.perTask + (s.maxShots ?? 0) * s.perShot), n = full * (s.maxShots ?? 0) + Math.max(0, Math.floor((left - s.perTask) / s.perShot + EPS));
+    const shots = n < least ? 0 : n, sentAs = tasksFor(s, shots);
+    return { kind: "shots", shots, ...(sentAs > 1 ? { sentAs } : {}), spent: shots ? c(shotBill(s, tasks, shots)) : 0, needs: c(shotBill(s, tasks, least)) };
   }
   if (s.per1qGateShot > 0 && s.per2qGateShot > 0 && s.perProgramMin > 0) {
     const gs = gates1q * s.per1qGateShot + gates2q * s.per2qGateShot, needs = c(tasks * s.perProgramMin);
@@ -320,21 +332,32 @@ export function budgetTable(systems, usd, tasks = 1, gates1q = 0, gates2q = 0) {
 export const machineKey = (system) => String(system).replace(/ \(.*\)$/, "");
 export const machineSlug = (system) => machineKey(system).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/** Shots per run from which `tasks` such runs cost as much as a reserved hour, each split over the machine's limit; 0 when the task fees alone do. */
+export function breakEven(s, tasks = 1) {
+  const per = s.perHour / tasks;
+  if (!(per > s.perTask)) return 0;
+  if (!(s.maxShots > 0)) return Math.ceil((per - s.perTask) / s.perShot - 1e-9);
+  const full = Math.ceil(per / (s.perTask + s.maxShots * s.perShot) - 1e-9) - 1; // full tasks that still cost less than the hour
+  const left = per - full * (s.perTask + s.maxShots * s.perShot);
+  return full * s.maxShots + Math.max(1, Math.ceil((left - s.perTask) / s.perShot - 1e-9));
+}
+
 /**
  * A run paid per task and shot against one reserved hour of the same machine (AWS Braket sells both).
- * onDemand = tasks × (perTask + shots × perShot). ofHour = onDemand / the reserved hour. breakEvenShots = the shots per task
- * from which the on-demand bill reaches the reserved hour (0 when the task fees alone already do).
+ * onDemand = the bill with every run split into as many tasks as the machine needs (shotBill). ofHour = onDemand / the reserved hour.
+ * breakEvenShots = the shots per run from which the on-demand bill reaches the reserved hour (0 when the task fees alone already do);
+ * breakEvenTasks = the tasks AWS would take them in, all runs together.
  * A reserved hour is cheaper only if the whole run fits in it; how many shots a machine takes in an hour is not in any price list.
  * Largest share of the hour first.
  */
 export function reserveTable(systems, tasks = 1, shots = 1000) {
   return systems.filter((s) => !s.retired && s.hourKind === "reservation" && s.perHour > 0 && s.perTask > 0 && s.perShot > 0).map((s) => {
-    const onDemand = Math.round(tasks * (s.perTask + shots * s.perShot) * 100) / 100;
+    const onDemand = Math.round(shotBill(s, tasks, shots) * 100) / 100, even = breakEven(s, tasks), sentAs = tasks * tasksFor(s, shots);
     return {
       system: s.system, via: s.via, ...(s.analog ? { analog: true } : {}),
-      onDemand, reservedHour: s.perHour, ofHour: Math.round((onDemand / s.perHour) * 1e4) / 1e4,
+      ...(sentAs > tasks ? { sentAs } : {}), onDemand, reservedHour: s.perHour, ofHour: Math.round((onDemand / s.perHour) * 1e4) / 1e4,
       cheaper: onDemand < s.perHour ? "onDemand" : "reservedHour",
-      breakEvenShots: s.perHour > tasks * s.perTask ? Math.ceil((s.perHour / tasks - s.perTask) / s.perShot - 1e-9) : 0,
+      breakEvenShots: even, breakEvenTasks: even ? tasks * tasksFor(s, even) : 0,
     };
   }).sort((a, b) => b.ofHour - a.ofHour);
 }
@@ -369,7 +392,7 @@ export function sameMachine(systems, shots = 1000, gates1q = 0, gates2q = 0) {
   const c = (v) => Math.round(v * 100) / 100, out = [];
   for (const a of systems.filter((s) => s.perTask > 0 && s.perShot > 0)) {
     for (const b of systems.filter((s) => s.system === a.system && s.via !== a.via)) {
-      const cost = a.perTask + a.perShot * shots;
+      const cost = shotBill(a, 1, shots);
       if (b.per1qGateShot > 0 && b.per2qGateShot > 0 && b.perProgramMin > 0) {
         const t = twoClouds(a, b, gates1q, gates2q, shots), lo = Math.min(t.perTask, t.perGate), hi = Math.max(t.perTask, t.perGate);
         out.push({ system: a.system, kind: "gates", clouds: [{ via: a.via, cost: c(t.perTask) }, { via: b.via, cost: c(t.perGate) }],
@@ -438,6 +461,7 @@ export function quantumTable(live, h100, log = null) {
       perTask: v.perTask, perShot: v.perShot,
       cost1kShots: Math.round((v.perTask + 1000 * v.perShot) * 100) / 100,
       perHour: v.perHour, hourKind: "reservation",
+      ...(d.maxShots ? { maxShots: d.maxShots } : {}), ...(d.minShots ? { minShots: d.minShots } : {}), limitsSource: LIMITS_SOURCE,
       qubits: d.qubits, qubitsSource: d.qubitsSource,
       perHourPerQubit: v.perHour > 0 ? Math.round((v.perHour / d.qubits) * 100) / 100 : null,
       ...(d.analog ? { analog: true, analogSource: d.analogSource } : {}),
@@ -453,6 +477,7 @@ export function quantumTable(live, h100, log = null) {
     awsPublishedAt: live?.publishedAt ?? null,
     checked: CHECKED,
     fidelityChecked: FIDELITY_CHECKED,
+    limitsChecked: LIMITS_CHECKED,
     unit: "USD",
     perHourRange: hours.length ? { min: Math.min(...hours), max: Math.max(...hours) } : null,
     h100SxmPerHour: gpu,
@@ -462,6 +487,7 @@ export function quantumTable(live, h100, log = null) {
       "perHour is a reserved or runtime hour of a whole QPU. A QPU hour and a GPU hour do different work; the H100 figure is for scale only.",
       "AWS Braket prices refresh twice a day from the official AWS Price List API; other rows are checked by hand on the date in `checked`.",
       "perHourPerQubit divides the reserved hour by the physical qubits the maker states. Qubits differ in kind and quality between machines, so it is a size-adjusted price, not a ranking.",
+      "maxShots and minShots are the most and the fewest shots AWS Braket takes in one on-demand task, read from the AWS quotas page on the date in limitsChecked. A missing one means the page states none. A larger run has to be sent as several tasks, and each pays the per-task fee.",
       "changes lists every AWS Braket price that moved between two of our reads since `changes.since`. An empty list means no price moved.",
     ],
     changes: { since: log?.since ?? null, tracked: aws.length * FIELDS.length, items: log?.changes ?? [] },

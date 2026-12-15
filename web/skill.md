@@ -62,7 +62,8 @@ wallet private key; a webhook URL and an API key are all you need.
 ### Quantum computers: "What will my experiment cost?"
 FLOPX also keeps the list prices of cloud quantum computers (AWS Braket, IBM Quantum, Azure Quantum). These are price
 lists, not a market, and not part of the GPU index. `GET /v1/quantum` → `systems[]` with `perTask`, `perShot`,
-`perHour` and a `source` link per row.
+`perHour` and a `source` link per row. `maxShots` and `minShots` are the most and the fewest shots AWS takes in one on-demand task: a larger run is
+several tasks, each with its fee, and every answer below already prices it so. Say how many tasks it takes when `tasks` or `sentAs` is there.
 - A budget: `GET /v1/quantum/budget?usd=100` → shots that budget buys on each machine.
 - The same machine in two clouds: `GET /v1/quantum/clouds?shots=1000&gates_1q=40&gates_2q=20`.
 - A shot with no gate error: `GET /v1/quantum/clean?shots=1000&gates_1q=40&gates_2q=200` → `perCleanShot`,
