@@ -1925,6 +1925,23 @@
         }
       }
     },
+    "/v1/quantum/hours": {
+      "get": {
+        "summary": "A whole quantum computer for some hours: the bill on each machine sold by the hour, and the H100 GPUs the same money rents",
+        "operationId": "quantumHours",
+        "parameters": [
+          { "name": "hours", "in": "query", "required": false, "description": "Whole hours.", "schema": { "type": "integer", "minimum": 1, "maximum": 8760, "default": 24 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ hours, h100SxmPerHour, rows: [{system, via, hourKind (reservation|runtime), perHour, cost, h100s, h100Hours, analog?}] cheapest first, updatedAt, checked, note }. h100s = H100 SXM GPUs the same money rents for the same hours at the FLOPX index, h100Hours = hours of one GPU. A comparison of price only: the two do different work. runtime = billed only while jobs run."
+          },
+          "400": {
+            "description": "{ error }: a parameter is missing or out of range"
+          }
+        }
+      }
+    },
     "/v1/quantum/reserve": {
       "get": {
         "summary": "Book the machine or pay per shot: a run's on-demand bill against one reserved hour of the same quantum computer (AWS Braket)",

@@ -13,7 +13,7 @@ import { pushOracle, oracleGas, gasRunway, DEVIATION, HEARTBEAT } from "./oracle
 import { readSupplyLive, supplyFor, saveSupply, DEAD } from "./supply.js";
 import { createNonce, verifyAndIssue, keyFrom, accountFor, LIMITS, HOLDER_MIN, TIERS, nextTier, PARTNERS } from "./access.js";
 import { countQasm, QASM_MAX } from "../web/qasm.js";
-import { fetchBraket, analogSystems, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, FIDELITY, FIDELITY_CHECKED, quantumHistory, reserveTable } from "./quantum.js";
+import { fetchBraket, analogSystems, quantumTable, diffBraket, appendLog, REFRESH_MS, budgetTable, sameMachine, withMitigation, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, FIDELITY, FIDELITY_CHECKED, quantumHistory, reserveTable, hoursTable } from "./quantum.js";
 import { ask, brief, examples, takeQuota, cleanQuestion, ASK_LIMITS, DEFAULT_MODEL } from "./ask.js";
 import { chargeExact } from "./x402exact.js";
 import { baskets, basketRows, customBasket } from "./baskets.js";
@@ -600,6 +600,16 @@ export async function handle(request, env, fetchFn = fetch) {
         const em = url.searchParams.get("mitigation") !== "0";
         return json({ shots, gates1q: g1, gates2q: g2, mitigation: em, machines: sameMachine(em ? withMitigation(t.systems) : t.systems, shots, g1, g2), updatedAt: t.updatedAt ?? null, checked: t.checked,
           note: `List prices for one task of these shots.${SPLIT_NOTE}. kind gates: the second cloud bills every gate once per shot with a minimum per program; below minShots the first cloud is cheaper for any circuit, above it the second is cheaper up to maxGates2q two-qubit gates. kind runtime: the second cloud bills the seconds a job runs, so it is cheaper only if the job finishes faster than breakEvenSeconds. Same machine does not mean same service: queues, limits and access differ between clouds. The per-gate cloud (IonQ on Azure Quantum) is priced with error mitigation on, as it is by default there; mitigation=0 prices it switched off, which lowers its minimum per program. The other cloud's price list has no line for it.` }, 200, 300);
+      }
+      if (p === "/v1/quantum/hours") {
+        // A whole machine for some hours, and the H100s the same money rents.
+        const v = url.searchParams.get("hours"), hours = v == null || v === "" ? 24 : Number(v);
+        if (!Number.isInteger(hours) || hours < 1 || hours > 8760) return json({ error: "hours must be a whole number from 1 to 8760" }, 400, 0);
+        const qrow = await env.DB.prepare("SELECT v FROM kv WHERE k = 'quantum'").first().catch(() => null);
+        const gpu = (await latestIndex(env.DB).catch(() => null))?.gpus?.find((g) => g.gpu === "H100_SXM")?.index ?? null;
+        const t = quantumTable(qrow ? JSON.parse(String(qrow.v)) : null, null);
+        return json({ hours, h100SxmPerHour: gpu, rows: hoursTable(t.systems, hours, gpu), updatedAt: t.updatedAt ?? null, checked: t.checked,
+          note: "cost = perHour × hours at list price. hourKind reservation: the whole machine is yours for the hour, used or not. hourKind runtime: you pay only for the time your jobs run on the machine, so hours here are hours of running. Whether a machine is free for that many hours in a row is in no price list. h100s = how many H100 SXM GPUs the same money rents for the same hours at the FLOPX index, h100Hours = how many hours of one; null while there is no fresh index. A quantum hour and a GPU hour do different work: the comparison is of price only. Rates that need a yearly commitment, retired machines and machines without an hourly price in USD are left out. analog: true marks a machine that runs analog programs, not gate circuits." }, 200, 300);
       }
       if (p === "/v1/quantum/reserve") {
         // A run paid per task and shot against one reserved hour of the same machine.

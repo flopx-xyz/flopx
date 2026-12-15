@@ -31,7 +31,7 @@ import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { toPrices, toPush, gpuId, gpuName, UNKNOWN } from "../src/oracle.js";
 import { createNonce, verifyAndIssue, accountFor, parseMessage, tierFor, nextTier, LIMITS, HOLDER_MIN, PARTNERS, partnerTier, tokenBalance, betterTier } from "../src/access.js";
 import { privateKeyToAccount } from "viem/accounts";
-import { tasksFor, shotBill, breakEven, parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY, quantumHistory, AWS_HISTORY, reserveTable, machineSlug, machineKey } from "../src/quantum.js";
+import { hoursTable, tasksFor, shotBill, breakEven, parseBraket, quantumTable, diffBraket, appendLog, gateCost, OTHER, twoClouds, AWS_DEVICES, budgetBuys, budgetTable, sameMachine, withMitigation, cleanShare, cleanTable, cleanNeed, cleanCross, fitQubits, retiredSystems, analogSystems, FIDELITY, quantumHistory, AWS_HISTORY, reserveTable, machineSlug, machineKey } from "../src/quantum.js";
 import { buildPages, machines } from "../scripts/quantum-pages.mjs";
 import { readFileSync as readPage, existsSync as pageExists } from "node:fs";
 import { fileURLToPath as pagePath } from "node:url";
@@ -821,6 +821,18 @@ tests.push(
     eq([budgetBuys(aws("IonQ Forte"), 5).shots, budgetBuys(aws("IonQ Forte"), 5).needs], [0, 8.3], "fewer than 100 shots cannot be sent");
     const c = cleanTable(sys, 10000, 0, 0).find((r) => r.system === "AQT IBEX-Q1"); eq([c.tasks, c.cost], [5, 236.5]);
     const r = reserveTable(sys, 1, 100000).find((x) => x.system === "Rigetti Cepheus"); eq([r.sentAs, r.onDemand, r.breakEvenTasks], [2, 43.1, 191]);
+  }],
+  ["a whole quantum computer by the hour, and the same money in H100s", async () => {
+    const sys = quantumTable(null, null).systems, rows = hoursTable(sys, 24, 4);
+    eq(rows.map((r) => r.cost), [...rows.map((r) => r.cost)].sort((a, b) => a - b), "cheapest first");
+    const ceph = rows.find((r) => r.system === "Rigetti Cepheus" && r.via === "AWS Braket");
+    eq([ceph.cost, ceph.h100s, ceph.h100Hours, ceph.hourKind], [98400, 1025, 24600, "reservation"], "24 × 4,100; 4,100 / 4; 98,400 / 4");
+    eq(rows.filter((r) => r.hourKind === "runtime").map((r) => r.system), ["IBM Quantum (Pay-As-You-Go)", "Rigetti Cepheus"], "no rates that need a yearly commitment");
+    ok(!rows.some((r) => /Aria|Quantinuum|Pasqal/.test(r.system)), "retired, monthly and euro prices are left out");
+    eq([hoursTable(sys, 1)[0].h100s, hoursTable(sys, 1)[0].h100Hours], [null, null], "no GPU price, no comparison");
+    const env = { DB: stubDb() }, get = (qs) => handle(new Request("https://x.test/v1/quantum/hours" + qs), env);
+    const j = await (await get("?hours=72")).json(); eq([j.hours, j.rows[0].system, j.rows[0].cost, j.h100SxmPerHour], [72, "QuEra Aquila", 180000, null]);
+    eq([(await get("?hours=0")).status, (await get("?hours=1.5")).status, (await get("?hours=8761")).status, (await get("")).status], [400, 400, 400, 200]);
   }],
   ["book the machine or pay per shot: the on-demand bill against one reserved hour", async () => {
     const sys = quantumTable(null, null).systems, rows = reserveTable(sys, 10, 1000);

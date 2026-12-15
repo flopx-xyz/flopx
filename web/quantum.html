@@ -162,8 +162,16 @@
     <p class="small" id="qr-note" style="margin-top:16px">&nbsp;</p>
   </section>
 
+  <section class="sec" id="hours">
+    <div class="num-eb">08 / What do a few hours cost?</div>
+    <p style="max-width:820px">A whole quantum computer, rented by the hour. Type the hours and see the bill on every machine sold that way, and how long the same money would keep one H100 GPU running at today's FLOPX index.</p>
+    <div class="qc-f" style="grid-template-columns:minmax(0,220px);margin-top:18px"><div><label for="qo-h">Hours</label><input id="qo-h" inputmode="numeric" value="24"></div></div>
+    <div class="panel qc-list" id="qo-rows"><div class="mu" style="padding:20px 0">Loading…</div></div>
+    <p class="small" id="qo-note" style="margin-top:16px">&nbsp;</p>
+  </section>
+
   <section class="sec">
-    <div class="num-eb">08 / AWS Braket</div>
+    <div class="num-eb">09 / AWS Braket</div>
     <div class="panel" style="overflow-x:auto;overflow-y:hidden"><table>
       <thead><tr><th>QPU</th><th class="mono">Per task</th><th class="mono">Per shot</th><th class="mono">1 task × 1,000 shots</th><th class="mono">Reserved hour</th><th class="mono">Qubits</th><th class="mono">Hour per qubit</th></tr></thead>
       <tbody id="q-aws"><tr><td colspan="7" class="mu">Loading…</td></tr></tbody>
@@ -172,7 +180,7 @@
   </section>
 
   <section class="sec">
-    <div class="num-eb">09 / Price changes</div>
+    <div class="num-eb">10 / Price changes</div>
     <div id="qh" hidden>
       <div class="panel tw"><p class="tw-v" id="qh-v">&nbsp;</p><div id="qh-map"></div></div>
       <p class="small" id="qh-note" style="margin:16px 0 28px">&nbsp;</p>
@@ -182,7 +190,7 @@
   </section>
 
   <section class="sec">
-    <div class="num-eb">10 / IBM Quantum &amp; Azure Quantum</div>
+    <div class="num-eb">11 / IBM Quantum &amp; Azure Quantum</div>
     <div class="panel" style="overflow-x:auto;overflow-y:hidden"><table>
       <thead><tr><th>System</th><th>Via</th><th class="mono">Per hour</th><th>How it is billed</th></tr></thead>
       <tbody id="q-other"></tbody>
@@ -190,7 +198,7 @@
   </section>
 
   <section class="sec">
-    <div class="num-eb">11 / How to read this</div>
+    <div class="num-eb">12 / How to read this</div>
     <p><b>These are list prices, not a market.</b> GPU rentals change every few minutes as hosts compete; quantum providers publish one price list and change it rarely. That is why quantum prices are a reference table here and are not part of the GPU index or the on-chain oracle.</p>
     <p><b>An hour is not the same work.</b> "Reserved hour" is a whole QPU booked for you (Braket Direct); IBM and Azure Rigetti rates are QPU runtime converted to an hour. A QPU hour and a GPU hour do completely different jobs: you do not train or serve an LLM on a quantum computer. The H100 figure is there for scale only.</p>
     <p><b>Most real use is per task.</b> On AWS a job costs $0.30 per task plus a per-shot fee, so a 1,000-shot experiment costs from under a dollar to about $80 depending on the machine.</p>
@@ -331,6 +339,19 @@
         ? `Paid per shot, this run costs more than a reserved hour on ${over.map((r) => r.x.system).join(", ")}. A booking is cheaper there only if the whole run fits in the hours you book, and how many shots a machine takes in an hour depends on the machine and the circuit: no price list states it. `
         : `Pay per shot: on every machine this run costs less than one reserved hour. The closest is ${top.x.system}, at ${big(top.of)} of its hour. `)
         + `${n(t)} task${t === 1 ? "" : "s"} of ${n(sh)} shot${sh === 1 ? "" : "s"}. "h" is the on-demand bill counted in reserved hours. "Even at" is the shots from which paying per shot costs as much as the hour. AWS limits the shots in one task, so a run that large goes as many tasks, and each one's fee is counted. A reservation also gives you the machine without a queue; that is not priced here. Gates do not change these numbers: AWS bills the shot, not the gate. Other clouds do not sell both ways.`;
+    };
+    // 08: whole machines by the hour, and the same money in H100 hours (same rule as src/quantum.js hoursTable)
+    const span = (h) => { const d = h / 24, y = d / 365; const f = (v, w) => { const r = v < 10 ? Math.round(v * 10) / 10 : Math.round(v); return `${n(r)} ${w}${r === 1 ? "" : "s"}`; };
+      return y >= 1 ? f(y, "year") : d >= 2 ? f(d, "day") : f(h, "hour"); };
+    const hoursF = () => {
+      const h = Math.min(8760, int("qo-h", 1)), gpu = q.h100SxmPerHour;
+      const rows = q.systems.filter((x) => x.perHour > 0 && !x.retired && !x.commitment).map((x) => ({ x, cost: x.perHour * h })).sort((a, c) => a.cost - c.cost), top = rows[rows.length - 1];
+      $("qo-rows").innerHTML = rows.map(({ x, cost }) => `<div class="qc-row"><div class="qc-name">${esc(x.system)}<small>${esc(x.via)}</small></div>
+        <div class="qc-bar"><i style="width:${((cost / top.cost) * 100).toFixed(1)}%"></i></div>
+        <div class="qc-how">${n(h)} × ${usd(x.perHour)}, ${x.hourKind === "runtime" ? "billed while jobs run" : "reserved"}${gpu > 0 ? `<br>the same money: one H100 for ${span(cost / gpu)}` : ""}</div>
+        <div class="qc-n">${usd(cost, 0)}</div></div>`).join("");
+      const lo = rows[0];
+      $("qo-note").innerHTML = `${n(h)} hour${h === 1 ? "" : "s"}: ${usd(lo.cost, 0)} on ${esc(lo.x.system)} (${esc(lo.x.via)}), ${usd(top.cost, 0)} on ${esc(top.x.system)} (${esc(top.x.via)})${gpu > 0 ? `, ${usd(gpu * h, 2)} on one H100 SXM at ${usd(gpu, 2)} an hour` : ""}. List prices. A reserved hour is paid for whether you use it or not; a runtime hour counts only the time your jobs run. Whether a machine is free for that many hours in a row is in no price list. A quantum hour and a GPU hour do different work: this compares the price, not what you get. Rates that need a yearly commitment are left out, and so are machines with no hourly price in dollars. Data: <a class="acc" href="/v1/quantum/hours?hours=${h}">/v1/quantum/hours?hours=${h}</a>.`;
     };
     const budget = () => {
       const b = Number(String($("qb-usd").value).replace(",", ".").replace(/[^0-9.]/g, "")), t = int("qc-t", 1), g1 = nat("qc-g1", 0), g2 = nat("qc-g2", 0);
@@ -478,8 +499,8 @@
     };
     const calc0 = calc;
     $("qc-em").addEventListener("change", () => calcAll());
-    // the numbers typed in live in the address, so a circuit can be sent as a link: ?tasks=&shots=&g1=&g2=&em=0&usd=&clean=
-    const STATE = [["tasks", "qc-t", "10"], ["shots", "qc-s", "1000"], ["g1", "qc-g1", "40"], ["g2", "qc-g2", "20"], ["qubits", "qc-q", ""], ["usd", "qb-usd", "100"], ["clean", "qn-c", "1000"]];
+    // the numbers typed in live in the address, so a circuit can be sent as a link: ?tasks=&shots=&g1=&g2=&em=0&usd=&clean=&hours=
+    const STATE = [["tasks", "qc-t", "10"], ["shots", "qc-s", "1000"], ["g1", "qc-g1", "40"], ["g2", "qc-g2", "20"], ["qubits", "qc-q", ""], ["usd", "qb-usd", "100"], ["clean", "qn-c", "1000"], ["hours", "qo-h", "24"]];
     const link = () => { const p = new URLSearchParams();
       for (const [k, id, d] of STATE) { const v = String($(id).value).replace(/[ ,]/g, ""); if (v !== d && /^\d{1,10}(\.\d{1,2})?$/.test(v)) p.set(k, v); }
       if (!$("qc-em").checked) p.set("em", "0");
@@ -518,6 +539,7 @@
     $("qc-count").addEventListener("click", readQ);
     $("qc-ex").addEventListener("click", () => { $("qc-src").value = "OPENQASM 2.0;\ninclude \"qelib1.inc\";\n// Grover search on 3 qubits, one round\nqreg q[3];\ncreg c[3];\nh q;\n// the oracle marks 111\nh q[2]; ccx q[0],q[1],q[2]; h q[2];\n// diffusion\nh q; x q;\nh q[2]; ccx q[0],q[1],q[2]; h q[2];\nx q; h q;\nmeasure q -> c;"; readQ(); });
     $("qn-c").addEventListener("input", () => { need(); sync(); });
+    hoursF(); $("qo-h").addEventListener("input", () => { hoursF(); sync(); });
     $("qb-usd").addEventListener("input", sync);
     if (/^#[a-z]+$/.test(location.hash)) document.querySelector(location.hash)?.scrollIntoView({ behavior: "instant" });
     $("q-other").innerHTML = other.map((s) => `<tr><td>${mlink(s.system)}</td><td>${esc(s.via)}</td><td class="mono">${s.perHour ? usd(s.perHour) : s.perMonth ? usd(s.perMonth) + "/mo" : s.perHourEur ? "€" + Number(s.perHourEur).toLocaleString("en-US") : "–"}</td><td class="note">${esc(s.note)} · <a class="acc" href="${esc(s.source)}" target="_blank" rel="noopener">${esc(host(s.source))}</a>, checked ${esc(q.checked)}</td></tr>`).join("");

@@ -29,6 +29,13 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.66.0"><span class="ver">v0.66.0</span><time class="date" datetime="2026-12-15">2026-12-15</time></h2>
+    <ul>
+      <li><b>What do a few hours cost?</b> A new block on <a href="/quantum#hours">Quantum prices</a>: type a number of hours and see the bill on every quantum computer sold by the hour, and how long the same money would keep one H100 GPU running at the live FLOPX index. The hours stay in the address, so the answer can be sent as a link.</li>
+      <li><b>An example.</b> One reserved hour of Rigetti Cepheus on AWS is $4,100. With the H100 SXM at $3.75 an hour, that is 46 days of one GPU.</li>
+      <li><b>What it does not say.</b> The two do different work: this compares the price, not what you get. Whether a machine is free for many hours in a row is in no price list. Rates that need a yearly commitment and machines with no hourly price in dollars are left out.</li>
+      <li><b>In the API.</b> <code>/v1/quantum/hours?hours=24</code>.</li>
+    </ul>
     <h2 id="v0.65.2"><span class="ver">v0.65.2</span><time class="date" datetime="2026-12-15">2026-12-15</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/b3473e57fed7fc966f64cc139989f89ca1b66f40" target="_blank" rel="noopener">commit b3473e5</a></h2>
     <ul>
       <li><b>Corrected: big quantum runs are priced as several tasks.</b> AWS limits the shots in one task: 50,000 on Rigetti Cepheus, 20,000 on the IQM machines, 2,000 on AQT, 1,000 on QuEra. Our calculators priced a run of any size as one task and left out the $0.30 fee of every extra one. Now a run over the limit is split and each task pays its fee: 10,000 shots on AQT cost $236.50, not $235.30.</li>

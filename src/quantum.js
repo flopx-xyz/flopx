@@ -363,6 +363,22 @@ export function reserveTable(systems, tasks = 1, shots = 1000) {
 }
 
 /**
+ * Whole machines by the hour: what `hours` of each cost, and what the same money rents in H100s.
+ * Machines sold by the reserved hour or by runtime; retired ones and rates that need a yearly commitment are left out.
+ * h100s = GPUs for the same hours (the two hourly prices divided, so it does not depend on `hours`);
+ * h100Hours = hours of one GPU. Both null without a GPU price. Cheapest first.
+ * @param {object[]} systems  quantumTable().systems @param {number} [hours] @param {number|null} [gpuHour]  USD per H100 hour
+ */
+export function hoursTable(systems, hours = 24, gpuHour = null) {
+  return systems.filter((s) => !s.retired && !s.commitment && s.perHour > 0).map((s) => ({
+    system: s.system, via: s.via, hourKind: s.hourKind, ...(s.analog ? { analog: true } : {}),
+    perHour: s.perHour, cost: Math.round(s.perHour * hours * 100) / 100,
+    h100s: gpuHour > 0 ? Math.round(s.perHour / gpuHour) : null,
+    h100Hours: gpuHour > 0 ? Math.round((s.perHour * hours) / gpuHour) : null,
+  })).sort((a, b) => a.cost - b.cost);
+}
+
+/**
  * The same machine sold two ways: per task and shot (a + b per shot) and per gate with a minimum per program.
  * Returns where the cheaper one flips. Below minShots the per-task cloud is always cheaper, because the other
  * charges its minimum. Above it the per-gate cloud is cheaper while the gates of one shot cost less than
