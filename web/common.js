@@ -18,6 +18,16 @@
     ["fit.html", "Model fit"], ["ask.html", "Ask"], ["docs.html", "Docs"], ["roadmap.html", "Roadmap"], ["changelog.html", "Changelog"],
   ];
 
+  // Footer: every page in one of six short groups. A new page goes into the group whose question it answers.
+  const FOOT = [
+    ["Prices", [["index.html#board", "GPU prices"], ["markets.html", "Markets"], ["providers.html", "Providers"], ["availability.html", "Availability"], ["indices.html", "Indices"], ["volatility.html", "Volatility"], ["report.html", "Weekly report"]]],
+    ["Tools", [["calc.html", "Calculator"], ["fit.html", "Model fit"], ["check.html", "Price check"], ["receipt.html", "Receipt"], ["tokens.html", "Price of 1M tokens"], ["cloud.html", "Market vs cloud"], ["settlement.html", "Settlement price"]]],
+    ["Quantum", [["quantum.html", "Quantum prices"], ["quantum.html#hours", "By the hour"], ["quantum-cost.html", "Cost guide"], ["quantum-gap.html", "Quantum gap"]]],
+    ["Build", [["docs.html", "Docs"], ["docs.html#api", "API reference"], ["account.html", "API key"], ["ask.html", "Ask AI"], ["pro.html", "Paid tools"], ["widget.html", "Widget and badge"], ["build.html", "Use the oracle"]]],
+    ["Proof", [["why.html", "Why FLOPX"], ["verify.html", "Verify a price"], ["method-v4.html", "Method"], ["quality.html", "Data quality"], ["oracle.html", "Oracle record"], ["contracts.html", "Contracts"], ["status.html", "Status"]]],
+    ["Project", [["token.html", "$XFLOP"], ["numbers.html", "Numbers"], ["roadmap.html", "Roadmap"], ["changelog.html", "Changelog"], ["https://ponsfamily.com/launchpad/0x82b9519671c05e39f12b67197a6a4f14ead3116d", "Pons"], ["https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da", "DexScreener"]]],
+  ];
+
   const usd = (x) => (x == null || !Number.isFinite(x) ? "—" : "$" + (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(2) : x.toFixed(x < 1 ? 3 : 2)));
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const pname = (p) => PROVIDER_NAMES[p] || p;
@@ -110,6 +120,9 @@
       <div class="row"><span class="mu">FLOPX index</span><div class="track"><div class="bar" style="width:${(g.index / max) * 100}%;background:var(--ink)"></div></div><span class="mono">${usd(g.index)}</span></div></div>`;
   }
 
+  const GH_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>`;
+  const X_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.9 1.5h3.68l-8.04 9.19L24 22.5h-7.4l-5.8-7.58-6.63 7.58H.48l8.6-9.83L0 1.5h7.59l5.24 6.93 6.07-6.93Zm-1.29 18.8h2.04L6.48 3.6H4.29l13.32 16.7Z"/></svg>`;
+
   function header(active) {
     const el = document.getElementById("site-header");
     if (!el) return;
@@ -117,7 +130,7 @@
     el.innerHTML = `<div class="wrap navin">
       <a class="logo" href="index.html"><img src="logo.svg" alt="" width="26" height="26"><span>FLOPX</span></a>
       <nav>${NAV.map(([href, label]) => `<a href="${href}"${label === active ? ' class="on"' : ""}>${label}</a>`).join("")}</nav>
-      <div class="cta"><button type="button" class="btn ghost themebtn" id="themebtn" aria-label="Switch theme"></button><a class="btn ghost xbtn" href="${X_URL}" target="_blank" rel="noopener" aria-label="FLOPX on X">𝕏</a><a class="btn ghost" href="token.html">$XFLOP</a><a class="btn solid" href="docs.html">Use the API</a></div></div>`;
+      <div class="cta"><button type="button" class="btn ghost themebtn" id="themebtn" aria-label="Switch theme"></button><a class="icbtn" href="${GH_URL}" target="_blank" rel="noopener" aria-label="FLOPX on GitHub">${GH_ICON}</a><a class="icbtn" href="${X_URL}" target="_blank" rel="noopener" aria-label="FLOPX on X">${X_ICON}</a><a class="btn ghost" href="token.html">$XFLOP</a><a class="btn solid" href="docs.html">Use the API</a></div></div>`;
     themeButton();
   }
 
@@ -139,8 +152,6 @@
     const el = document.getElementById("site-footer");
     if (!el) return;
     const CA = "0x82b9519671c05e39f12b67197a6a4f14ead3116d";
-    const GH_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>`;
-    const X_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.9 1.5h3.68l-8.04 9.19L24 22.5h-7.4l-5.8-7.58-6.63 7.58H.48l8.6-9.83L0 1.5h7.59l5.24 6.93 6.07-6.93Zm-1.29 18.8h2.04L6.48 3.6H4.29l13.32 16.7Z"/></svg>`;
     el.innerHTML = `
       <section class="fcta"><div class="wrap fcta-in">
         <div><h2 class="fcta-h">Need a GPU price?<br>Read it in one call.</h2><p>Type a GPU. Get the fair price, the range and the sources.</p></div>
@@ -151,10 +162,7 @@
         <div class="fbrand"><a class="logo" href="index.html"><img src="logo.svg" alt="" width="28" height="28"><span>FLOPX</span></a>
           <p>One verifiable price per GPU-hour from open GPU marketplaces. Built for AI agents and smart contracts.</p>
           <div class="fsoc"><a href="${GH_URL}" target="_blank" rel="noopener" aria-label="GitHub">${GH_ICON}</a><a href="${X_URL}" target="_blank" rel="noopener" aria-label="X">${X_ICON}</a></div></div>
-        <div><b>Index</b><a href="index.html#board">Board</a><a href="markets.html">Markets</a><a href="index.html#heat">Heatmap</a><a href="availability.html">Availability</a><a href="index.html#calc">Calculator</a><a href="fit.html">Model fit</a><a href="receipt.html">Receipt</a><a href="tokens.html">Token prices</a></div>
-        <div><b>Build</b><a href="docs.html">Docs</a><a href="docs.html#api">API reference</a><a href="docs.html#x402">Pay per answer</a><a href="widget.html">Widget and badge</a><a href="account.html">API key</a><a href="ask.html">Ask AI</a></div>
-        <div><b>Token</b><a href="token.html">$XFLOP</a><a href="https://dexscreener.com/robinhood/0xe03e5d6616b7533662d3337654664229bb3e50b598c0ef116dc40dbace8945da" target="_blank" rel="noopener">DexScreener</a><a href="https://ponsfamily.com/launchpad/${CA}" target="_blank" rel="noopener">Pons</a><a href="docs.html#oracle">Oracle</a></div>
-        <div><b>FLOPX</b><a href="why.html">Why FLOPX</a><a href="indices.html">Indices</a><a href="providers.html">Providers</a><a href="numbers.html">Numbers</a><a href="report.html">Weekly report</a><a href="settlement.html">Settlement price</a><a href="cloud.html">Open market vs cloud</a><a href="check.html">Price check</a><a href="quantum.html">Quantum prices</a><a href="quantum-cost.html">Quantum cost guide</a><a href="quantum-gap.html">Quantum gap</a><a href="volatility.html">Volatility</a><a href="method-v4.html">Method v4</a><a href="calc.html">Calculator</a><a href="pro.html">Paid tools</a><a href="roadmap.html">Roadmap</a><a href="changelog.html">Changelog</a><a href="status.html">Status</a><a href="quality.html">Data quality</a><a href="verify.html">Verify</a><a href="oracle.html">Oracle tracking</a><a href="contracts.html">Contracts</a><a href="build.html">Build on the oracle</a><a href="${GH_URL}" target="_blank" rel="noopener">GitHub</a><a href="${X_URL}" target="_blank" rel="noopener">X</a></div>
+        ${FOOT.map(([t, l]) => `<div><b>${t}</b>${l.map(([href, label]) => `<a href="${href}"${/^http/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${label}</a>`).join("")}</div>`).join("")}
       </div>
       <div class="fbar"><div class="wrap fbar-in">
         <div class="fca"><b>$XFLOP CA</b><code>${CA}</code><button type="button" id="fca-copy">Copy</button></div>

@@ -134,7 +134,7 @@ function page(m, all) {
 <link rel="stylesheet" href="premium.css">
 <link rel="stylesheet" href="extras.css">
 <link rel="stylesheet" href="lux.css?v=11">
-<link rel="stylesheet" href="glass.css?v=1">
+<link rel="stylesheet" href="glass.css?v=2">
 <script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 <style>

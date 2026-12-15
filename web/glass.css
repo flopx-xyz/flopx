@@ -204,3 +204,14 @@ td .bar{background:rgba(var(--w),.1)!important}td .bar i{background:var(--wl)!im
 @media (max-width:640px){.navin{gap:0 8px!important;align-content:center}nav{padding:8px 4px 10px!important}.hb{overflow:hidden}}
 /* the page fades out under the floating header instead of showing above it */
 .nav::before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,var(--bg) 50%,transparent)}
+/* footer: the mark on the left, six short groups beside it */
+.fgrid{grid-template-columns:minmax(210px,1.5fr) repeat(6,minmax(0,1fr));gap:40px 26px}
+.fgrid b{margin-bottom:4px}
+@media (max-width:1060px){.fgrid{grid-template-columns:repeat(3,1fr)}.fbrand{grid-column:1/-1}.fbrand p{max-width:460px}}
+@media (max-width:640px){.fgrid{grid-template-columns:1fr 1fr;gap:34px 22px}}
+/* GitHub and X in the header: the same plain icons as in the footer */
+.navin .cta{align-items:center}
+.icbtn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:42px;border-radius:12px;color:var(--muted);transition:color .2s,background .2s}.icbtn:hover{color:var(--text);background:rgba(var(--w),.07)}
+.icbtn+.btn{margin-left:4px}.themebtn+.icbtn{margin-left:2px}
+@media (min-width:901px) and (max-width:1160px){.navin .cta a.btn.ghost{display:none}}
+@media (max-width:640px){.icbtn{width:32px;height:36px}.navin .cta{gap:2px!important}.icbtn svg{width:18px;height:18px}}

@@ -131,7 +131,9 @@
   }
 
   const redraw = []; let rz;
-  addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => redraw.forEach((f) => f()), 160); });
+  const again = () => { clearTimeout(rz); rz = setTimeout(() => redraw.forEach((f) => f()), 160); };
+  addEventListener("resize", again);
+  if ("ResizeObserver" in window) { let w = 0; new ResizeObserver(([e]) => { const n = Math.round(e.contentRect.width); if (w && n !== w) again(); w = n; }).observe($("scene")); }
   const fonts = document.fonts?.ready ?? Promise.resolve(), get = (p) => fetch(p).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   Promise.all([FX.load(), fonts]).then(([{ data: D, live }]) => {
     if (!D?.gpus?.length) return;
