@@ -1820,6 +1820,8 @@ tests.push(
     eq((await post({ "x-siro-secret": "" }, undefined, { DB: stubDb() })).status, 401, "no secret set: closed");
     eq((await post({ "x-siro-secret": "undefined" }, undefined, { DB: stubDb() })).status, 401);
     eq((await post({ "x-siro-secret": "s3" })).status, 503, "open, empty db");
+    for (const stored of ["s3\n", " s3 ", "s3\r\n"]) eq((await post({ "x-siro-secret": "s3" }, undefined, { DB: stubDb(), SIRO_SECRET: stored })).status, 503, "a pasted space or line break does not lock the gateway out");
+    eq((await post({ "x-siro-secret": "s3" }, undefined, { DB: stubDb(), SIRO_SECRET: " \n" })).status, 401, "a blank secret stays closed");
     for (const b of ["", "[]", "{}", '{"model":"nope"}', '{"model":"constructor"}', '{"gb":-1}', '{"model":"mistral-7b","ctx":1}', '{"model":"mistral-7b","batch":1.5}']) eq((await post({ "x-siro-secret": "s3" }, b)).status, 400, b);
     eq((await handle(new Request("https://x.test/v1/siro/fit"), env)).status, 405);
     const req = (h) => new Request("https://x.test/", { method: "POST", headers: h, body: '{"model":"mistral-7b"}' });

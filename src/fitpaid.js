@@ -104,8 +104,12 @@ export function detailedFit(input, data, hourly, now) {
   };
 }
 
-/** Compares digests, so the time taken says nothing about the secret. */
+/**
+ * Compares digests, so the time taken says nothing about the secret. Spaces and line breaks around the stored
+ * value are dropped: a secret pasted into a dashboard easily gains one, and a header never carries it.
+ */
 export async function secretMatches(given, secret) {
+  given = given?.trim(); secret = secret?.trim();
   if (!given || !secret) return false;
   const d = async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
   const [a, b] = await Promise.all([d(given), d(secret)]);
