@@ -24,6 +24,8 @@ export const QUANT = { fp16: 2, fp8: 1, int8: 1, int4: 0.5 };
 const OVERHEAD = 1.1; // activations, CUDA context, fragmentation
 const USABLE = 0.92; // share of a GPU's VRAM a serving stack can use
 const COUNTS = [1, 2, 4, 8];
+/** Cards under 24 GB are offered one or two at a time: splitting a model over four or eight of them is not a setup people rent. */
+const maxCount = (vram) => (vram < 24 ? 2 : 8);
 
 /**
  * Memory needed to serve a model, in GB.
@@ -38,13 +40,13 @@ export function requiredGb(m, { quant = "fp16", ctx = 8192, batch = 1 } = {}) {
 
 /**
  * Cheapest setups that fit `needGb`, from index rows ({gpu,label,vram,index,available}).
- * A setup is n identical GPUs (1, 2, 4 or 8). Setups with known availability below n are marked, not dropped.
+ * A setup is n identical GPUs (1, 2, 4 or 8; 1 or 2 for cards under 24 GB). Setups with known availability below n are marked, not dropped.
  * @returns {{gpu:string,label:string,count:number,vram:number,perHour:number,perMonth:number,available:number|null,rentableNow:boolean|null}[]}
  */
 export function fit(rows, needGb, { limit = 8 } = {}) {
   const out = [];
   for (const g of rows) {
-    const n = COUNTS.find((c) => c * g.vram * USABLE >= needGb);
+    const n = COUNTS.find((c) => c <= maxCount(g.vram) && c * g.vram * USABLE >= needGb);
     if (!n) continue;
     const perHour = n * g.index;
     out.push({

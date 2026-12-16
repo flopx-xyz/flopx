@@ -1,6 +1,6 @@
 // Cloudflare Worker: cron collector + read-only public API + static site.
 import { collect } from "./collect.js";
-import { GPUS, GPU_BY_ID, HEADLINE } from "./gpus.js";
+import { GPUS, GPU_BY_ID, HEADLINE, onOracle } from "./gpus.js";
 import { METHOD_VERSION, SMOOTH_MS, HOLD_MS, smooth } from "./indexer.js";
 import { buildQuality, qualitySnapshot } from "./quality.js";
 import { tokenPrices } from "./tokens.js";
@@ -107,6 +107,8 @@ async function latestIndex(db) {
     gpus: rows
       .map((r) => ({
         gpu: r.gpu, label: GPU_BY_ID[r.gpu]?.label ?? r.gpu, vram: GPU_BY_ID[r.gpu]?.vram, tier: GPU_BY_ID[r.gpu]?.tier,
+        // is this price written to the oracle contracts too, or only published here
+        oracle: onOracle(r.gpu),
         index: r.idx, min: r.min, max: r.max, providers: r.providers, offers: r.offers,
         available: r.available ?? null,
         // GPUs listed and free at each provider in this run; free is null where a provider does not report it
@@ -442,7 +444,7 @@ export async function handle(request, env, fetchFn = fetch) {
         return json({ gpu: id, label: GPU_BY_ID[id].label, range, step: bucket ? "1h" : "5m", ...providerSeries(results ?? [], bucket) }, 200, 300);
       }
       if (p === "/v1/baskets") return json(await baskets(env.DB), 200, 300);
-      if (p === "/v1/gpus") return json({ gpus: GPUS, headline: HEADLINE }, 200, 3600);
+      if (p === "/v1/gpus") return json({ gpus: GPUS.map((g) => ({ ...g, oracle: onOracle(g.id) })), headline: HEADLINE }, 200, 3600);
       if (p === "/v1/check") {
         // Where a quoted price sits among the offers of the latest run. One row of raw_runs, plus the current index.
         const gpu = findGpuId(url.searchParams.get("gpu")), price = Number(url.searchParams.get("price"));
@@ -526,7 +528,7 @@ export async function handle(request, env, fetchFn = fetch) {
         const idx = await latestIndex(env.DB);
         if (!idx) return json({ error: "no data yet" }, 503, 0);
         const days = Number(url.searchParams.get("days")) || 1, now = Date.now();
-        const t = await tracking(env.DB, idx.gpus.map((g) => ({ gpu: g.gpu, label: g.label })), now, days);
+        const t = await tracking(env.DB, idx.gpus.filter((g) => onOracle(g.gpu)).map((g) => ({ gpu: g.gpu, label: g.label })), now, days);
         const fails = await env.DB.prepare("SELECT v FROM kv WHERE k = 'oracle_fails'").first().catch(() => null);
         return json({ oracle: env.ORACLE_ADDRESS || null, ...t, failedAttempts: failuresIn(fails ? JSON.parse(String(fails.v)) : null, Date.parse(t.from), now) }, 200, 300);
       }

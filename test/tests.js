@@ -89,6 +89,9 @@ export const tests = [
       ["H100 80GB HBM3", 80, "H100_SXM"], ["RTX 6000 Ada Generation", 48, "RTX6000_ADA"], ["B300 SXM6 AC", 288, "B300"],
       ["RTX PRO 6000 Blackwell Server Edition", 96, "RTX_PRO_6000"], ["GB300", 288, null], ["RTX A6000", 48, null],
       ["RTXPRO6000 PCIe", 96, "RTX_PRO_6000"], ["A40 PCIe", 48, "A40"], ["A4000 PCIe", 16, null], ["GH200 PCIe", 96, null], ["A100 80G PCIe", 80, "A100_PCIE"], ["A100 40G SXM4", 40, "A100_40G"],
+      ["RTX 3060", 12, "RTX3060"], ["rtx3060 PCIe", 12, "RTX3060"], ["NVIDIA 3060", undefined, "RTX3060"], ["RTX 3060", 8, null], ["RTX 3060 8GB", undefined, null], ["rtx3060ti PCIe", 8, null], ["RTX 3060 Ti", 8, null],
+      ["RTX 4070", 12, "RTX4070"], ["NVIDIA GeForce RTX 4070", 12, "RTX4070"], ["RTX 4070 Ti", 12, null], ["RTX 4070 SUPER", 12, null], ["RTX 4070 Ti SUPER", 16, null], ["RTX 4070 Laptop GPU", 8, null],
+      ["RTX 5070", 12, "RTX5070"], ["RTX 5070 Ti", 16, null], ["RTX 5080", 16, "RTX5080"], ["RTX 4060", 8, null], ["RTX 3080", 10, null],
     ];
     for (const [raw, vram, want] of cases) eq(normalizeGpu(raw, vram), want, `normalizeGpu(${raw})`);
   }],
@@ -1797,6 +1800,19 @@ tests.push(
     eq(r.supply.a.listed, 12); eq(r.supply.a.free, 8);
     eq(r.supply.b.listed, 3); eq(r.supply.b.free, null); // b does not report availability
     eq(r.offers, 15); eq(r.available, 8);
+  }],
+  ["nosana: an RTX 3060 counts only when the market says 12 GB", () => {
+    const m = (name, type, vram) => ({ name, type, usd_reward_per_hour: 0.05, network_fee_percentage: 10, metadata: vram ? [{ key: "vram", value: vram }] : [] });
+    eq(nosana.parse([m("NVIDIA 3060", "PREMIUM", "8GB"), m("NVIDIA 3060 Community", "COMMUNITY")]).length, 0);
+    eq(nosana.parse([m("NVIDIA 3060", "PREMIUM", "12GB"), m("NVIDIA 4070 Community", "COMMUNITY")]).map((o) => o.gpu).join(), "RTX3060,RTX4070");
+  }],
+  ["mid-range cards: in the index, never in an oracle push, at most two in a fit", () => {
+    const mk = (gpu, index) => ({ gpu, index, min: index, max: index, providers: 2, available: 9 });
+    const ids = toPrices([mk("H100_SXM", 2.5), mk("RTX3060", 0.08), mk("RTX4070", 0.1), mk("RTX5070", 0.15), mk("RTX5080", 0.2), mk("IDX_COMPUTE", 98)], Date.now()).map((x) => x.gpu);
+    eq(ids.join(), "H100_SXM,IDX_COMPUTE");
+    const rows = [{ gpu: "RTX3060", label: "RTX 3060", vram: 12, index: 0.05, available: 9 }, { gpu: "RTX3090", label: "RTX 3090", vram: 24, index: 0.17, available: 9 }];
+    eq(fit(rows, 20).find((s) => s.gpu === "RTX3060").count, 2);
+    eq(fit(rows, 40).map((s) => s.gpu).join(), "RTX3090", "four small cards are not a setup");
   }],
   ["siro fit: one marketplace must fill the setup, held prices are not recommended", () => {
     const now = METHOD_SINCE + 20 * 3_600_000, data = { updatedAt: "x", providers: [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }], gpus: [

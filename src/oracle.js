@@ -4,6 +4,7 @@
 import { createPublicClient, custom, defineChain, encodeFunctionData, parseAbi, stringToHex, hexToString } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { RPC, rpc } from "./swaps.js";
+import { onOracle } from "./gpus.js";
 
 // The public RPC rate-limits Cloudflare egress; send one call at a time with backoff (swaps.rpc).
 const transport = custom({
@@ -42,10 +43,10 @@ export const gpuId = (id) => stringToHex(id, { size: 32 });
 export const gpuName = (b) => hexToString(b, { size: 32 }).replace(/\0+$/, "");
 const e6 = (x) => BigInt(Math.round(x * 1e6));
 
-/** Index rows of one run -> contract Price structs. */
+/** Index rows of one run -> contract Price structs. GPUs the catalog marks oracle: false are left out. */
 export function toPrices(rows, atMs) {
   const updatedAt = Math.floor(atMs / 1000);
-  return rows.filter((r) => r.index > 0).map((r) => ({
+  return rows.filter((r) => r.index > 0 && onOracle(r.gpu)).map((r) => ({
     gpu: r.gpu,
     id: gpuId(r.gpu),
     price: { price: e6(r.index), min: e6(r.min ?? r.index), max: e6(r.max ?? r.index), updatedAt, providers: Math.min(r.providers ?? 0, 65535), available: r.available == null ? UNKNOWN : Math.min(r.available, UNKNOWN - 1) },

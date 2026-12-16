@@ -10,7 +10,7 @@
         ["done", "Open-market collectors", "Akash, Lium, Nosana and Spheron, every 5 minutes, only sources whose terms allow it"],
         ["done", "Index method v1", "Median of provider medians, outliers, spot and MIG out", "docs.html#method"],
         ["done", "Index method v2", "Each provider smoothed over one hour, so one run cannot jump the index", "docs.html#method"],
-        ["done", "19-GPU catalog", "RTX 3090 to B300, one id per chip across providers"],
+        ["done", "23-GPU catalog", "RTX 3060 to B300, one id per chip across providers"],
         ["done", "Public API", "Index, history and OHLC candles. No key, CORS open", "docs.html#api"],
         ["done", "Live availability", "Listed vs rentable right now, for every GPU", "index.html#board"],
         ["done", "Markets terminal", "Candles, provider depth, index tape, movers", "markets.html"],

@@ -9,13 +9,15 @@
 - GET https://flopx.xyz/v1/history/{gpu}?range=24h|7d|30d|90d : points as [timestamp_ms, price]. Also moves: indexChange (first to last, %), likeForLike (median of each marketplace's own change, %), sourceChanges (when a marketplace joined or left the index and how far that step moved it). Quote likeForLike, not indexChange, when asked how much prices moved.
 - GET https://flopx.xyz/v1/fit?model={id}&quant=fp16|fp8|int8|int4&ctx={tokens}&batch={n} (or ?gb={memory}) : memory needed (needGb: weights, kv, total) and setups: cheapest n x GPU (n = 1,2,4,8) that fit, with perHour, perMonth, available, rentableNow. Rentable setups come first.
 - GET https://flopx.xyz/v1/models : model ids for /v1/fit (llama-3.1-8b, llama-3.1-70b, llama-3.1-405b, qwen2.5-32b, qwen2.5-72b, mistral-7b, mixtral-8x7b, gemma-2-27b, deepseek-v3, flux.1-dev).
-- GET https://flopx.xyz/v1/gpus : catalog of GPU ids with label, vram, tier.
+- GET https://flopx.xyz/v1/gpus : catalog of GPU ids with label, vram, tier, oracle (is it written on-chain).
 - OpenAPI 3.1: https://flopx.xyz/openapi.json
 - MCP server (stdio, no key): https://github.com/flopx-xyz/flopx/tree/main/mcp
 
 ## GPU ids
 
-B300, B200, H200, H200_NVL, H100_SXM, H100_PCIE, H100_NVL, A100_SXM, A100_PCIE, A100_40G, MI300X, L40S, L40, A40, RTX_PRO_6000, RTX6000_ADA, RTX5090, RTX4090, RTX3090
+B300, B200, H200, H200_NVL, H100_SXM, H100_PCIE, H100_NVL, A100_SXM, A100_PCIE, A100_40G, MI300X, L40S, L40, A40, RTX_PRO_6000, RTX6000_ADA, RTX5090, RTX4090, RTX3090, RTX5080, RTX5070, RTX4070, RTX3060
+
+RTX5080, RTX5070, RTX4070 and RTX3060 are in the index but not in the oracle contracts (oracle: false). Few GPUs stand behind their prices: check providers and offers.
 
 ## How to answer GPU price questions
 

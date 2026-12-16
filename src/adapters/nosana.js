@@ -3,7 +3,8 @@
 // One market = one GPU class with one fixed price. The renter pays the host reward plus the network fee,
 // so price = usd_reward_per_hour * (1 + network_fee_percentage / 100).
 // Skipped: markets without a USD price, reserved/enterprise pools, confidential-computing variants
-// (TEE, CC, SOC2: a different product), and bare "H100" / "A100 80GB" whose form factor (SXM vs PCIe) is not stated.
+// (TEE, CC, SOC2: a different product), bare "H100" / "A100 80GB" whose form factor (SXM vs PCIe) is not stated,
+// and an RTX 3060 whose memory (8 or 12 GB) is not stated.
 // Nosana does not publish free-node counts in this feed, so availability is left unknown.
 import { normalizeGpu } from "../gpus.js";
 
@@ -27,6 +28,7 @@ export function parse(json) {
     if (SKIP.test(label) || AMBIGUOUS.test(label)) continue;
     const n = Number(label.match(/\((\d+)x\)/i)?.[1]) || 1; // "Pro 6000 (6x)" is a 6-GPU bundle
     const vram = parseInt((m.metadata || []).find((x) => x.key === "vram")?.value ?? "", 10);
+    if (/\b3060\b/.test(label) && !vram) continue; // sold with 8 or 12 GB: the market has to say which
     const gpu = normalizeGpu(label.replace(/\(\d+x\)/i, ""), vram ? vram / n : undefined);
     if (!gpu) continue;
     const fee = Number(m.network_fee_percentage) || 0;

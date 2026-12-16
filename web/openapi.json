@@ -1599,7 +1599,11 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["csv", "json", "lines"],
+              "enum": [
+                "csv",
+                "json",
+                "lines"
+              ],
               "default": "csv"
             },
             "description": "csv: raw text/csv. json: a JSON object with the CSV in one text field, csv. lines: the same object with the rows as an array of strings, lines, and no header line. With json or lines, gpu=all covers 30 days, not 90."
@@ -1942,7 +1946,18 @@
         "summary": "A whole quantum computer for some hours: the bill on each machine sold by the hour, and the H100 GPUs the same money rents",
         "operationId": "quantumHours",
         "parameters": [
-          { "name": "hours", "in": "query", "required": false, "description": "Whole hours.", "schema": { "type": "integer", "minimum": 1, "maximum": 8760, "default": 24 } }
+          {
+            "name": "hours",
+            "in": "query",
+            "required": false,
+            "description": "Whole hours.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8760,
+              "default": 24
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -1959,9 +1974,42 @@
         "summary": "Book the machine or pay per shot: a run's on-demand bill against one reserved hour of the same quantum computer (AWS Braket)",
         "operationId": "quantumReserve",
         "parameters": [
-          { "name": "tasks", "in": "query", "required": false, "description": "Tasks (programs) in the run.", "schema": { "type": "integer", "minimum": 1, "maximum": 1000000, "default": 1 } },
-          { "name": "shots", "in": "query", "required": false, "description": "Shots per task.", "schema": { "type": "integer", "minimum": 1, "maximum": 1000000000, "default": 1000 } },
-          { "name": "qubits", "in": "query", "required": false, "description": "Qubits the circuit needs; machines with fewer are left out and listed in tooSmall.", "schema": { "type": "integer", "minimum": 0, "maximum": 100000, "default": 0 } }
+          {
+            "name": "tasks",
+            "in": "query",
+            "required": false,
+            "description": "Tasks (programs) in the run.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "shots",
+            "in": "query",
+            "required": false,
+            "description": "Shots per task.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000,
+              "default": 1000
+            }
+          },
+          {
+            "name": "qubits",
+            "in": "query",
+            "required": false,
+            "description": "Qubits the circuit needs; machines with fewer are left out and listed in tooSmall.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -2439,7 +2487,11 @@
           "RTX6000_ADA",
           "RTX5090",
           "RTX4090",
-          "RTX3090"
+          "RTX3090",
+          "RTX5080",
+          "RTX5070",
+          "RTX4070",
+          "RTX3060"
         ]
       },
       "CatalogGpu": {
@@ -2462,6 +2514,10 @@
               "workstation",
               "consumer"
             ]
+          },
+          "oracle": {
+            "type": "boolean",
+            "description": "Is this price written to the oracle contracts on Robinhood Chain. false = published here only"
           }
         }
       },
@@ -2594,6 +2650,10 @@
               "null"
             ],
             "description": "Percent change vs about 24h ago"
+          },
+          "oracle": {
+            "type": "boolean",
+            "description": "Is this price written to the oracle contracts on Robinhood Chain. false = published here only"
           }
         }
       },
