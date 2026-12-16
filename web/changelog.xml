@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Tue, 15 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 16 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.69.1: Fixed</title>
+<link>https://flopx.xyz/changelog#v0.69.1</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.69.1</guid>
+<pubDate>Wed, 16 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Fixed: a space or line break around the stored gateway key no longer locks out paid calls for the detailed model fit.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/bed0a4ad7ce8910876bf91d82869e4aba2e3ea5e"&gt;Commit bed0a4a&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.69.0: A detailed model fit, made to be sold per call</title>
 <link>https://flopx.xyz/changelog#v0.69.0</link>
