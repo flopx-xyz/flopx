@@ -8,10 +8,17 @@
 <language>en</language>
 <lastBuildDate>Wed, 16 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.70.0: Four mid-range cards in the index</title>
+<link>https://flopx.xyz/changelog#v0.70.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.70.0</guid>
+<pubDate>Wed, 16 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Four mid-range cards in the index. RTX 5080, RTX 5070, RTX 4070 and RTX 3060 (12 GB): price, history and offers per marketplace, every 5 minutes, like the others. Ti, SUPER and laptop chips are different GPUs and stay out, and an RTX 3060 counts only where the marketplace says 12 GB.&lt;/p&gt;&lt;p&gt;Thin markets, said plainly. Few GPUs stand behind these four prices, so the oracle contracts do not carry them. Each row in /v1/index and /v1/gpus now has oracle: true or false.&lt;/p&gt;&lt;p&gt;Model fit offers cards under 24 GB one or two at a time, not eight in a row.&lt;/p&gt;&lt;p&gt;Rent the card or buy the job. The token price page links to the per-job prices of Idlex, a GPU network on the same chain.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/825637d975c7d9f33a4055e44bae147e0bec9c1d"&gt;Commit 825637d&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.69.1: Fixed</title>
 <link>https://flopx.xyz/changelog#v0.69.1</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.69.1</guid>
-<pubDate>Wed, 16 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Wed, 16 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;Fixed: a space or line break around the stored gateway key no longer locks out paid calls for the detailed model fit.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/bed0a4ad7ce8910876bf91d82869e4aba2e3ea5e"&gt;Commit bed0a4a&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
