@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Widget and badge · put a live GPU price on your site · FLOPX</title>
-<meta name="description" content="A live GPU price for your site, docs or README: a card you embed with one line of HTML, or an image badge that works in Markdown. Free, no key, updates on its own.">
+<meta name="description" content="A live GPU price for your site, docs or README: a card, an image badge, or a badge that compares your own rate with the market. Free, no key, updates on its own.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
@@ -31,6 +31,12 @@
 .snip button{position:absolute;right:10px;bottom:10px;font:500 14px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text);border:1px solid var(--border);border-radius:999px;padding:5px 12px;background:none;cursor:pointer}
 .snip button:hover{border-color:var(--text)}
 .bstage{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px;padding:18px;border:1px dashed var(--border);border-radius:14px}
+.yp{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:18px}
+.yp label{font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.yp input{display:block;margin-top:6px;width:200px;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:16px var(--mono)}
+.yp input:focus{outline:none;border-color:var(--text)}
+.yp span{font:16px/1.5 var(--body,inherit);color:var(--muted);padding-bottom:10px}
+.bstage img{max-width:100%}
 @media (max-width:820px){.two{grid-template-columns:1fr}.stage iframe{width:100%}}
 </style>
 </head>
@@ -72,6 +78,19 @@
       <div class="snip"><div class="lb">Markdown</div><pre id="b-md"></pre><button type="button" data-copy="b-md">Copy</button></div>
       <div class="snip"><div class="lb">HTML</div><pre id="b-html"></pre><button type="button" data-copy="b-html">Copy</button></div>
     </div>
+  </section>
+
+  <section class="sec" id="your-price">
+    <div class="num-eb">04 / Your price against the market</div>
+    <div class="panel pt">
+      <h3>You rent out GPUs? Show how your price compares</h3>
+      <p>Put your hourly rate in the address and the badge says how far it is from the index right now. It opens the full price check, so a buyer can see every offer behind it.</p>
+      <div class="yp"><label>Your price, USD per GPU-hour<input id="y-price" inputmode="decimal" autocomplete="off"></label><span id="y-note" role="status"></span></div>
+      <div class="bstage" id="y-stage"><img id="y-img" alt="" height="24"></div>
+      <div class="snip"><div class="lb">Markdown</div><pre id="y-md"></pre><button type="button" data-copy="y-md">Copy</button></div>
+      <div class="snip"><div class="lb">HTML</div><pre id="y-html"></pre><button type="button" data-copy="y-html">Copy</button></div>
+      <p><b>It goes both ways.</b> When the market gets cheaper than you, the badge says so: "12% above index". It shows the price in its address, so change that when your rate changes. We do not check that you rent at that price; a buyer sees it next to your own.</p>
+    </div>
     <p class="mu small" style="margin-top:16px">The price is the FLOPX index: the median across marketplaces, recomputed every 5 minutes. How it is made: <a class="acc" href="docs.html#method">method</a>. Need the number itself? <code>GET /v1/index</code>, free.</p>
   </section>
 </main>
@@ -98,11 +117,28 @@
     $("b-md").textContent = `[![${s.label} price, FLOPX index](${ORIGIN}/badge/${s.gpu}.svg${bth})](${ORIGIN}/gpu?id=${s.gpu})`;
     $("b-html").textContent = `<a href="${ORIGIN}/gpu?id=${s.gpu}"><img src="${ORIGIN}/badge/${s.gpu}.svg${bth}" alt="${s.label} price, FLOPX index" height="24"></a>`;
   }
+  // "Your price": starts at the index of the chosen GPU, then keeps what was typed for it.
+  let index = {};
+  const read = () => { const v = $("y-price").value.trim().replace(",", ".").replace(/^\$/, ""); return /^\d{1,5}(\.\d{1,6})?$/.test(v) && Number(v) >= 0.001 && Number(v) <= 10000 ? (/\.\d\d/.test(v) ? v : Number(v).toFixed(2)) : null; };
+  function yours() {
+    const s = state(), v = read();
+    $("y-note").textContent = v ? "" : "Enter a price, like 3.70";
+    $("y-stage").style.background = s.theme === "dark" ? "#0c0c0b" : "";
+    if (!v) return;
+    const q = `?price=${v}${s.theme === "dark" ? "&theme=dark" : ""}`, to = `${ORIGIN}/check?gpu=${s.gpu}&price=${v}`, alt = `${s.label} at $${v} an hour against the FLOPX index`;
+    $("y-img").src = `${LOCAL}/badge/${s.gpu}.svg${q}`; $("y-img").alt = alt;
+    $("y-md").textContent = `[![${alt}](${ORIGIN}/badge/${s.gpu}.svg${q})](${to})`;
+    $("y-html").textContent = `<a href="${to.replace("&", "&amp;")}"><img src="${ORIGIN}/badge/${s.gpu}.svg${q.replace("&", "&amp;")}" alt="${alt}" height="24"></a>`;
+  }
+  const start = () => { const p = index[state().gpu]; $("y-price").value = p ? (p < 1 ? p.toFixed(3) : p.toFixed(2)) : ""; yours(); };
+  let typing; $("y-price").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(yours, 250); });
+  fetch("/v1/index").then((r) => r.json()).then((d) => { index = Object.fromEntries(d.gpus.map((g) => [g.gpu, g.index])); start(); }).catch(() => yours());
+
   fetch("/v1/gpus").then((r) => r.json()).then((d) => {
     $("g-gpus").innerHTML = d.gpus.map((g) => `<label><input type="radio" name="g" value="${esc(g.id)}" data-label="${esc(g.label)}"${g.id === "H100_SXM" ? " checked" : ""}>${esc(g.label)}</label>`).join("");
     render();
   }).catch(render);
-  document.body.addEventListener("change", (e) => { if (e.target.name === "g" || e.target.name === "th") render(); });
+  document.body.addEventListener("change", (e) => { if (e.target.name === "g" || e.target.name === "th") render(); if (e.target.name === "g") start(); if (e.target.name === "th") yours(); });
   document.body.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest("[data-copy]"); if (!b) return;
     navigator.clipboard && navigator.clipboard.writeText($(b.dataset.copy).textContent).then(() => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1200); });

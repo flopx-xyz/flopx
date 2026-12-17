@@ -4,7 +4,7 @@ import { median, quantile } from "../src/stats.js";
 import { parseGeckoPool, tokenStats, tokenStatsSafe, ownStats, STATS_MAX_AGE } from "../src/token.js";
 import { ethUsdFromSlot0, ethUsdOnChain } from "../src/swaps.js";
 import { burnSummary } from "../src/x402.js";
-import { badgeSvg, badgeGpu, badgePrice } from "../src/badge.js";
+import { badgeSvg, badgeGpu, badgePrice, againstIndex, quotedPrice } from "../src/badge.js";
 import { md, entries, notes } from "../scripts/release-notes.mjs";
 import { buildReport, reportPeriod } from "../src/report.js";
 import { buildSettlement, settlementTime } from "../src/settlement.js";
@@ -380,6 +380,20 @@ export const tests = [
     ok(!badgeSvg({ label: '<script>"x"' }).includes("<script>"), "the label is escaped");
     const w = Number(/width="([0-9]+)"/.exec(s)[1]);
     ok(w > 200 && w < 340, "width follows the text");
+  }],
+
+  ["price badge with a quote: says below, at or above the index, and never hides above", async () => {
+    eq([againstIndex(3.7, 4.846)?.text, againstIndex(2.79, 2.8)?.text, againstIndex(0.66, 0.4)?.text, againstIndex(3.4, 0.4)?.text, againstIndex(0.00001, 2)?.text], ["24% below index", "at the index", "65% above index", "8x the index", "99% below index"]);
+    eq([againstIndex(3, 0), againstIndex(3, null)], [null, null]);
+    eq([quotedPrice(null), quotedPrice("3.70"), quotedPrice("0"), quotedPrice("-1"), quotedPrice("1e9"), quotedPrice("<b>"), quotedPrice("")], [undefined, 3.7, null, null, null, null, null]);
+    const low = badgeSvg({ label: "H200 SXM", price: 4.846, change24h: 5 }, { quote: 3.7 });
+    ok(low.includes("$3.70/h") && low.includes("24% below index") && low.includes("#d2f53c") && !low.includes("▲"), "the quote and its place, no 24h change");
+    const high = badgeSvg({ label: "RTX 4090", price: 0.4 }, { quote: 0.66 });
+    ok(high.includes("65% above index") && !high.includes("#d2f53c"), "above the index is not painted as good");
+    ok(badgeSvg({ label: "H100 NVL", price: null }, { quote: 3 }).includes("no index now"), "no index: no claim");
+    ok(badgeSvg({ label: "H200 SXM", price: 4.8 }, { quote: null }).includes("price not valid"));
+    const bad = await handle(new Request("https://flopx.xyz/badge/H200.svg?price=abc"), /** @type {any} */ ({ DB: null }));
+    eq([bad.status, bad.headers.get("content-type")], [400, "image/svg+xml; charset=utf-8"]);
   }],
 
   ["burns made as payment: exact total, value versus credit, newest first", () => {

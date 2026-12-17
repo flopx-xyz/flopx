@@ -20,7 +20,7 @@ import { chargeExact } from "./x402exact.js";
 import { baskets, basketRows, customBasket } from "./baskets.js";
 import { providersView, providerSeries } from "./providers.js";
 import { stats } from "./numbers.js";
-import { badgeSvg, badgeGpu } from "./badge.js";
+import { badgeSvg, badgeGpu, quotedPrice } from "./badge.js";
 import { report, reportPeriod } from "./report.js";
 import { settlement, settlementTime, WINDOWS } from "./settlement.js";
 import { history as runHistory } from "./uptime.js";
@@ -716,18 +716,20 @@ export async function handle(request, env, fetchFn = fetch) {
       return json({ error: "internal error" }, 500, 0);
     }
   }
-  // Price badge for READMEs and other sites: /badge/H100_SXM.svg (?theme=dark)
+  // Price badge for READMEs and other sites: /badge/H100_SXM.svg (?theme=dark).
+  // With ?price=3.70 it compares that price with the index, for a shop to put next to its own rate.
   if (p.startsWith("/badge/")) {
     const id = badgeGpu(p), g = id && GPU_BY_ID[id];
     const svg = (body, status, maxAge) => new Response(body, { status, headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": `public, max-age=${maxAge}`, ...CORS } });
     if (!g) return svg(badgeSvg({ label: "unknown GPU" }), 404, 300);
-    const theme = url.searchParams.get("theme") === "dark" ? "dark" : "light";
+    const theme = url.searchParams.get("theme") === "dark" ? "dark" : "light", quote = quotedPrice(url.searchParams.get("price"));
+    if (quote === null) return svg(badgeSvg({ label: g.label }, { theme, quote }), 400, 300);
     try {
       const row = ((await latestIndex(env.DB))?.gpus ?? []).find((x) => x.gpu === id);
-      return svg(badgeSvg({ label: g.label, price: row?.index, change24h: row?.change24h }, { theme }), 200, 300);
+      return svg(badgeSvg({ label: g.label, price: row?.index, change24h: row?.change24h }, { theme, quote }), 200, 300);
     } catch (e) {
       console.error(e);
-      return svg(badgeSvg({ label: g.label }, { theme }), 200, 60);
+      return svg(badgeSvg({ label: g.label }, { theme, quote }), 200, 60);
     }
   }
   return env.ASSETS ? env.ASSETS.fetch(request) : new Response("not found", { status: 404 });
