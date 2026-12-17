@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Wed, 16 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 17 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.71.0: Your price against the market, as a badge</title>
+<link>https://flopx.xyz/changelog#v0.71.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.71.0</guid>
+<pubDate>Thu, 17 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Your price against the market, as a badge. Anyone who rents out GPUs can put one line on their site: /badge/H200.svg?price=3.70 shows the rate and how far it is from the index right now, and opens the full price check. Get the line on the widget page.&lt;/p&gt;&lt;p&gt;It goes both ways. Above the index it says "12% above index". The price is the one in the address: we do not check that the seller rents at it. Without a fresh index it makes no claim.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/b45eefe8de45f3128bfee0a6886fd5c2851e4867"&gt;Commit b45eefe&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.70.0: Four mid-range cards in the index</title>
 <link>https://flopx.xyz/changelog#v0.70.0</link>
