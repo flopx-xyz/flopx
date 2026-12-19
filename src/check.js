@@ -75,3 +75,44 @@ export function priceCheck(observations, row, price, names = {}, count = 0) {
     ...(count > 0 ? { fill: fill(offers, count, price) } : {}),
   };
 }
+
+const STEPS = [10, 25, 50, 75, 90, 100];
+
+/**
+ * The other way round from priceCheck: how many of the listed GPUs a max price reaches,
+ * and the max price that reaches a given share. A GPU is reached when it asks the max or less.
+ * @param {Array<[string, string, number, number, number|null]>} observations  raw run
+ * @param {{gpu:string, label:string, index:number, excluded?:string[]}} row
+ * @param {number} [max]  USD per GPU-hour; adds `max`
+ */
+export function priceReach(observations, row, max = 0) {
+  const out = new Set(row.excluded ?? []);
+  const offers = observations
+    .filter((o) => o[1] === row.gpu && o[2] > 0 && !out.has(o[0]))
+    .map(([m, , p, listed]) => ({ m, p, n: Math.max(1, Math.round(Number(listed) || 1)) }))
+    .sort((a, b) => a.p - b.p);
+  const units = offers.reduce((s, o) => s + o.n, 0);
+  const vs = (p) => (row.index > 0 ? r2((p / row.index - 1) * 100) : null);
+  const base = { gpu: row.gpu, label: row.label, index: row.index, units, marketplaces: new Set(offers.map((o) => o.m)).size };
+  const at = (p) => {
+    const hit = offers.filter((o) => o.p <= p), n = hit.reduce((s, o) => s + o.n, 0);
+    return { price: p, units: n, reachPct: units ? Math.round((n / units) * 100) : null, vsIndexPct: vs(p), marketplaces: new Set(hit.map((o) => o.m)).size };
+  };
+  if (!units) return { ...base, cheapest: null, dearest: null, ladder: [], levels: [], thin: true, ...(max > 0 ? { max: at(max) } : {}) };
+  /** @type {Map<number, number>} */
+  const lv = new Map();
+  for (const o of offers) lv.set(r4(o.p), (lv.get(r4(o.p)) ?? 0) + o.n);
+  const levels = [...lv.entries()];
+  // the lowest listed price at which at least this share of the GPUs asks that much or less
+  const ladder = STEPS.map((pct) => {
+    let n = 0, price = levels[levels.length - 1][0];
+    for (const [p, u] of levels) { n += u; if (n * 100 >= pct * units) { price = p; break; } }
+    return { reachPct: pct, price, units: n, vsIndexPct: vs(price) };
+  });
+  return {
+    ...base, cheapest: offers[0].p, dearest: offers[offers.length - 1].p,
+    ladder, ...(max > 0 ? { max: at(max) } : {}),
+    levels: levels.map(([p, n]) => [p, n]),
+    thin: units < 10,
+  };
+}

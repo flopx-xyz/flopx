@@ -30,6 +30,12 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.72.0"><span class="ver">v0.72.0</span><time class="date" datetime="2026-12-19">2026-12-19</time></h2>
+    <ul>
+      <li><b>How far a max price reaches.</b> You place an order for a GPU and set the most you will pay per hour. The new <a class="acc" href="reach.html">reach page</a> shows how many of the GPUs listed right now ask that much or less, and the lowest price that reaches 10, 25, 50, 75 and 100% of them. Move the slider or click a step.</li>
+      <li><b>Reached is not rented.</b> A listed GPU may already be taken, and an order on one marketplace sees only that marketplace. The page says what the market asks, not what you should pay.</li>
+      <li>API: <code>GET /v1/reach?gpu=RTX4090&amp;max=0.45</code>, free and without a key. <code>/v1/check</code> is unchanged.</li>
+    </ul>
     <h2 id="v0.71.0"><span class="ver">v0.71.0</span><time class="date" datetime="2026-12-17">2026-12-17</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/b45eefe8de45f3128bfee0a6886fd5c2851e4867" target="_blank" rel="noopener">commit b45eefe</a></h2>
     <ul>
       <li><b>Your price against the market, as a badge.</b> Anyone who rents out GPUs can put one line on their site: <code>/badge/H200.svg?price=3.70</code> shows the rate and how far it is from the index right now, and opens the full price check. Get the line on the <a class="acc" href="widget.html#your-price">widget page</a>.</li>

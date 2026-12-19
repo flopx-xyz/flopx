@@ -25,7 +25,7 @@ import { collect, ADAPTERS } from "../src/collect.js";
 import { countQasm, QASM_MAX } from "../web/qasm.js";
 import { handle, store, smoothRun, toCandles, sourceKey, bucketPoints } from "../src/worker.js";
 import { seriesMoves, candleSourceChanges } from "../src/moves.js";
-import { priceCheck, findGpuId } from "../src/check.js";
+import { priceCheck, priceReach, findGpuId } from "../src/check.js";
 import { decodeSwap, parseGtTrades, GT_LOG_BASE, fetchSwaps } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { detailedFit, answer as siroAnswer, SAMPLE } from "../src/fitpaid.js";
@@ -594,6 +594,18 @@ tests.push(
     eq(t.multipleOfH100, { min: 1000, max: 2880 });
     eq(quantumTable(null, null).multipleOfH100, null, "no GPU index, no comparison");
     eq([g.qubits, g.perHourPerQubit], [20, 150], "reserved hour divided by the qubits the maker states");
+  }],
+  ["price reach: a max price reaches the GPUs asking that much or less", () => {
+    const row = { gpu: "H100_SXM", label: "H100 SXM", index: 3, excluded: ["far"] };
+    const obs = [["a", "H100_SXM", 2, 10, 5], ["a", "H100_SXM", 3, 30, 30], ["b", "H100_SXM", 4, 60, 10], ["far", "H100_SXM", 0.2, 500, 500], ["a", "A100_SXM", 1, 99, 99]];
+    const r = priceReach(obs, row, 3);
+    eq([r.units, r.marketplaces, r.cheapest, r.dearest], [100, 2, 2, 4]);
+    eq(r.ladder.map((s) => [s.reachPct, s.price, s.units]), [[10, 2, 10], [25, 3, 40], [50, 4, 100], [75, 4, 100], [90, 4, 100], [100, 4, 100]], "the lowest listed price that covers each share");
+    eq([r.max.units, r.max.reachPct, r.max.vsIndexPct, r.max.marketplaces], [40, 40, 0, 1], "a GPU asking exactly the max is reached");
+    eq(priceReach(obs, row, 1.5).max.reachPct, 0);
+    eq(priceReach(obs, row).max, undefined, "no max, no max block");
+    const none = priceReach(obs, { gpu: "B300", label: "B300", index: 10 }, 9);
+    eq([none.units, none.ladder, none.thin, none.max.reachPct], [0, [], true, null]);
   }],
   ["price check: a price is placed among the GPUs listed, not among the listings", () => {
     const row = { gpu: "H100_SXM", label: "H100 SXM", index: 3, excluded: ["far"] };

@@ -25,7 +25,7 @@ import { report, reportPeriod } from "./report.js";
 import { settlement, settlementTime, WINDOWS } from "./settlement.js";
 import { history as runHistory } from "./uptime.js";
 import { seriesMoves, candleSourceChanges } from "./moves.js";
-import { priceCheck, findGpuId } from "./check.js";
+import { priceCheck, priceReach, findGpuId } from "./check.js";
 import { volatility } from "./volatility.js";
 import { buildCloud, fetchList, MAX_AGE as CLOUD_MAX_AGE } from "./cloud.js";
 import { count as countHit } from "./usage.js";
@@ -461,6 +461,20 @@ export async function handle(request, env, fetchFn = fetch) {
         const names = Object.fromEntries((data.providers ?? []).map((x) => [x.id, x.name]));
         return json({ ...priceCheck(obs, row, price, names, cq ? Number(cq) : 0), updatedAt: raw?.ts ? new Date(Number(raw.ts)).toISOString() : data.updatedAt,
           note: "Shares are counted in GPUs listed, not in listings. With count, fill takes the cheapest listed GPUs first; a listed GPU may already be rented. On-demand asking prices on open marketplaces; spot, reserved and contract rates are not included." }, 200, 60);
+      }
+      if (p === "/v1/reach") {
+        // The other way round from /v1/check: how much of the listed market a max price reaches.
+        const gpu = findGpuId(url.searchParams.get("gpu")), mq = url.searchParams.get("max"), max = Number(mq);
+        if (!gpu) return json({ error: "unknown gpu", gpus: GPUS.map((g) => g.id) }, 404);
+        if (mq != null && (!(max > 0) || max > 10_000)) return json({ error: "max must be USD per GPU-hour, above 0" }, 400, 0);
+        const data = await latestIndex(env.DB);
+        const row = data?.gpus.find((g) => g.gpu === gpu);
+        if (!row) return json({ error: "no data for this gpu yet" }, 503, 0);
+        const raw = await env.DB.prepare("SELECT ts, data FROM raw_runs ORDER BY ts DESC LIMIT 1").first();
+        let obs = [];
+        try { obs = JSON.parse(String(raw?.data || "{}")).observations ?? []; } catch { /* no raw run kept: answered as no offers */ }
+        return json({ ...priceReach(obs, row, mq != null ? max : 0), updatedAt: raw?.ts ? new Date(Number(raw.ts)).toISOString() : data.updatedAt,
+          note: "A GPU is reached when it asks the max price or less. Shares are counted in GPUs listed, not in listings; a listed GPU may already be rented. On-demand asking prices on open marketplaces; spot, reserved and contract rates are not included. Not advice on what to pay." }, 200, 60);
       }
       if (p === "/v1/index") {
         const data = await latestIndex(env.DB);

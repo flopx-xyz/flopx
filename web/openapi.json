@@ -1880,6 +1880,40 @@
         }
       }
     },
+    "/v1/reach": {
+      "get": {
+        "summary": "How many of the GPUs listed right now a max price per GPU-hour reaches",
+        "operationId": "priceReach",
+        "parameters": [
+          {
+            "name": "gpu",
+            "in": "query",
+            "required": true,
+            "description": "GPU id or name, as in /v1/gpus.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "required": false,
+            "description": "Max price in USD per GPU-hour. Adds the max block.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ gpu, label, index, units, marketplaces, cheapest, dearest, ladder: [{reachPct, price, units, vsIndexPct}], max?: {price, units, reachPct, vsIndexPct, marketplaces}, levels: [[price, units]], thin, updatedAt, note }. A GPU is reached when it asks the max or less. Shares are counted in GPUs listed, not in listings. A listed GPU may already be rented."
+          },
+          "400": {
+            "description": "{ error }: a parameter is missing or out of range"
+          }
+        }
+      }
+    },
     "/v1/check": {
       "get": {
         "summary": "Where a quoted price per GPU-hour sits among the offers listed right now",
