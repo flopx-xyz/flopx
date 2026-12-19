@@ -40,6 +40,18 @@ export function callerKind(request) {
   return "program";
 }
 
+// Products that read the index may add ?src=<name> to their requests so their calls can be told apart.
+// Only names on this list are kept; any other value is counted as "other", so the table cannot fill with junk.
+export const SOURCES = ["octio", "siro", "idlex", "attesta", "omen", "tensorgrid", "autonomo"];
+
+/** The product a request says it comes from: a listed name, "other" for an unlisted one, null when it says nothing. @param {Request} request */
+export function source(request) {
+  const v = new URL(request.url).searchParams.get("src");
+  if (v == null || v === "") return null;
+  const k = v.toLowerCase();
+  return SOURCES.includes(k) ? k : "other";
+}
+
 /** What to count for this request, or null. Preflights are not use. @param {Request} request */
 export function hit(request, now = Date.now()) {
   if (request.method === "OPTIONS") return null;
@@ -54,6 +66,10 @@ export async function count(db, request, now = Date.now()) {
     if (!h || !db) return;
     await db.prepare("INSERT INTO api_hits (day, path, kind, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, path, kind) DO UPDATE SET n = n + 1")
       .bind(h.day, h.path, h.kind).run();
+    // a second counter for requests that name their product; our own checks are left out
+    const src = h.kind === "check" ? null : source(request);
+    if (src) await db.prepare("INSERT INTO api_src (day, src, path, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, src, path) DO UPDATE SET n = n + 1")
+      .bind(h.day, src, h.path).run();
   } catch {}
 }
 
@@ -76,4 +92,17 @@ export function summarize(rows) {
     endpoints: Object.entries(paths).sort(([, a], [, b]) => b.total - a.total || b.checks - a.checks).map(([path, v]) => ({ path, ...v })),
     note: "total leaves out our own checks. site = pages of flopx.xyz calling the API; the other three are outside use.",
   };
+}
+
+/**
+ * @param {Array<{day:string, src:string, path:string, n:number}>} rows
+ * @returns calls per product: total, per day and per endpoint
+ */
+export function bySource(rows) {
+  /** @type {Record<string, {total:number, days:Record<string, number>, paths:Record<string, number>}>} */ const out = {};
+  for (const r of rows) {
+    const n = Number(r.n) || 0, o = (out[r.src] ??= { total: 0, days: {}, paths: {} });
+    o.total += n; o.days[r.day] = (o.days[r.day] ?? 0) + n; o.paths[r.path] = (o.paths[r.path] ?? 0) + n;
+  }
+  return Object.entries(out).sort(([, a], [, b]) => b.total - a.total).map(([src, v]) => ({ src, ...v }));
 }

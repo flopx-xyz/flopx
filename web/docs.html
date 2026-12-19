@@ -49,6 +49,7 @@ const h100 = gpus.find((g) => g.gpu === "H100_SXM").index; // USD per GPU-hour</
       <tr><td><code>GET /v1/gpus</code></td><td>GPU catalog: id, label, VRAM, tier</td><td>1 h</td></tr>
       <tr><td><code>GET /health</code></td><td><code>{"ok": true}</code></td><td>none</td></tr>
     </tbody></table>
+    <p class="small"><b>Building on the index?</b> Add <code>?src=yourproduct</code> to your requests (for example <code>/v1/check?gpu=RTX4090&amp;price=0.45&amp;src=yourproduct</code>). It changes nothing in the answer. We count calls per product name and endpoint, and keep nothing else about the caller: no address, no user agent. Names we do not know yet are counted together as "other"; tell us yours and we will list it.</p>
     <p>Machine-readable spec: <a class="acc" href="openapi.json">openapi.json</a> (OpenAPI 3.1).</p>
 
     <h2 id="objects">Objects</h2>

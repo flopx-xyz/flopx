@@ -11,7 +11,7 @@ import { buildSettlement, settlementTime } from "../src/settlement.js";
 import { buildHistory } from "../src/uptime.js";
 import { buildVolatility, METHOD_SINCE } from "../src/volatility.js";
 import { buildCloud, fetchList, onDemand, SIZES } from "../src/cloud.js";
-import { endpoint, callerKind, hit, count as countHit, summarize } from "../src/usage.js";
+import { endpoint, callerKind, hit, count as countHit, summarize, source, bySource } from "../src/usage.js";
 import { buildTracking, failuresIn } from "../src/tracking.js";
 import { computeIndex, smooth, crossOutliers, SMOOTH_MS, HOLD_MS, METHOD_VERSION } from "../src/indexer.js";
 import * as vast from "../src/adapters/pending/vast.js";
@@ -1663,6 +1663,21 @@ tests.push(
     eq([none.gpus, none.summary.withinPct, none.summary.heartbeatKept, none.summary.longestWaitMinutes], [[], null, null, null], "no push log: nothing claimed");
     eq(failuresIn(null, 0, now), { loggedSince: null, count: null, last: null }, "before the log existed the count is unknown, not zero");
     eq(failuresIn({ since: t0, list: [{ at: t0 - M, error: "old" }, { at: t0 + M, error: "rate limited" }] }, t0, now), { loggedSince: new Date(t0).toISOString(), count: 1, last: { at: new Date(t0 + M).toISOString(), error: "rate limited" } });
+  }],
+  ["usage: a request may name its product with ?src=, and only listed names are kept", async () => {
+    const req = (q, h = { "user-agent": "curl/8" }) => new Request("https://flopx.xyz/v1/check?gpu=RTX4090&price=0.45" + q, { headers: h });
+    eq([source(req("")), source(req("&src=")), source(req("&src=TensorGrid")), source(req("&src=idlex")), source(req("&src=<script>")), source(req("&src=" + "a".repeat(500)))],
+      [null, null, "tensorgrid", "idlex", "other", "other"], "an unlisted name cannot become a row of its own");
+    const t = Date.UTC(2026, 11, 19, 12, 0, 0), seen = [];
+    const db = { prepare: (sql) => ({ bind: (...a) => ({ run: async () => { seen.push([sql.includes("api_src") ? "src" : "hits", ...a]); } }) }) };
+    await countHit(db, req("&src=tensorgrid"), t);
+    await countHit(db, req(""), t);
+    await countHit(db, req("&src=tensorgrid", { "user-agent": "curl flopx-check" }), t);
+    eq(seen, [["hits", "2026-12-19", "/v1/check", "program"], ["src", "2026-12-19", "tensorgrid", "/v1/check"], ["hits", "2026-12-19", "/v1/check", "program"], ["hits", "2026-12-19", "/v1/check", "check"]],
+      "the product counter is extra, and our own checks do not feed it");
+    const b = bySource([{ day: "2026-12-19", src: "idlex", path: "/v1/index", n: 3 }, { day: "2026-12-20", src: "idlex", path: "/v1/index", n: 4 }, { day: "2026-12-20", src: "attesta", path: "/v1/check", n: 20 }]);
+    eq(b.map((x) => [x.src, x.total]), [["attesta", 20], ["idlex", 7]]);
+    eq(b[1].days, { "2026-12-19": 3, "2026-12-20": 4 });
   }],
   ["usage: a request becomes a day, an endpoint and one of five kinds, and nothing else", async () => {
     eq(["/v1/index", "/v1/index/", "/v1/history/H100_SXM", "/v1/raw/1796630712699", "/v1/anchors/ab12", "/badge/H100_SXM.svg", "/v1/token/supply/total", "/v1/status/history"].map(endpoint),

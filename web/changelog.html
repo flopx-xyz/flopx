@@ -30,6 +30,11 @@
 
 <main class="wrap" style="padding-top:48px">
   <div class="log">
+    <h2 id="v0.73.0"><span class="ver">v0.73.0</span><time class="date" datetime="2026-12-19">2026-12-19</time></h2>
+    <ul>
+      <li><b>Products that build on the index can be counted apart.</b> Add <code>?src=yourproduct</code> to a request and it is counted under that name. The answer does not change.</li>
+      <li>Kept: the day, the product name and the endpoint. Nothing else about the caller, as before. Only names we have listed get a row of their own; anything else is counted together as "other". The code is <a class="acc" href="https://github.com/flopx-xyz/flopx/blob/main/src/usage.js" target="_blank" rel="noopener">src/usage.js</a>.</li>
+    </ul>
     <h2 id="v0.72.1"><span class="ver">v0.72.1</span><time class="date" datetime="2026-12-19">2026-12-19</time><a class="cm" href="https://github.com/flopx-xyz/flopx/commit/f434ac740920790fb82fb5cad0bf444db2995ea2" target="_blank" rel="noopener">commit f434ac7</a></h2>
     <ul>
       <li><b>The hourly oracle's source is verified.</b> The explorer now shows FlopxOracleV2 as an exact match: the code on chain is the file in the repository, compiled with solc 0.8.28. The <a class="acc" href="contracts.html">contracts page</a> says so.</li>
