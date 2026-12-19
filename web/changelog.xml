@@ -8,10 +8,17 @@
 <language>en</language>
 <lastBuildDate>Sat, 19 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.72.1: The hourly oracle's source is verified</title>
+<link>https://flopx.xyz/changelog#v0.72.1</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.72.1</guid>
+<pubDate>Sat, 19 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;The hourly oracle's source is verified. The explorer now shows FlopxOracleV2 as an exact match: the code on chain is the file in the repository, compiled with solc 0.8.28. The contracts page says so.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/f434ac740920790fb82fb5cad0bf444db2995ea2"&gt;Commit f434ac7&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.72.0: How far a max price reaches</title>
 <link>https://flopx.xyz/changelog#v0.72.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.72.0</guid>
-<pubDate>Sat, 19 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Sat, 19 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;How far a max price reaches. You place an order for a GPU and set the most you will pay per hour. The new reach page shows how many of the GPUs listed right now ask that much or less, and the lowest price that reaches 10, 25, 50, 75 and 100% of them. Move the slider or click a step.&lt;/p&gt;&lt;p&gt;Reached is not rented. A listed GPU may already be taken, and an order on one marketplace sees only that marketplace. The page says what the market asks, not what you should pay.&lt;/p&gt;&lt;p&gt;API: GET /v1/reach?gpu=RTX4090&amp;amp;max=0.45, free and without a key. /v1/check is unchanged.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/6f9fbffcc6560f4a3b4268c6eabeeba7ccf3432a"&gt;Commit 6f9fbff&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
