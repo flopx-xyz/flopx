@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What does it cost to run this AI? · FLOPX</title>
+<meta name="description" content="Pick an AI model and see what it costs to run for an hour and for a month on rented GPUs, at today's prices on open marketplaces.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<link rel="stylesheet" href="glass.css?v=2">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.rn-pick{display:flex;flex-wrap:wrap;gap:10px;max-width:980px}
+.rn-pick button,.rn-q button{cursor:pointer;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--text);padding:12px 20px;font:500 16px var(--mono)}
+.rn-pick button.on,.rn-q button.on{background:var(--hi);color:#111;border-color:#111}
+.rn-q{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.rn-q span{font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.rn-card{padding:34px 36px 28px;margin-top:24px}
+.rn-k{display:flex;justify-content:space-between;align-items:center;gap:16px;font:500 14px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.rn-k b{font-weight:500;color:#111;background:var(--hi);padding:3px 12px;border-radius:99px;white-space:nowrap}
+.qp .rn-card p.rn-big{font:700 132px/.95 var(--head);color:var(--text);margin:26px 0 0;max-width:none;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.rn-big small{font:700 40px/1 var(--head);letter-spacing:0;margin-left:10px;color:var(--muted)}
+.qp .rn-card p.rn-s{font:19px/1.5 var(--body,inherit);color:var(--muted);margin:18px 0 0;max-width:760px}
+.rn-s b{color:var(--text);font-weight:600}
+.rn-n{display:grid;grid-template-columns:repeat(3,1fr);margin-top:26px;border-top:1px solid var(--border)}
+.rn-n div{padding:20px 18px 4px 0}
+.rn-n span{display:block;font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rn-n b{display:block;margin-top:8px;font:700 40px/1 var(--head);color:var(--text);font-variant-numeric:tabular-nums}
+.rn-n b.up{color:#c2410c}.rn-n b.dn{color:#15803d}
+[data-theme="dark"] .rn-n b.up{color:#ff8a5b}[data-theme="dark"] .rn-n b.dn{color:var(--hi)}
+.rn-l{margin-top:26px;border-top:1px solid var(--border)}
+.rn-l h3{margin:22px 0 4px;font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rn-l div{display:grid;grid-template-columns:1.4fr 1fr 1fr;align-items:baseline;gap:16px;padding:16px 0;border-bottom:1px solid var(--border)}
+.rn-l div span{font:600 20px var(--body,inherit);color:var(--text)}
+.rn-l div b{font:700 30px/1 var(--head);font-variant-numeric:tabular-nums;color:var(--text)}
+.rn-l div i{font:normal 15px var(--mono);color:var(--muted);text-align:right}
+.rn-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.rn-act button,.rn-act a{cursor:pointer;border:1px solid #111;border-radius:99px;background:var(--hi);color:#111;padding:12px 22px;font:500 15px var(--mono);text-decoration:none}
+.rn-act .ghost{background:transparent;color:var(--text);border-color:var(--border)}
+@media (max-width:800px){.qp .rn-card p.rn-big{font-size:84px}.rn-big small{font-size:26px}.rn-card{padding:24px 20px}.rn-n{grid-template-columns:1fr 1fr}.rn-n b{font-size:30px}.rn-l div{grid-template-columns:1fr 1fr}.rn-l div i{grid-column:1/-1;text-align:left}}
+</style>
+</head>
+<body data-page="Run">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; today's prices, open marketplaces</div>
+  <h1>What does it cost<br>to run this AI?</h1>
+  <p class="lede">Open AI models are free to download. Running one is not: it needs graphics cards, and those are rented by the hour. Pick a model and see the price right now.</p>
+</div></section>
+
+<main class="wrap qp">
+  <section class="sec">
+    <div class="num-eb">01 / Pick a model</div>
+    <div class="rn-pick" id="rn-pick"></div>
+    <div class="rn-q"><span>Version</span><button type="button" data-q="int4" class="on">Compressed</button><button type="button" data-q="fp16">Full size</button></div>
+    <div class="panel rn-card" id="rn-out" hidden></div>
+    <div class="rn-act" id="rn-act" hidden>
+      <button type="button" id="rn-pic">Save picture</button>
+      <a class="ghost" id="rn-x" target="_blank" rel="noopener">Post on X</a>
+      <button type="button" class="ghost" id="rn-copy">Copy link</button>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / How to read this</div>
+    <p><b>This is rent, nothing else.</b> The number is the cheapest set of graphics cards with enough memory for the model, at the usual asking price on open marketplaces right now. Storage, network and your own time are extra.</p>
+    <p><b>Compressed or full size.</b> Most people run a compressed copy of a model: it needs about a quarter of the memory and answers almost as well. Full size is the model as its makers published it.</p>
+    <p><b>A month means non-stop.</b> 730 hours with the cards on the whole time. If you only run it a few hours a day, you pay for those hours.</p>
+    <p><b>Enough memory is not the same as fast.</b> A cheaper card runs the model slower. This page says what fits, not how quickly it answers.</p>
+    <p class="small">Prices change every 5 minutes. For builders: the same numbers with every option are on <a class="acc" href="fit.html">Model fit</a>, and the data is <a class="acc" href="/v1/fit?model=llama-3.1-70b&quant=int4">GET /v1/fit</a>, free, no key. Not financial advice.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (v) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const whole = (v) => "$" + Math.round(v).toLocaleString("en-US");
+  const qs = new URLSearchParams(location.search);
+  let model = (qs.get("model") || "llama-3.1-70b").toLowerCase(), quant = qs.get("quant") === "fp16" ? "fp16" : "int4", MODELS = [], last = null;
+  const QN = { int4: "compressed", fp16: "full size" };
+  const cards = (s) => `${s.count} × ${s.label}`;
+
+  function show(j, wk) {
+    const m0 = MODELS.find((x) => x.id === j.model) || { label: j.model }, m = { label: m0.label.replace(/ \(.*\)$/, "") }, best = j.setups[0];
+    const stamp = `<div class="rn-k"><span>${esc(m.label)} · ${QN[quant]}</span><b>${j.updatedAt ? esc(j.updatedAt.slice(0, 16).replace("T", " ")) + " UTC" : "Live"}</b></div>`;
+    if (!best) {
+      $("rn-out").innerHTML = stamp + `<p class="rn-s" style="margin-top:22px">No set of cards listed right now has the ${Math.ceil(j.needGb.total)} GB of memory this model needs. Try the compressed version.</p>`;
+      $("rn-out").hidden = false; $("rn-act").hidden = true; last = null; return;
+    }
+    const wkTxt = wk == null ? "–" : Math.abs(wk) < 0.5 ? "no change" : (wk > 0 ? "+" : "−") + Math.abs(wk).toFixed(0) + "%";
+    const rest = j.setups.slice(1, 4).map((s) => `<div><span>${esc(cards(s))}</span><b>${usd(s.perHour)}</b><i>${whole(s.perMonth)} a month · ${s.vram} GB</i></div>`).join("");
+    $("rn-out").innerHTML = stamp + `<p class="rn-big">${usd(best.perHour)}<small>an hour</small></p>
+      <p class="rn-s">To run <b>${esc(m.label)}</b> you need about <b>${Math.ceil(j.needGb.total)} GB</b> of graphics memory. The cheapest way to rent that today is <b>${esc(cards(best))}</b>.</p>
+      <div class="rn-n"><div><span>A day</span><b>${usd(best.perHour * 24)}</b></div><div><span>A month, non-stop</span><b>${whole(best.perMonth)}</b></div><div><span>Against a week ago</span><b class="${wk > 0.5 ? "up" : wk < -0.5 ? "dn" : ""}">${wkTxt}</b></div></div>
+      ${rest ? `<div class="rn-l"><h3>Other cards that fit</h3>${rest}</div>` : ""}`;
+    $("rn-out").hidden = false;
+    const q = `model=${encodeURIComponent(j.model)}${quant === "fp16" ? "&quant=fp16" : ""}`, link = "https://flopx.xyz/run?" + q;
+    history.replaceState(null, "", "?" + q);
+    last = { label: m.label, hour: usd(best.perHour), month: whole(best.perMonth), cards: cards(best), gb: Math.ceil(j.needGb.total), at: (j.updatedAt || "").slice(0, 10), q: QN[quant] };
+    $("rn-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(`Running ${m.label} (${QN[quant]}) on rented GPUs costs ${usd(best.perHour)} an hour today, about ${whole(best.perMonth)} a month non-stop. Cheapest fit: ${cards(best)}.\n\n${link}`);
+    $("rn-copy").onclick = () => navigator.clipboard.writeText(link).then(() => { $("rn-copy").textContent = "Copied"; setTimeout(() => ($("rn-copy").textContent = "Copy link"), 1500); });
+    $("rn-act").hidden = false;
+  }
+
+  function load() {
+    document.querySelectorAll("#rn-pick button").forEach((b) => b.classList.toggle("on", b.dataset.m === model));
+    document.querySelectorAll(".rn-q button").forEach((b) => b.classList.toggle("on", b.dataset.q === quant));
+    fetch(BASE + `/v1/fit?model=${encodeURIComponent(model)}&quant=${quant}`).then((r) => r.json()).then((j) => {
+      if (j.error || !j.setups) throw 0;
+      const best = j.setups[0];
+      if (!best) return show(j, null);
+      // the same cards a week ago: first point of the 7-day history against the last
+      return fetch(BASE + `/v1/history/${encodeURIComponent(best.gpu)}?range=7d`).then((r) => r.json()).then((h) => {
+        const p = h.points || [], a = p.length ? p[0][1] : 0, b = p.length ? p[p.length - 1][1] : 0;
+        show(j, a > 0 && b > 0 && p[p.length - 1][0] - p[0][0] > 5 * 86400000 ? (b / a - 1) * 100 : null);
+      }).catch(() => show(j, null));
+    }).catch(() => { $("rn-out").innerHTML = `<p class="rn-s">Could not load the prices. Try again in a minute.</p>`; $("rn-out").hidden = false; $("rn-act").hidden = true; });
+  }
+
+  // A picture to share: drawn here in the browser, nothing is uploaded.
+  $("rn-pic").onclick = () => {
+    if (!last) return;
+    const c = document.createElement("canvas"); c.width = 1200; c.height = 675;
+    const x = c.getContext("2d"), F = (w, s) => `${w} ${s}px "Inter Tight", Inter, system-ui, sans-serif`;
+    x.fillStyle = "#07090b"; x.fillRect(0, 0, 1200, 675);
+    const g = x.createRadialGradient(860, 420, 0, 860, 420, 620); g.addColorStop(0, "rgba(210,245,60,.13)"); g.addColorStop(1, "rgba(210,245,60,0)"); x.fillStyle = g; x.fillRect(0, 0, 1200, 675);
+    x.fillStyle = "#d2f53c"; x.font = F(600, 24); x.fillText("WHAT IT COSTS TO RUN THIS AI", 70, 96);
+    x.fillStyle = "#f4f6f1"; x.font = F(600, 62); x.fillText(last.label, 70, 176);
+    x.fillStyle = "#8b9290"; x.font = F(500, 28); x.fillText(`${last.q} · needs about ${last.gb} GB of graphics memory`, 70, 224);
+    x.fillStyle = "#d2f53c"; x.font = F(700, 190); x.fillText(last.hour, 62, 430);
+    const w = x.measureText(last.hour).width; x.fillStyle = "#f4f6f1"; x.font = F(600, 46); x.fillText("an hour", 62 + w + 26, 430);
+    x.fillStyle = "#f4f6f1"; x.font = F(600, 38); x.fillText(`${last.month} a month, non-stop`, 70, 506);
+    x.fillStyle = "#8b9290"; x.font = F(500, 28); x.fillText(`cheapest fit today: ${last.cards}`, 70, 552);
+    x.fillStyle = "#8b9290"; x.font = F(500, 22); x.fillText(`Rent on open GPU marketplaces, ${last.at}. Asking prices, not a quote.`, 70, 630);
+    x.strokeStyle = "#d2f53c"; x.lineWidth = 4; x.strokeRect(920, 602, 34, 34);
+    x.beginPath(); x.moveTo(928, 612); x.lineTo(946, 612); x.moveTo(928, 619); x.lineTo(941, 619); x.moveTo(928, 626); x.lineTo(936, 626); x.stroke();
+    x.fillStyle = "#f4f6f1"; x.font = F(600, 30); x.fillText("flopx.xyz/run", 968, 630);
+    c.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `flopx-${model}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, "image/png");
+  };
+
+  fetch(BASE + "/v1/models").then((r) => r.json()).then((d) => {
+    MODELS = d.models || [];
+    if (!MODELS.some((m) => m.id === model)) model = "llama-3.1-70b";
+    $("rn-pick").innerHTML = MODELS.map((m) => `<button type="button" data-m="${esc(m.id)}">${esc(m.label.replace(/ \(.*\)$/, ""))}</button>`).join("");
+    document.querySelectorAll("#rn-pick button").forEach((b) => (b.onclick = () => { model = b.dataset.m; load(); }));
+    document.querySelectorAll(".rn-q button").forEach((b) => (b.onclick = () => { quant = b.dataset.q; load(); }));
+    load();
+  });
+})();
+</script>
+</body>
+</html>
