@@ -37,6 +37,9 @@
 .rp-t .dn{border:1px solid var(--border);border-radius:999px;padding:1px 9px}
 .rp-bar{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--border);vertical-align:middle;margin-right:8px;overflow:hidden}
 .rp-bar i{display:block;height:100%;background:var(--text)}
+.rp-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.rp-act button,.rp-act a{cursor:pointer;border:1px solid #111;border-radius:99px;background:var(--hi);color:#111;padding:12px 22px;font:500 15px var(--mono);text-decoration:none}
+.rp-act .ghost{background:transparent;color:var(--text);border-color:var(--border)}
 @media (max-width:900px){.rp-k{grid-template-columns:1fr}}
 </style>
 </head>
@@ -62,6 +65,7 @@
       <div class="panel"><h3>Went down</h3><div id="rp-down"></div></div>
       <div class="panel"><h3>Hardest to rent</h3><div id="rp-scarce"></div></div>
     </div>
+    <div class="rp-act" id="rp-act" hidden><button type="button" id="rp-pic">Save picture</button><a class="ghost" id="rp-x" target="_blank" rel="noopener">Post on X</a></div>
   </section>
 
   <section class="sec">
@@ -107,6 +111,33 @@
     $("rp-up").innerHTML = rows(d.up.map((k) => by[k]), (g) => sg(g.likeForLike));
     $("rp-down").innerHTML = rows(d.down.map((k) => by[k]), (g) => sg(g.likeForLike));
     $("rp-scarce").innerHTML = rows(d.scarce.map((k) => by[k]), (g) => g.rentable.toFixed(0) + "% free");
+    // A picture of the week to share: drawn here in the browser, nothing is uploaded.
+    const span = `${nice(Math.max(d.from, c.since))} to ${nice(last)}`, link = "https://flopx.xyz/report" + (to ? "?to=" + encodeURIComponent(to) : "");
+    const top = (keys) => keys.slice(0, 3).map((k) => by[k]).filter(Boolean), up = top(d.up), down = top(d.down);
+    const said = (l) => l.map((g) => `${g.label} ${sg(g.likeForLike)}`).join(", ");
+    $("rp-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(`GPU rental prices, ${span}, on open marketplaces.\n\n${up.length ? "Up: " + said(up) + "\n" : ""}${down.length ? "Down: " + said(down) + "\n" : ""}${!up.length && !down.length ? "No GPU moved more than 1%.\n" : ""}\n${link}`);
+    $("rp-pic").onclick = () => {
+      const cv = document.createElement("canvas"); cv.width = 1200; cv.height = 675;
+      const x = cv.getContext("2d"), F = (w, s) => `${w} ${s}px "Inter Tight", Inter, system-ui, sans-serif`;
+      x.fillStyle = "#07090b"; x.fillRect(0, 0, 1200, 675);
+      const gr = x.createRadialGradient(860, 420, 0, 860, 420, 620); gr.addColorStop(0, "rgba(210,245,60,.13)"); gr.addColorStop(1, "rgba(210,245,60,0)"); x.fillStyle = gr; x.fillRect(0, 0, 1200, 675);
+      x.fillStyle = "#d2f53c"; x.font = F(600, 24); x.fillText("GPU RENTAL PRICES, THE WEEK", 70, 96);
+      x.fillStyle = "#f4f6f1"; x.font = F(600, 62); x.fillText(span, 70, 176);
+      const col = (x0, title, list, hi) => {
+        x.fillStyle = "#8b9290"; x.font = F(600, 24); x.fillText(title, x0, 262);
+        if (!list.length) { x.fillStyle = "#8b9290"; x.font = F(500, 30); x.fillText("None this week", x0, 330); }
+        list.forEach((g, i) => { const y = 340 + i * 92;
+          x.fillStyle = hi ? "#d2f53c" : "#f4f6f1"; x.font = F(700, 64); x.fillText(sg(g.likeForLike), x0, y);
+          const w = x.measureText(sg(g.likeForLike)).width; x.fillStyle = "#f4f6f1"; x.font = F(600, 32); x.fillText(g.label, x0 + w + 20, y - 4); });
+      };
+      col(70, "WENT UP", up, true); col(640, "WENT DOWN", down, false);
+      x.fillStyle = "#8b9290"; x.font = F(500, 22); x.fillText(`${d.gpus.length} GPUs, each marketplace's own price change. Asking prices.`, 70, 630);
+      x.strokeStyle = "#d2f53c"; x.lineWidth = 4; x.strokeRect(890, 602, 34, 34);
+      x.beginPath(); x.moveTo(898, 612); x.lineTo(916, 612); x.moveTo(898, 619); x.lineTo(911, 619); x.moveTo(898, 626); x.lineTo(906, 626); x.stroke();
+      x.fillStyle = "#f4f6f1"; x.font = F(600, 30); x.fillText("flopx.xyz/report", 938, 630);
+      cv.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `flopx-week-${day(last)}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, "image/png");
+    };
+    $("rp-act").hidden = false;
     $("rp-rows").innerHTML = d.gpus.map((g) => {
       const m = g.likeForLike, move = m == null ? `<span class="mu">—</span>` : Math.abs(m) < 1 ? `<span class="mu">flat</span>` : `<span class="${m > 0 ? "up" : "dn"}">${sg(m)}</span>`;
       const src = g.sameSource.length ? g.sameSource.map((s) => `${esc(s.name)} ${s.first === s.last ? usd(s.last) : usd(s.first) + " → " + usd(s.last)}${g.joined.includes(s.name) ? ` <span title="First listed during the period">(from ${nice(s.since)})</span>` : ""}`).join("<br>") : "one reading only";

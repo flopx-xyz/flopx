@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is my GPU bill high? · FLOPX</title>
+<meta name="description" content="Type what you pay for rented GPUs and see the same hours at today's asking price on open marketplaces: the difference per month, in dollars and percent.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<link rel="stylesheet" href="glass.css?v=2">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.bl-f{display:grid;grid-template-columns:1.4fr .7fr 1fr 1fr;gap:16px;max-width:1040px}
+.bl-f label{display:block;font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.bl-f select,.bl-f input{width:100%;border:1px solid var(--border);border-radius:12px;background:transparent;color:var(--text);padding:13px 14px;font:600 19px var(--mono)}
+.bl-f select option{color:#111}
+.bl-q{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.bl-q span{font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.bl-q button{cursor:pointer;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--text);padding:12px 20px;font:500 16px var(--mono)}
+.bl-q button.on{background:var(--hi);color:#111;border-color:#111}
+.bl-card{padding:34px 36px 28px;margin-top:24px}
+.bl-k{display:flex;justify-content:space-between;align-items:center;gap:16px;font:500 14px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.bl-k b{font-weight:500;color:#111;background:var(--hi);padding:3px 12px;border-radius:99px;white-space:nowrap}
+.qp .bl-card p.bl-big{font:700 120px/.95 var(--head);color:var(--text);margin:26px 0 0;max-width:none;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.bl-big small{display:block;font:700 34px/1.1 var(--head);letter-spacing:0;margin-top:12px;color:var(--muted)}
+.qp .bl-card p.bl-s{font:19px/1.5 var(--body,inherit);color:var(--muted);margin:18px 0 0;max-width:780px}
+.bl-s b{color:var(--text);font-weight:600}
+.bl-n{display:grid;grid-template-columns:repeat(3,1fr);margin-top:26px;border-top:1px solid var(--border)}
+.bl-n div{padding:20px 18px 4px 0}
+.bl-n span{display:block;font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.bl-n b{display:block;margin-top:8px;font:700 40px/1 var(--head);color:var(--text);font-variant-numeric:tabular-nums}
+.bl-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.bl-act button,.bl-act a{cursor:pointer;border:1px solid #111;border-radius:99px;background:var(--hi);color:#111;padding:12px 22px;font:500 15px var(--mono);text-decoration:none}
+.bl-act .ghost{background:transparent;color:var(--text);border-color:var(--border)}
+@media (max-width:800px){.bl-f{grid-template-columns:1fr 1fr}.qp .bl-card p.bl-big{font-size:68px}.bl-big small{font-size:24px}.bl-card{padding:24px 20px}.bl-n{grid-template-columns:1fr}.bl-n b{font-size:30px}}
+</style>
+</head>
+<body data-page="Bill">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; your bill against today's open prices</div>
+  <h1>Is my GPU<br>bill high?</h1>
+  <p class="lede">Type what you pay for rented GPUs. See the same hours at the price open marketplaces ask today, and the difference per month.</p>
+</div></section>
+
+<main class="wrap qp">
+  <section class="sec">
+    <div class="num-eb">01 / Your bill</div>
+    <div class="bl-f">
+      <div><label for="bl-gpu">GPU</label><select id="bl-gpu"></select></div>
+      <div><label for="bl-n">How many</label><input id="bl-n" type="number" min="1" max="10000" step="1" value="1" inputmode="numeric"></div>
+      <div><label for="bl-pay" id="bl-pl">You pay, $ a month</label><input id="bl-pay" type="number" min="0" step="0.01" placeholder="2500" inputmode="decimal"></div>
+      <div><label for="bl-h">Hours a month</label><input id="bl-h" type="number" min="1" max="744" step="1" value="730" inputmode="numeric"></div>
+    </div>
+    <div class="bl-q"><span>The amount is</span><button type="button" data-p="month" class="on">My whole bill for a month</button><button type="button" data-p="hour">For one GPU, one hour</button></div>
+    <div class="panel bl-card" id="bl-out" hidden></div>
+    <div class="bl-act" id="bl-act" hidden>
+      <button type="button" id="bl-pic">Save picture</button>
+      <a class="ghost" id="bl-x" target="_blank" rel="noopener">Post on X</a>
+      <button type="button" class="ghost" id="bl-copy">Copy link</button>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / How to read this</div>
+    <p><b>The same hours, a different price.</b> Your bill is turned into a price for one GPU for one hour. Next to it stands the index: the usual asking price for that GPU on open marketplaces right now.</p>
+    <p><b>A comparison of prices, not of services.</b> A large cloud sells more than the card: support, uptime promises, storage, network, a contract. Open marketplaces sell mostly the card. A higher bill is not proof that you overpay.</p>
+    <p><b>Asking prices, not a quote.</b> The index is what sellers list. What you would pay depends on how many GPUs you need, for how long and where. The range shows the cheapest and the dearest listing today.</p>
+    <p><b>Nothing is stored.</b> The numbers you type stay in your browser. They go into the page address only so you can copy the link.</p>
+    <p class="small">To see where one price sits among every listing, use <a class="acc" href="check.html">Price check</a>. Cloud list prices next to the index: <a class="acc" href="cloud.html">Open market vs cloud</a>. Data: <a class="acc" href="/v1/index">GET /v1/index</a>, free, no key. Not financial advice.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (v) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const whole = (v) => "$" + Math.round(v).toLocaleString("en-US");
+  const qs = new URLSearchParams(location.search);
+  let per = qs.get("per") === "hour" ? "hour" : "month", DATA = null, last = null;
+
+  function calc() {
+    if (!DATA) return;
+    const g = DATA.gpus.find((x) => x.gpu === $("bl-gpu").value), n = Math.floor(Number($("bl-n").value)), pay = Number($("bl-pay").value), h = Number($("bl-h").value);
+    document.querySelectorAll(".bl-q button").forEach((b) => b.classList.toggle("on", b.dataset.p === per));
+    $("bl-pl").textContent = per === "month" ? "You pay, $ a month" : "You pay, $ an hour";
+    if (!g || !(n >= 1) || !(pay > 0) || !(h >= 1 && h <= 744)) { $("bl-out").hidden = true; $("bl-act").hidden = true; last = null; return; }
+    const rate = per === "month" ? pay / (n * h) : pay, mine = rate * n * h, open = g.index * n * h, diff = mine - open, pct = (rate / g.index - 1) * 100;
+    const side = Math.abs(pct) < 1 ? "same" : diff > 0 ? "above" : "below";
+    const big = side === "same" ? "About the same" : whole(Math.abs(diff)), sub = side === "same" ? "as the open market today" : `a month ${side} the open market`;
+    const pctTxt = side === "same" ? "0%" : (pct > 0 ? "+" : "−") + Math.abs(pct).toFixed(0) + "%";
+    $("bl-out").innerHTML = `<div class="bl-k"><span>${n} × ${esc(g.label)} · ${h} hours a month</span><b>${esc((DATA.updatedAt || "").slice(0, 16).replace("T", " "))} UTC</b></div>
+      <p class="bl-big">${big}<small>${sub}</small></p>
+      <p class="bl-s">You pay <b>${usd(rate)}</b> for one ${esc(g.label)} for one hour. Open marketplaces ask <b>${usd(g.index)}</b> today, from ${usd(g.min)} to ${usd(g.max)} across ${g.offers} listing${g.offers === 1 ? "" : "s"}.</p>
+      <div class="bl-n"><div><span>Your bill, a month</span><b>${whole(mine)}</b></div><div><span>Same hours, open price</span><b>${whole(open)}</b></div><div><span>Your price against it</span><b>${pctTxt}</b></div></div>`;
+    $("bl-out").hidden = false;
+    const q = `gpu=${encodeURIComponent(g.gpu)}&n=${n}&pay=${pay}&per=${per}${h === 730 ? "" : "&h=" + h}`, link = "https://flopx.xyz/bill?" + q;
+    history.replaceState(null, "", "?" + q);
+    last = { label: g.label, n, h, big, sub, rate: usd(rate), idx: usd(g.index), mine: whole(mine), open: whole(open), pct: pctTxt, at: (DATA.updatedAt || "").slice(0, 10) };
+    const said = side === "same" ? "about the same as the open market" : `${whole(Math.abs(diff))} a month ${side} the open market`;
+    $("bl-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(`My GPU bill for ${n} × ${g.label}: ${whole(mine)} a month. The same hours at today's open-market asking price: ${whole(open)}. That is ${said}.\n\nCheck yours: https://flopx.xyz/bill`);
+    $("bl-copy").onclick = () => navigator.clipboard.writeText(link).then(() => { $("bl-copy").textContent = "Copied"; setTimeout(() => ($("bl-copy").textContent = "Copy link"), 1500); });
+    $("bl-act").hidden = false;
+  }
+
+  // A picture to share: drawn here in the browser, nothing is uploaded.
+  $("bl-pic").onclick = () => {
+    if (!last) return;
+    const c = document.createElement("canvas"); c.width = 1200; c.height = 675;
+    const x = c.getContext("2d"), F = (w, s) => `${w} ${s}px "Inter Tight", Inter, system-ui, sans-serif`;
+    x.fillStyle = "#07090b"; x.fillRect(0, 0, 1200, 675);
+    const g = x.createRadialGradient(860, 420, 0, 860, 420, 620); g.addColorStop(0, "rgba(210,245,60,.13)"); g.addColorStop(1, "rgba(210,245,60,0)"); x.fillStyle = g; x.fillRect(0, 0, 1200, 675);
+    x.fillStyle = "#d2f53c"; x.font = F(600, 24); x.fillText("MY GPU BILL AGAINST THE OPEN MARKET", 70, 96);
+    x.fillStyle = "#f4f6f1"; x.font = F(600, 56); x.fillText(`${last.n} × ${last.label}`, 70, 172);
+    x.fillStyle = "#8b9290"; x.font = F(500, 28); x.fillText(`${last.h} hours a month`, 70, 218);
+    x.fillStyle = "#d2f53c"; x.font = F(700, last.big.length > 9 ? 110 : 170); x.fillText(last.big, 64, 400);
+    x.fillStyle = "#f4f6f1"; x.font = F(600, 40); x.fillText(last.sub, 70, 462);
+    x.fillStyle = "#f4f6f1"; x.font = F(600, 32); x.fillText(`My bill ${last.mine}  ·  open price ${last.open}  ·  ${last.pct}`, 70, 528);
+    x.fillStyle = "#8b9290"; x.font = F(500, 26); x.fillText(`${last.rate} against ${last.idx} for one GPU-hour`, 70, 570);
+    x.fillStyle = "#8b9290"; x.font = F(500, 22); x.fillText(`Asking prices on open GPU marketplaces, ${last.at}. Prices, not services.`, 70, 630);
+    x.strokeStyle = "#d2f53c"; x.lineWidth = 4; x.strokeRect(920, 602, 34, 34);
+    x.beginPath(); x.moveTo(928, 612); x.lineTo(946, 612); x.moveTo(928, 619); x.lineTo(941, 619); x.moveTo(928, 626); x.lineTo(936, 626); x.stroke();
+    x.fillStyle = "#f4f6f1"; x.font = F(600, 30); x.fillText("flopx.xyz/bill", 968, 630);
+    c.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "flopx-bill.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, "image/png");
+  };
+
+  fetch(BASE + "/v1/index").then((r) => r.json()).then((d) => {
+    if (!d.gpus) throw 0;
+    DATA = d;
+    const list = d.gpus.filter((x) => x.index > 0), want = qs.get("gpu") || d.headline;
+    $("bl-gpu").innerHTML = list.map((x) => `<option value="${esc(x.gpu)}"${x.gpu === want ? " selected" : ""}>${esc(x.label)}</option>`).join("");
+    const n = Number(qs.get("n")), pay = Number(qs.get("pay")), h = Number(qs.get("h"));
+    if (n >= 1) $("bl-n").value = Math.floor(n);
+    if (pay > 0) $("bl-pay").value = pay;
+    if (h >= 1 && h <= 744) $("bl-h").value = h;
+    ["bl-gpu", "bl-n", "bl-pay", "bl-h"].forEach((id) => ($(id).oninput = calc));
+    document.querySelectorAll(".bl-q button").forEach((b) => (b.onclick = () => { per = b.dataset.p; calc(); }));
+    calc();
+  }).catch(() => { $("bl-out").innerHTML = `<p class="bl-s">Could not load the prices. Try again in a minute.</p>`; $("bl-out").hidden = false; });
+})();
+</script>
+</body>
+</html>

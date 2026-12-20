@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which GPUs rent above $5 an hour? · FLOPX</title>
+<meta name="description" content="Draw a line at any price per GPU-hour and see which GPUs rent above it and which below, at today's asking prices on open marketplaces.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<link rel="stylesheet" href="glass.css?v=2">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.ln-in{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.ln-in label{font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ln-in input{width:140px;border:1px solid var(--border);border-radius:12px;background:transparent;color:var(--text);padding:12px 14px;font:600 22px var(--mono)}
+.ln-in button{cursor:pointer;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--text);padding:10px 16px;font:500 15px var(--mono)}
+.ln-in button.on{background:var(--hi);color:#111;border-color:#111}
+.ln-card{padding:30px 34px 22px;margin-top:24px}
+.ln-k{display:flex;justify-content:space-between;align-items:center;gap:16px;font:500 14px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.ln-k b{font-weight:500;color:#111;background:var(--hi);padding:3px 12px;border-radius:99px;white-space:nowrap}
+.qp .ln-card p.ln-big{font:700 64px/1.02 var(--head);color:var(--text);margin:24px 0 0;max-width:none;letter-spacing:-.02em}
+.ln-rows{position:relative;margin-top:30px}
+.ln-row{display:grid;grid-template-columns:170px 1fr 96px;align-items:center;gap:16px;padding:9px 0}
+.ln-row a{color:var(--text);text-decoration:none;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln-row a:hover{text-decoration:underline}
+.ln-tr{position:relative;height:16px;border-radius:8px;background:var(--border)}
+.ln-tr i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:var(--muted)}
+.ln-row.over .ln-tr i{background:var(--hi);box-shadow:0 0 0 1px #111 inset}
+.ln-tr u{position:absolute;top:-9px;bottom:-9px;width:2px;background:var(--text)}
+.ln-row b{font:700 20px/1 var(--head);font-variant-numeric:tabular-nums;text-align:right;color:var(--text)}
+.ln-sep{margin:14px 0 6px;font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ln-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.ln-act button,.ln-act a{cursor:pointer;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--text);padding:12px 22px;font:500 15px var(--mono);text-decoration:none}
+@media (max-width:800px){.qp .ln-card p.ln-big{font-size:38px}.ln-card{padding:22px 18px}.ln-row{grid-template-columns:104px 1fr 70px;gap:10px}.ln-row a{font-size:15px}.ln-row b{font-size:17px}}
+</style>
+</head>
+<body data-page="Line">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; today's prices, open marketplaces</div>
+  <h1>Which GPUs rent<br>above <span id="ln-h">$5</span> an hour?</h1>
+  <p class="lede">Pick a price for one GPU-hour. Every GPU in the index lands on one side of that line or the other, at what open marketplaces ask right now.</p>
+</div></section>
+
+<main class="wrap qp">
+  <section class="sec">
+    <div class="num-eb">01 / Draw the line</div>
+    <div class="ln-in"><label for="ln-at">Price per GPU-hour, $</label><input id="ln-at" type="number" min="0.05" max="50" step="0.05" value="5" inputmode="decimal">
+      <button type="button" data-v="1">$1</button><button type="button" data-v="2">$2</button><button type="button" data-v="5">$5</button><button type="button" data-v="10">$10</button></div>
+    <div class="panel ln-card" id="ln-out" hidden></div>
+    <div class="ln-act" id="ln-act" hidden><button type="button" id="ln-copy">Copy link</button><a href="/v1/index">JSON</a></div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / How to read this</div>
+    <p><b>One bar is one GPU.</b> Its length is the index: the usual asking price for one hour of that GPU on open marketplaces, read every 5 minutes. The vertical mark is your line.</p>
+    <p><b>Why $5 is the starting line.</b> On 19 December 2026 Bloomberg reported that Nvidia plans to keep ownership of its next servers and collect roughly the first $5 of every GPU-hour from the clouds that run them. Nvidia has not confirmed it, and the report is about future hardware, not the GPUs listed here. The line is only a ruler: it shows what $5 an hour buys today.</p>
+    <p><b>Asking prices, not deals.</b> A bar says what sellers list, not what a renter finally paid. Some GPUs have few listings; open one to see how many.</p>
+    <p class="small">Each GPU has its own page with history. To test one price against every listing of one GPU, use <a class="acc" href="reach.html">Max price reach</a>. Data: <a class="acc" href="/v1/index">GET /v1/index</a>, free, no key. Not financial advice.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (v) => "$" + Number(v).toFixed(2), short = (v) => "$" + (Number.isInteger(v) ? v : v.toFixed(2));
+  let at = Number(new URLSearchParams(location.search).get("at")), DATA = null;
+  if (!(at >= 0.05 && at <= 50)) at = 5;
+  $("ln-at").value = at;
+
+  function draw() {
+    if (!DATA) return;
+    const g = DATA.gpus.filter((x) => x.index > 0).sort((a, b) => b.index - a.index);
+    const top = Math.max(at, ...g.map((x) => x.index)) * 1.04, over = g.filter((x) => x.index > at), under = g.filter((x) => x.index <= at);
+    const row = (x, o) => `<div class="ln-row${o ? " over" : ""}"><a href="gpu.html?id=${esc(x.gpu)}">${esc(x.label)}</a><div class="ln-tr"><i style="width:${(100 * x.index / top).toFixed(2)}%"></i><u style="left:${(100 * at / top).toFixed(2)}%"></u></div><b>${usd(x.index)}</b></div>`;
+    document.title = `Which GPUs rent above ${short(at)} an hour? · FLOPX`;
+    $("ln-h").textContent = short(at);
+    document.querySelectorAll(".ln-in button").forEach((b) => b.classList.toggle("on", Number(b.dataset.v) === at));
+    $("ln-out").innerHTML = `<div class="ln-k"><span>${g.length} GPUs · line at ${short(at)}</span><b>${esc((DATA.updatedAt || "").slice(0, 16).replace("T", " "))} UTC</b></div>
+      <p class="ln-big">${over.length} rent above ${short(at)} an hour, ${under.length} at or below</p>
+      <div class="ln-rows">${over.length ? `<div class="ln-sep">Above the line</div>` + over.map((x) => row(x, 1)).join("") : ""}${under.length ? `<div class="ln-sep">At or below</div>` + under.map((x) => row(x, 0)).join("") : ""}</div>`;
+    $("ln-out").hidden = false; $("ln-act").hidden = false;
+    history.replaceState(null, "", at === 5 ? location.pathname : "?at=" + at);
+  }
+  const set = (v) => { v = Number(v); if (v >= 0.05 && v <= 50) { at = Math.round(v * 100) / 100; draw(); } };
+  $("ln-at").oninput = (e) => set(e.target.value);
+  document.querySelectorAll(".ln-in button").forEach((b) => (b.onclick = () => { $("ln-at").value = b.dataset.v; set(b.dataset.v); }));
+  $("ln-copy").onclick = () => navigator.clipboard.writeText("https://flopx.xyz/line" + (at === 5 ? "" : "?at=" + at)).then(() => { $("ln-copy").textContent = "Copied"; setTimeout(() => ($("ln-copy").textContent = "Copy link"), 1500); });
+  fetch(BASE + "/v1/index").then((r) => r.json()).then((d) => { if (!d.gpus) throw 0; DATA = d; draw(); })
+    .catch(() => { $("ln-out").innerHTML = `<p>Could not load the prices. Try again in a minute.</p>`; $("ln-out").hidden = false; });
+})();
+</script>
+</body>
+</html>
