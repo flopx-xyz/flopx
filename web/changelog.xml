@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Sat, 19 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sun, 20 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.75.0: Is my GPU bill high?</title>
+<link>https://flopx.xyz/changelog#v0.75.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.75.0</guid>
+<pubDate>Sun, 20 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Is my GPU bill high? A new page: type what you pay for rented GPUs and see the same hours at today's asking price on open marketplaces, with the difference per month. A comparison of prices, not of services. Nothing you type is stored.&lt;/p&gt;&lt;p&gt;Which GPUs rent above $5 an hour? Draw a line at any price for one GPU-hour and every GPU in the index lands above it or below it.&lt;/p&gt;&lt;p&gt;The week as a picture. The weekly report now saves its biggest price moves as an image and opens a ready post.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/253021e3deaa640908bdfd76fe3e65ac7899a010"&gt;Commit 253021e&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.74.0: What does it cost to run this AI?</title>
 <link>https://flopx.xyz/changelog#v0.74.0</link>
