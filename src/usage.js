@@ -42,7 +42,7 @@ export function callerKind(request) {
 
 // Products that read the index may add ?src=<name> to their requests so their calls can be told apart.
 // Only names on this list are kept; any other value is counted as "other", so the table cannot fill with junk.
-export const SOURCES = ["octio", "siro", "idlex", "attesta", "omen", "tensorgrid", "autonomo", "scrooge"];
+export const SOURCES = ["octio", "siro", "idlex", "attesta", "omen", "tensorgrid", "autonomo", "scrooge", "stockpit"];
 
 /** The product a request says it comes from: a listed name, "other" for an unlisted one, null when it says nothing. @param {Request} request */
 export function source(request) {
