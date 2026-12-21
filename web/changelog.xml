@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Sun, 20 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 21 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.75.3: The usage counter knows one more product label</title>
+<link>https://flopx.xyz/changelog#v0.75.3</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.75.3</guid>
+<pubDate>Mon, 21 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;The usage counter knows one more product label: requests that carry ?src=stockpit are counted on their own line. As before, it stores a count per day and nothing about the caller.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/a3ea04e399c5b6de0c4a10b8dcc8937696e1c554"&gt;Commit a3ea04e&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.75.2: Contracts has a new line under "What this does not prove"</title>
 <link>https://flopx.xyz/changelog#v0.75.2</link>
