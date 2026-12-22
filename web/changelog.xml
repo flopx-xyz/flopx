@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Mon, 21 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 22 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.76.0: The cheapest place with a free one</title>
+<link>https://flopx.xyz/changelog#v0.76.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.76.0</guid>
+<pubDate>Tue, 22 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;The cheapest place with a free one. Availability now starts with a price: say how many GPUs you need (1, 2, 4, 8 or 16) and every GPU shows the cheapest marketplace that reports that many free. Where a cheaper marketplace has too few, or does not say how many are free, the row names it.&lt;/p&gt;&lt;p&gt;The price is what that marketplace usually asks for the GPU, not the price of one free machine, and free GPUs may sit in different machines. The page says so.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/ae80d99a8699dbfb2125ae92f52cd87b112b0bf7"&gt;Commit ae80d99&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.75.3: The usage counter knows one more product label</title>
 <link>https://flopx.xyz/changelog#v0.75.3</link>
