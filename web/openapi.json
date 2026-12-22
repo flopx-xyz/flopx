@@ -1880,6 +1880,24 @@
         }
       }
     },
+    "/v1/route": {
+      "get": {
+        "summary": "Where to rent N GPUs right now: the free ones, cheapest first, and the cheaper listings to pass over",
+        "operationId": "priceRoute",
+        "parameters": [
+          { "name": "gpu", "in": "query", "required": true, "description": "GPU id or name, as in /v1/gpus.", "schema": { "type": "string" } },
+          { "name": "count", "in": "query", "required": false, "description": "How many GPUs, 1 to 10000. Default 1.", "schema": { "type": "integer" } },
+          { "name": "max", "in": "query", "required": false, "description": "Highest price to accept, USD per GPU-hour.", "schema": { "type": "number" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ gpu, label, index, count, max?, enough, filled, freeTotal, perHour, avgPrice, vsIndexPct, take: [{marketplace, name, price, listed, free, typicalPrice?, take, perHour}], skipped: [{marketplace, name, price, listed, free, reason (none-free|free-count-not-reported)}], oneMarketplace, cheapestListed, cheapestFree, gapPct, updatedAt, note }. Free counts are as the marketplaces reported them in the latest run; a GPU can be taken since."
+          },
+          "400": { "description": "{ error }: a parameter is out of range" },
+          "404": { "description": "{ error, gpus }: unknown GPU" }
+        }
+      }
+    },
     "/v1/reach": {
       "get": {
         "summary": "How many of the GPUs listed right now a max price per GPU-hour reaches",

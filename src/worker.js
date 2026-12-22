@@ -25,7 +25,7 @@ import { report, reportPeriod } from "./report.js";
 import { settlement, settlementTime, WINDOWS } from "./settlement.js";
 import { history as runHistory } from "./uptime.js";
 import { seriesMoves, candleSourceChanges } from "./moves.js";
-import { priceCheck, priceReach, findGpuId } from "./check.js";
+import { priceCheck, priceReach, priceRoute, findGpuId } from "./check.js";
 import { volatility } from "./volatility.js";
 import { buildCloud, fetchList, MAX_AGE as CLOUD_MAX_AGE } from "./cloud.js";
 import { count as countHit } from "./usage.js";
@@ -475,6 +475,22 @@ export async function handle(request, env, fetchFn = fetch) {
         try { obs = JSON.parse(String(raw?.data || "{}")).observations ?? []; } catch { /* no raw run kept: answered as no offers */ }
         return json({ ...priceReach(obs, row, mq != null ? max : 0), updatedAt: raw?.ts ? new Date(Number(raw.ts)).toISOString() : data.updatedAt,
           note: "A GPU is reached when it asks the max price or less. Shares are counted in GPUs listed, not in listings; a listed GPU may already be rented. On-demand asking prices on open marketplaces; spot, reserved and contract rates are not included. Not advice on what to pay." }, 200, 60);
+      }
+      if (p === "/v1/route") {
+        // Which free GPUs to take, cheapest first, and which cheaper listings to pass over.
+        const gpu = findGpuId(url.searchParams.get("gpu")), cq = url.searchParams.get("count"), mq = url.searchParams.get("max"), max = Number(mq);
+        if (!gpu) return json({ error: "unknown gpu", gpus: GPUS.map((g) => g.id) }, 404);
+        if (cq != null && !(/^\d{1,5}$/.test(cq) && Number(cq) >= 1 && Number(cq) <= 10_000)) return json({ error: "count must be a whole number of GPUs from 1 to 10000" }, 400, 0);
+        if (mq != null && (!(max > 0) || max > 10_000)) return json({ error: "max must be USD per GPU-hour, above 0" }, 400, 0);
+        const data = await latestIndex(env.DB);
+        const row = data?.gpus.find((g) => g.gpu === gpu);
+        if (!row) return json({ error: "no data for this gpu yet" }, 503, 0);
+        const raw = await env.DB.prepare("SELECT ts, data FROM raw_runs ORDER BY ts DESC LIMIT 1").first();
+        let obs = [];
+        try { obs = JSON.parse(String(raw?.data || "{}")).observations ?? []; } catch { /* no raw run kept: answered as nothing free */ }
+        const names = Object.fromEntries((data.providers ?? []).map((x) => [x.id, x.name]));
+        return json({ ...priceRoute(obs, row, cq ? Number(cq) : 1, mq != null ? max : 0, names), updatedAt: raw?.ts ? new Date(Number(raw.ts)).toISOString() : data.updatedAt,
+          note: "Free counts are what each marketplace reported in the latest run, about every 5 minutes: a GPU can be taken since. GPUs may sit in different machines and regions. typicalPrice marks a marketplace that publishes one typical price for the model, not a price per offer. FLOPX does not rent or reserve anything." }, 200, 60);
       }
       if (p === "/v1/index") {
         const data = await latestIndex(env.DB);

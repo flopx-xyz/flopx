@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where to rent this GPU now · FLOPX</title>
+<meta name="description" content="Choose a GPU and how many you need. See which free ones to take right now, cheapest first, and which cheaper listings are already taken.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<link rel="stylesheet" href="glass.css?v=2">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.pc-f{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end;max-width:860px}
+.pc-f label{display:block;font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pc-f select,.pc-f input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:15px var(--mono)}
+.pc-f select:focus,.pc-f input:focus{outline:none;border-color:var(--text)}
+.pc-f button,.pc-act button,.pc-act a{cursor:pointer;border:1px solid #111;border-radius:99px;background:var(--hi);color:#111;padding:12px 22px;font:500 15px var(--mono);text-decoration:none}
+.pc-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.pc-act .ghost{background:transparent;color:var(--text);border-color:var(--border)}
+.pc-card{padding:30px 34px 26px;margin-top:22px}
+.pc-k{display:flex;justify-content:space-between;align-items:center;gap:16px;font:500 14px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pc-k b{font-weight:500;color:#111;background:var(--hi);padding:3px 12px;border-radius:99px;white-space:nowrap}
+.qp .pc-card p.pc-v{font:700 64px/1 var(--head);text-transform:uppercase;color:var(--text);margin:22px 0 0;max-width:none}
+.pc-v u{text-decoration:none;background:linear-gradient(transparent 58%,var(--hi) 58%)}
+.qp .pc-card p.pc-s{font:17px/1.5 var(--body,inherit);color:var(--muted);margin:16px 0 0;max-width:760px}
+@media (max-width:800px){.pc-f{grid-template-columns:1fr 1fr}.pc-f button{grid-column:1/-1}.qp .pc-card p.pc-v{font-size:42px}.pc-card{padding:24px 20px}}
+.rt-list{margin-top:26px;border-top:1px solid var(--border)}
+.rt-row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:24px;align-items:center;padding:20px 0;border-bottom:1px solid var(--border)}
+.rt-row:last-child{border-bottom:0}
+.rt-q{font:700 34px/1 var(--head);font-variant-numeric:tabular-nums}
+.rt-q small{display:block;margin-top:6px;font:500 14px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rt-m b{font-size:20px;font-weight:600}
+.rt-m small{display:block;margin-top:6px;font:15px/1.5 var(--mono);color:var(--muted)}
+.rt-p{font:700 38px/1 var(--head);text-align:right;font-variant-numeric:tabular-nums}
+.rt-p small{display:block;margin-top:6px;font:14px var(--mono);color:var(--muted)}
+.rt-row.no .rt-q{font:500 14px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rt-row.no .rt-p{color:var(--muted)}
+.rt-row.none .rt-p{text-decoration:line-through;text-decoration-thickness:2px}
+.pc-v u{text-decoration:none;background:linear-gradient(transparent 58%,var(--hi) 58%)}
+[data-theme="dark"] .pc-v u{background:none;color:var(--hi)}
+@media (max-width:700px){.rt-row{grid-template-columns:76px minmax(0,1fr) auto;gap:14px}.rt-q{font-size:28px}.rt-p{font-size:28px}.rt-m b{font-size:17px}}
+</style>
+</head>
+<body data-page="Route">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; flopx route --gpu H100 --count 8</div>
+  <h1>The cheapest one<br>may be taken</h1>
+  <p class="lede">Choose a GPU and how many you need. See which free ones to take right now, cheapest first, and which cheaper listings to pass over.</p>
+</div></section>
+
+<main class="wrap qp">
+  <section class="sec">
+    <div class="num-eb">01 / Your order</div>
+    <form class="pc-f" id="rt-form">
+      <div><label for="rt-gpu">GPU</label><select id="rt-gpu"></select></div>
+      <div><label for="rt-count">GPUs needed</label><input id="rt-count" inputmode="numeric" placeholder="1"></div>
+      <div><label for="rt-max">Max USD per hour</label><input id="rt-max" inputmode="decimal" placeholder="any"></div>
+      <button type="submit">Find</button>
+    </form>
+    <div class="panel pc-card" id="rt-out" hidden></div>
+    <div class="pc-act" id="rt-act" hidden>
+      <button type="button" id="rt-copy">Copy link</button>
+      <a class="ghost" id="rt-api" target="_blank" rel="noopener">JSON</a>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / How to read this</div>
+    <p><b>Listed is not free.</b> A marketplace can show a GPU at a low price while someone already rents it. This page only takes GPUs the marketplace itself reports as free.</p>
+    <p><b>Passed over.</b> “None free” means the marketplace says all of them are rented. “Free count not reported” means it does not say, so the GPU may or may not be there: worth a look, but not something to count on.</p>
+    <p><b>It is a list, not a booking.</b> Offers are read about every 5 minutes, so a GPU can be gone by the time you get there. FLOPX does not rent or reserve anything.</p>
+    <p><b>Several GPUs.</b> They may sit in different machines and regions. If your job needs them in one server, check that on the marketplace.</p>
+    <p><b>Typical price.</b> Akash publishes one middle price for each GPU model, not a price per offer. The free one you get there may cost more or less.</p>
+    <p class="small">For agents: <a class="acc" href="/v1/route?gpu=H100_SXM&count=8">GET /v1/route?gpu=&amp;count=&amp;max=</a>, free and without a key. Marketplaces left out of the index for sitting far from all the others are left out here too.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (v) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const n = (v) => Number(v).toLocaleString("en-US");
+  const qs = new URLSearchParams(location.search);
+
+  function headline(r) {
+    const g = esc(r.label), lim = r.max ? ` at ${usd(r.max)} or less` : "";
+    if (!r.filled) return [`No ${g} <u>reported free</u>`, `No marketplace FLOPX tracks reports a free one${lim} in the latest run.`];
+    if (!r.enough) return [`Only ${n(r.filled)} of ${n(r.count)} <u>free</u>`, `That is every ${g} reported free${lim}. Together they cost ${usd(r.perHour)} an hour.`];
+    const one = r.oneMarketplace && r.take.some((t) => t.marketplace !== r.take[0].marketplace) ? ` All of them on ${esc(r.oneMarketplace.name)}: ${usd(r.oneMarketplace.perHour)} an hour.` : "";
+    const gap = r.cheapestFree - r.cheapestListed >= 0.01 ? ` The lowest listed price is ${usd(r.cheapestListed)}, but none at that price is reported free.` : "";
+    return [`${n(r.count)} ${g} for <u>${usd(r.perHour)}</u> an hour`, (r.count > 1 ? `${usd(r.avgPrice)} each on average.` : "") + one + gap];
+  }
+  function show(r) {
+    const [h, sub] = headline(r);
+    const steps = [...r.take.map((t) => ({ ...t, ok: 1 })), ...r.skipped].sort((a, b) => a.price - b.price || (a.ok ? 1 : -1));
+    $("rt-out").innerHTML = `<div class="pc-k"><span>${esc(r.label)} · index ${usd(r.index)}</span><b>${esc(r.updatedAt.slice(0, 16).replace("T", " "))} UTC</b></div>
+      <p class="pc-v">${h}</p><p class="pc-s">${sub}</p>
+      ${steps.length ? `<div class="rt-list">${steps.map((s) => s.ok
+        ? `<div class="rt-row"><div class="rt-q">${n(s.take)}<small>take</small></div><div class="rt-m"><b>${esc(s.name)}</b><small>${n(s.free)} of ${n(s.listed)} free${s.typicalPrice ? ", typical price" : ""}</small></div><div class="rt-p">${usd(s.price)}<small>per GPU-hour</small></div></div>`
+        : `<div class="rt-row no${s.reason === "none-free" ? " none" : ""}"><div class="rt-q">pass over</div><div class="rt-m"><b>${esc(s.name)}</b><small>${s.reason === "none-free" ? `none of ${n(s.listed)} free` : `${n(s.listed)} listed, free count not reported`}</small></div><div class="rt-p">${usd(s.price)}</div></div>`).join("")}</div>` : ""}`;
+    $("rt-out").hidden = false; $("rt-act").hidden = false;
+  }
+  function run(push) {
+    const gpu = $("rt-gpu").value, count = Math.min(10000, Math.max(1, Math.round(Number($("rt-count").value.replace(/[^0-9]/g, "")) || 1)));
+    const max = Number($("rt-max").value.replace(",", ".").replace(/[^0-9.]/g, "")) || 0;
+    if (!gpu) return;
+    const q = `?gpu=${encodeURIComponent(gpu)}&count=${count}${max > 0 ? "&max=" + max : ""}`;
+    if (push) history.replaceState(null, "", q);
+    $("rt-api").href = BASE + "/v1/route" + q;
+    $("rt-copy").onclick = () => navigator.clipboard.writeText("https://flopx.xyz/route" + q).then(() => { $("rt-copy").textContent = "Copied"; setTimeout(() => ($("rt-copy").textContent = "Copy link"), 1500); });
+    const fail = (m) => { $("rt-out").innerHTML = `<p class="pc-s">${esc(m)}</p>`; $("rt-out").hidden = false; $("rt-act").hidden = true; };
+    fetch(BASE + "/v1/route" + q).then((r) => r.json()).then((j) => (j.error ? fail(j.error) : show(j))).catch(() => fail("Could not load /v1/route."));
+  }
+  fetch(BASE + "/v1/index").then((r) => r.json()).then((d) => {
+    $("rt-gpu").innerHTML = d.gpus.map((g) => `<option value="${esc(g.gpu)}">${esc(g.label)}</option>`).join("");
+    const want = (qs.get("gpu") || "RTX_PRO_6000").toUpperCase(), hit = d.gpus.find((g) => g.gpu === want) || d.gpus.find((g) => g.gpu.startsWith(want));
+    if (hit) $("rt-gpu").value = hit.gpu;
+    $("rt-count").value = String(Math.max(1, Math.round(Number(qs.get("count"))) || 1));
+    if (Number(qs.get("max")) > 0) $("rt-max").value = qs.get("max");
+    run(false);
+  }).catch(() => { $("rt-out").innerHTML = '<p class="pc-s">Could not load the GPU list.</p>'; $("rt-out").hidden = false; });
+  $("rt-form").addEventListener("submit", (e) => { e.preventDefault(); run(true); });
+  $("rt-gpu").addEventListener("change", () => run(true));
+})();
+</script>
+</body>
+</html>

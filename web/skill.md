@@ -46,6 +46,12 @@ the cheapest 8 listed. A listed GPU may already be rented; say so once. A quote 
 includes something extra (storage, support, a reserved term). Below `cheapest`: check it is the same GPU and on-demand.
 Human page: `https://flopx.xyz/check?gpu=H100_SXM&price=3.10`.
 
+**Where to rent it now**
+
+`GET /v1/route?gpu=H100_SXM&count=8&max=4` → `take` lists the free GPUs to take, cheapest first. `skipped` lists cheaper
+listings that are not reported free. If `enough` is false, say how many of the GPUs can be had (`filled`). Free counts are up to
+about 5 minutes old, so confirm on the marketplace before paying.
+
 ### "Are GPU prices going up or down?"
 `GET /v1/baskets` → three basket indices, base 100: `COMPUTE` (whole market), `DATACENTER`, `CONSUMER`.
 Report `level` and `change24h`. For one GPU: `GET /v1/history/H100_SXM?range=7d` (24h, 7d, 30d, 90d) → `[ms, usd]` points.

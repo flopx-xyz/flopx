@@ -25,7 +25,7 @@ import { collect, ADAPTERS } from "../src/collect.js";
 import { countQasm, QASM_MAX } from "../web/qasm.js";
 import { handle, store, smoothRun, toCandles, sourceKey, bucketPoints } from "../src/worker.js";
 import { seriesMoves, candleSourceChanges } from "../src/moves.js";
-import { priceCheck, priceReach, findGpuId } from "../src/check.js";
+import { priceCheck, priceReach, priceRoute, findGpuId } from "../src/check.js";
 import { decodeSwap, parseGtTrades, GT_LOG_BASE, fetchSwaps } from "../src/swaps.js";
 import { MODEL_BY_ID, requiredGb, fit } from "../src/fit.js";
 import { detailedFit, answer as siroAnswer, SAMPLE } from "../src/fitpaid.js";
@@ -606,6 +606,22 @@ tests.push(
     eq(priceReach(obs, row).max, undefined, "no max, no max block");
     const none = priceReach(obs, { gpu: "B300", label: "B300", index: 10 }, 9);
     eq([none.units, none.ladder, none.thin, none.max.reachPct], [0, [], true, null]);
+  }],
+  ["route: takes free GPUs cheapest first and names the cheaper listings it passed over", () => {
+    const row = { gpu: "H100_SXM", label: "H100 SXM", index: 4, excluded: ["far"] };
+    const obs = [["a", "H100_SXM", 2, 4, 0], ["n", "H100_SXM", 2.5, 3, null], ["a", "H100_SXM", 3, 2, 1], ["a", "H100_SXM", 3, 2, 2], ["b", "H100_SXM", 5, 8, 8], ["n", "H100_SXM", 9, 1, null], ["far", "H100_SXM", 0.2, 9, 9], ["b", "A100_SXM", 1, 9, 9]];
+    const r = priceRoute(obs, row, 5, 0, { a: "Alpha" });
+    eq(r.take.map((t) => [t.name, t.price, t.take, t.free, t.perHour]), [["Alpha", 3, 3, 3, 9], ["b", 5, 2, 8, 10]], "same marketplace and price are one step");
+    eq([r.enough, r.filled, r.perHour, r.avgPrice, r.vsIndexPct], [true, 5, 19, 3.8, -5]);
+    eq(r.skipped.map((s) => [s.marketplace, s.price, s.reason]), [["a", 2, "none-free"], ["n", 2.5, "free-count-not-reported"]], "a dearer listing is not a skip");
+    eq([r.cheapestListed, r.cheapestFree, r.gapPct], [2, 3, 50]);
+    eq([r.oneMarketplace.marketplace, r.oneMarketplace.perHour], ["b", 25]);
+    const m = priceRoute(obs, row, 5, 4);
+    eq([m.enough, m.filled, m.freeTotal, m.oneMarketplace], [false, 3, 3, null], "the max is respected");
+    eq(m.skipped.length, 2, "listings above the max are not skips");
+    const none = priceRoute(obs, { gpu: "B300", label: "B300", index: 10 });
+    eq([none.enough, none.take, none.perHour, none.cheapestFree, none.gapPct], [false, [], null, null, null]);
+    eq(priceRoute([["akash", "H100_SXM", 3, 2, 9]], row).take.map((t) => [t.typicalPrice, t.free]), [[true, 2]], "free never exceeds listed");
   }],
   ["price check: a price is placed among the GPUs listed, not among the listings", () => {
     const row = { gpu: "H100_SXM", label: "H100 SXM", index: 3, excluded: ["far"] };

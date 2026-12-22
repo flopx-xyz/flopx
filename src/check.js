@@ -116,3 +116,52 @@ export function priceReach(observations, row, max = 0) {
     thin: units < 10,
   };
 }
+
+/** Marketplaces that publish one typical price for a GPU model, not a price per offer. */
+const TYPICAL = new Set(["akash"]);
+
+/**
+ * Where to rent `count` GPUs right now: the cheapest ones a marketplace reports as free, in order of price,
+ * and the cheaper listings that had to be passed over. Listed is not free: an agent that takes the lowest listed price can hit a GPU that is already rented.
+ * @param {Array<[string, string, number, number, number|null]>} observations  raw run: [marketplace, gpu, price, listed, free]
+ * @param {{gpu:string, label:string, index:number, excluded?:string[]}} row
+ * @param {number} [count]  GPUs needed
+ * @param {number} [max]  highest USD per GPU-hour to accept, 0 = any
+ * @param {Record<string,string>} [names]
+ */
+export function priceRoute(observations, row, count = 1, max = 0, names = {}) {
+  const out = new Set(row.excluded ?? []);
+  /** @type {Map<string, {m:string, p:number, listed:number, free:number|null}>} */
+  const by = new Map();
+  for (const [m, gpu, p, listed, free] of observations) {
+    if (gpu !== row.gpu || !(p > 0) || out.has(m)) continue;
+    const k = m + "|" + r4(p), n = Math.max(1, Math.round(Number(listed) || 1)), o = by.get(k) ?? { m, p: r4(p), listed: 0, free: null };
+    o.listed += n;
+    if (free != null) o.free = (o.free ?? 0) + Math.max(0, Math.min(n, Math.round(Number(free) || 0)));
+    by.set(k, o);
+  }
+  const all = [...by.values()].sort((a, b) => a.p - b.p || (b.free ?? 0) - (a.free ?? 0));
+  const show = (o) => ({ marketplace: o.m, name: names[o.m] ?? o.m, price: o.p, listed: o.listed, free: o.free, ...(TYPICAL.has(o.m) ? { typicalPrice: true } : {}) });
+  const open = all.filter((o) => o.free > 0), inMax = max > 0 ? open.filter((o) => o.p <= max) : open;
+  let left = count, cost = 0;
+  const take = [];
+  for (const o of inMax) { if (!left) break; const n = Math.min(left, o.free); take.push({ ...show(o), take: n, perHour: r2(n * o.p) }); cost += n * o.p; left -= n; }
+  const filled = count - left, top = take.length ? take[take.length - 1].price : null;
+  // passed over: cheaper than the dearest GPU taken (or anything within the max, when the order could not be filled)
+  const limit = left ? (max > 0 ? max : Infinity) : top;
+  const skipped = all.filter((o) => !(o.free > 0) && (left ? o.p <= limit : o.p < limit)).map((o) => ({ ...show(o), reason: o.free == null ? "free-count-not-reported" : "none-free" }));
+  // the cheapest marketplace that can fill the whole order alone
+  /** @type {Record<string, {n:number, cost:number}>} */
+  const solo = {};
+  for (const o of inMax) { const x = (solo[o.m] ??= { n: 0, cost: 0 }), n = Math.min(count - x.n, o.free); x.n += n; x.cost += n * o.p; }
+  const one = Object.entries(solo).filter(([, x]) => x.n === count).sort((a, b) => a[1].cost - b[1].cost)[0];
+  const listed = all[0]?.p ?? null, free = open[0]?.p ?? null, avg = filled ? cost / filled : null;
+  return {
+    gpu: row.gpu, label: row.label, index: row.index, count, ...(max > 0 ? { max } : {}),
+    enough: left === 0, filled, freeTotal: inMax.reduce((s, o) => s + o.free, 0),
+    perHour: filled ? r2(cost) : null, avgPrice: avg == null ? null : r4(avg), vsIndexPct: avg != null && row.index > 0 ? r2((avg / row.index - 1) * 100) : null,
+    take, skipped,
+    oneMarketplace: one ? { marketplace: one[0], name: names[one[0]] ?? one[0], perHour: r2(one[1].cost), avgPrice: r4(one[1].cost / count) } : null,
+    cheapestListed: listed, cheapestFree: free, gapPct: listed && free ? r2((free / listed - 1) * 100) : null,
+  };
+}
