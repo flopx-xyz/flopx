@@ -8,10 +8,17 @@
 <language>en</language>
 <lastBuildDate>Tue, 22 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>v0.77.0: Route: which free GPUs to take</title>
+<link>https://flopx.xyz/changelog#v0.77.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.77.0</guid>
+<pubDate>Tue, 22 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Route: which free GPUs to take. The lowest listed price is not always one you can rent. Choose a GPU and how many you need, and the new route page lists the ones reported free, cheapest first, and the cheaper listings to pass over, with the reason.&lt;/p&gt;&lt;p&gt;A listing whose marketplace does not say how many are free is passed over, not called taken. Free counts are up to about 5 minutes old, and FLOPX does not rent or reserve anything.&lt;/p&gt;&lt;p&gt;API: GET /v1/route?gpu=H100&amp;amp;count=8&amp;amp;max=4, free and without a key. The other endpoints are unchanged.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/88bf0deaa029f1a05727ec829eaeb4b3bdfbdc8f"&gt;Commit 88bf0de&lt;/a&gt;&lt;/p&gt;</description>
+</item>
+<item>
 <title>v0.76.0: The cheapest place with a free one</title>
 <link>https://flopx.xyz/changelog#v0.76.0</link>
 <guid isPermaLink="true">https://flopx.xyz/changelog#v0.76.0</guid>
-<pubDate>Tue, 22 Dec 2026 23:00:00 GMT</pubDate>
+<pubDate>Tue, 22 Dec 2026 22:00:00 GMT</pubDate>
 <description>&lt;p&gt;The cheapest place with a free one. Availability now starts with a price: say how many GPUs you need (1, 2, 4, 8 or 16) and every GPU shows the cheapest marketplace that reports that many free. Where a cheaper marketplace has too few, or does not say how many are free, the row names it.&lt;/p&gt;&lt;p&gt;The price is what that marketplace usually asks for the GPU, not the price of one free machine, and free GPUs may sit in different machines. The page says so.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/ae80d99a8699dbfb2125ae92f52cd87b112b0bf7"&gt;Commit ae80d99&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
