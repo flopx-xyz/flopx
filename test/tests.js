@@ -1,5 +1,6 @@
 // Runtime-agnostic tests: run in Node (test/node.test.js) or a browser (test/run.html).
 import { normalizeGpu, GPUS } from "../src/gpus.js";
+import "../web/own-math.js";
 import { median, quantile } from "../src/stats.js";
 import { parseGeckoPool, tokenStats, tokenStatsSafe, ownStats, STATS_MAX_AGE } from "../src/token.js";
 import { ethUsdFromSlot0, ethUsdOnChain } from "../src/swaps.js";
@@ -1901,5 +1902,14 @@ tests.push(
     const idx = async () => ({ updatedAt: "x", providers: [], gpus: [] });
     const s = await siroAnswer(req({ "x-siro-test": "1" }), stubDb(), idx, false); eq(s.status, 200); eq(s.body.sample, true); eq(s.body.input.model, "llama-3.1-70b");
     const full = await siroAnswer(req({}), stubDb(), idx, true); eq(full.body.sample, undefined); eq(full.body.input.model, "mistral-7b");
+  }],
+  ["rent or buy: break-even hours, no break-even, and inputs that make no sense", () => {
+    const { own, span, WATTS } = globalThis.FlopxOwn, i = { card: 7000, resale: 0, rent: 0.6, watts: 575, kwh: 0.16, hours: 4 };
+    const r = own(i); eq(Math.round(r.power * 1000), 92); eq(Math.round(r.evenHours), 13780); eq(Math.round(r.evenDays), 3445); eq(r.rentYear, 876);
+    eq(Math.round(own({ ...i, resale: 3500 }).evenHours), 6890, "half the money back, half the hours"); eq(own({ ...i, resale: 7000 }).evenHours, 0);
+    eq(own({ ...i, rent: 0.05 }).evenHours, null, "power alone costs more than the rent"); eq(own({ ...i, hours: 24 }).evenHours, r.evenHours, "hours a day change the days, not the hours");
+    for (const bad of [{ card: 0 }, { card: NaN }, { hours: 0 }, { hours: 25 }, { kwh: -1 }, { rent: 0 }, { watts: 0 }, { resale: -1 }]) eq(own({ ...i, ...bad }), null, JSON.stringify(bad));
+    eq([0.2, 1, 45, 400, 730.5, 3445].map(span), ["less than a day", "1 day", "45 days", "13 months", "2 years", "9.4 years"]);
+    for (const id of Object.keys(WATTS)) eq(GPUS.some((g) => g.id === id), true, id);
   }],
 );
