@@ -27,6 +27,7 @@ import { history as runHistory } from "./uptime.js";
 import { seriesMoves, candleSourceChanges } from "./moves.js";
 import { priceCheck, priceReach, priceRoute, findGpuId } from "./check.js";
 import { volatility } from "./volatility.js";
+import { dailyPost } from "./channel.js";
 import { buildCloud, fetchList, MAX_AGE as CLOUD_MAX_AGE } from "./cloud.js";
 import { count as countHit } from "./usage.js";
 import { tracking, failuresIn } from "./tracking.js";
@@ -803,6 +804,8 @@ export default {
         ctx.waitUntil(checkAlerts(env.DB, fetch, { ...idx, gpus: run.rows })
           .then((r) => { if (r.sent || r.failed) console.log(`alerts sent ${r.sent}, failed ${r.failed}`); })
           .catch((e) => console.warn(`alerts check failed: ${e.message}`)));
+        // The day's prices in the Telegram channel, once a day (no-op until TG_BOT_TOKEN and TG_CHANNEL are set).
+        ctx.waitUntil(dailyPost(env, idx).then((r) => { if (/sent|refused|no answer/.test(r)) console.log(`daily post: ${r}`); }).catch((e) => console.warn(`daily post failed: ${e.message}`)));
         // On-chain oracle (no-op until ORACLE_ADDRESS and ORACLE_KEY are set).
         let st; const used = {};
         // Anchor: a root over the raw runs since the last anchored one rides along in the push calldata.

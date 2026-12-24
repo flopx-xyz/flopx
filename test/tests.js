@@ -1,6 +1,7 @@
 // Runtime-agnostic tests: run in Node (test/node.test.js) or a browser (test/run.html).
 import { normalizeGpu, GPUS } from "../src/gpus.js";
 import "../web/own-math.js";
+import { dailyText, dailyPost } from "../src/channel.js";
 import { median, quantile } from "../src/stats.js";
 import { parseGeckoPool, tokenStats, tokenStatsSafe, ownStats, STATS_MAX_AGE } from "../src/token.js";
 import { ethUsdFromSlot0, ethUsdOnChain } from "../src/swaps.js";
@@ -1911,5 +1912,20 @@ tests.push(
     for (const bad of [{ card: 0 }, { card: NaN }, { hours: 0 }, { hours: 25 }, { kwh: -1 }, { rent: 0 }, { watts: 0 }, { resale: -1 }]) eq(own({ ...i, ...bad }), null, JSON.stringify(bad));
     eq([0.2, 1, 45, 400, 730.5, 3445].map(span), ["less than a day", "1 day", "45 days", "13 months", "2 years", "9.4 years"]);
     for (const id of Object.keys(WATTS)) eq(GPUS.some((g) => g.id === id), true, id);
+  }],
+  ["daily Telegram post: honest moves, once a day, no double posts, silent without keys", async () => {
+    const now = Date.parse("2026-12-25T08:04:00Z"), g = (gpu, index, change24h, more = {}) => ({ gpu, label: gpu, index, change24h, sourcesChanged24h: false, offers: 50, providers: 3, available: 10, ...more });
+    const idx = { updatedAt: "2026-12-25T08:00:12Z", gpus: [g("B300", 14.381, -2.54), g("H100_SXM", 2.65, 0.2), g("RTX5090", 0.6, 9, { sourcesChanged24h: true }), g("L4", 1, 40, { offers: 3 })] };
+    const t = dailyText(idx);
+    ok(t.startsWith("GPU prices, 25 December\n") && t.includes("B300: $14.38, down 2.5%") && t.includes("H100_SXM: $2.65, no change"), t);
+    ok(/RTX5090: \$0\.60\n/.test(t) && !t.includes("L4") && t.includes("No big moves") && t.includes("30 GPUs"), "a new marketplace is not a price move, and three listings are not a market");
+    ok(dailyText({ ...idx, gpus: [...idx.gpus, g("A40", 1.2, -16.8)] }).includes("Biggest move: A40, down 16.8% to $1.20")); eq(dailyText({ ...idx, gpus: idx.gpus.slice(0, 2) }), null);
+    let kv = null, sent = []; const DB = { prepare: (q) => ({ first: async () => kv && { v: kv }, bind: (v) => ({ run: async () => { kv = v; } }) }) }, env = { DB, TG_BOT_TOKEN: "1:x", TG_CHANNEL: "@c" };
+    const say = (status) => async (u, o) => { sent.push([u, JSON.parse(o.body)]); return { ok: status === 200, status }; };
+    eq(await dailyPost({ DB }, idx, say(200), now), "off"); eq(await dailyPost(env, idx, say(200), now - 5 * 60_000), "not time"); eq(await dailyPost(env, idx, say(200), now + 3600_000), "old prices"); eq(sent.length, 0);
+    eq(await dailyPost(env, idx, say(403), now), "refused 403"); eq(await dailyPost(env, idx, say(200), now), "sent"); eq(await dailyPost(env, idx, say(200), now), "done"); eq(sent.length, 2); eq(sent[1][1].chat_id, "@c");
+    kv = null; eq(await dailyPost(env, idx, async () => { throw new Error("lost"); }, now), "no answer"); eq(await dailyPost(env, idx, say(200), now), "done", "a lost answer is not sent twice");
+    kv = null; for (let i = 0; i < 3; i++) await dailyPost(env, idx, say(400), now); eq(await dailyPost(env, idx, say(200), now), "done", "three refusals, then quiet until tomorrow");
+    const next = Date.parse("2026-12-26T08:04:00Z"); eq(await dailyPost(env, { ...idx, updatedAt: "2026-12-26T08:00:00Z" }, say(200), next), "sent", "a new day posts again");
   }],
 );
