@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Tue, 22 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 24 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.78.0: Rent or buy a GPU?</title>
+<link>https://flopx.xyz/changelog#v0.78.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.78.0</guid>
+<pubDate>Thu, 24 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;Rent or buy a GPU? Type the shop price of a card and how many hours a day you would use it. The new rent or buy page shows after how many hours owning it has cost less than renting one at the live index, and what that means in days, months or years.&lt;/p&gt;&lt;p&gt;Power is counted from the board power NVIDIA states for each card and your own price per kWh. You can add what you expect to sell the card for later.&lt;/p&gt;&lt;p&gt;FLOPX does not track shop prices, so the card price is yours to type. Only cards sold one by one are listed; SXM modules come inside whole servers. The rest of the computer, storage and network are left out, and the page says so.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/eaf5db67b648ac1d0cd9c843a2268d7f19467308"&gt;Commit eaf5db6&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.77.0: Route: which free GPUs to take</title>
 <link>https://flopx.xyz/changelog#v0.77.0</link>
