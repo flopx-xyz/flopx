@@ -49,7 +49,7 @@
   <section class="sec">
     <div class="num-eb">01 / The short answer</div>
     <div class="panel qg-k" id="g-k">
-      <div><span>Largest gate machine you can rent</span><b>–</b><p>&nbsp;</p></div>
+      <div><span>Largest gate machine on AWS</span><b>–</b><p>&nbsp;</p></div>
       <div><span>Smallest published estimate</span><b>19,397</b><p>Physical qubits to break a 256-bit elliptic curve key in about 26 days, on a fault-tolerant trapped-ion machine that has not been built.</p></div>
       <div><span>Apart</span><b>–</b><p>And that understates it: the two numbers count different kinds of qubits. See section 04.</p></div>
     </div>
@@ -72,9 +72,10 @@
         <tr><td>2025</td><td>RSA-2048</td><td class="mono">under 1,000,000 noisy</td><td class="note">under a week</td><td class="note">Superconducting grid, 0.1% gate error, 1 µs cycle</td><td><a class="acc" href="https://arxiv.org/abs/2505.15917" target="_blank" rel="noopener">Gidney</a></td></tr>
         <tr><td>2026</td><td>256-bit elliptic curve key</td><td class="mono">under 500,000 physical</td><td class="note">minutes</td><td class="note">Superconducting, 0.1% error, planar; under 1,450 logical qubits</td><td><a class="acc" href="https://arxiv.org/abs/2603.28846" target="_blank" rel="noopener">Babbush et al.</a></td></tr>
         <tr><td>2026</td><td>256-bit elliptic curve key</td><td class="mono">19,397 physical</td><td class="note">about 25.7 days, 63% success</td><td class="note">Fault-tolerant trapped ions; about 1,450 logical qubits</td><td><a class="acc" href="https://eprint.iacr.org/2026/1916" target="_blank" rel="noopener">Häner et al.</a></td></tr>
+        <tr><td>2026</td><td>RSA-2048</td><td class="mono">22,593 cat qubits</td><td class="note">3.14 days</td><td class="note">Superconducting cat qubits, no bit-flips, 0.05% phase-flip noise, 1 µs cycle</td><td><a class="acc" href="https://arxiv.org/abs/2610.37839" target="_blank" rel="noopener">Alice &amp; Bob</a></td></tr>
       </tbody>
     </table></div>
-    <p class="small" style="margin-top:16px">Numbers as each paper's title or abstract states them, read on 9 December 2026. The 2017 figure is the paper's formula, 9n + 2⌈log₂ n⌉ + 10, at n = 256. A 256-bit elliptic curve key is what Bitcoin, Ethereum and most blockchains sign with; RSA-2048 protects much of the web. The last paper comes from a company that builds trapped-ion machines.</p>
+    <p class="small" style="margin-top:16px">Numbers as each paper's title or abstract states them, read on 9 December 2026; the cat-qubit paper on 25 December. The 2017 figure is the paper's formula, 9n + 2⌈log₂ n⌉ + 10, at n = 256. A 256-bit elliptic curve key is what Bitcoin, Ethereum and most blockchains sign with; RSA-2048 protects much of the web. The 19,397 figure comes from a company that builds trapped-ion machines, and the 22,593 figure from one that builds cat-qubit machines. A cat qubit is designed to suppress one of the two kinds of error in hardware. If its bit-flips are only rare rather than absent, the same paper needs about 45,000.</p>
   </section>
 
   <section class="sec">
@@ -87,7 +88,7 @@
 
   <section class="sec">
     <div class="num-eb">05 / Why look at it anyway</div>
-    <p><b>The estimates move, and only downwards.</b> For RSA-2048 the published requirement fell from 20 million noisy qubits in 2019 to under a million in 2025. For a 256-bit elliptic curve key two estimates appeared in 2026, under 500,000 physical qubits on one kind of machine and 19,397 on another. The rentable side moves too, more slowly: the machines grow by tens of qubits, not by thousands.</p>
+    <p><b>The estimates move, and only downwards.</b> For RSA-2048 the published requirement fell from 20 million noisy qubits in 2019 to under a million in 2025, and to 22,593 cat qubits in 2026, on a different kind of hardware. For a 256-bit elliptic curve key, estimates from 2026 include under 500,000 physical qubits on one kind of machine and 19,397 on another. The rentable side moves too, more slowly: the machines grow by tens of qubits, not by thousands.</p>
     <p><b>Changing signatures takes years.</b> A blockchain or a bank cannot switch its cryptography in a week once the gap looks small. That is the case for watching two numbers long before they meet.</p>
     <p><b>Nobody knows the date.</b> This page is not a forecast. It records two public things: what the makers sell today and what the papers say is needed. We will update both sides when they change.</p>
     <p class="small">The rentable side is live from <a class="acc" href="/v1/quantum">GET /v1/quantum</a>: qubit counts as each maker states them, with the source on the <a class="acc" href="quantum.html">quantum prices</a> page. New to the prices? Read <a class="acc" href="quantum-cost.html">what it costs to use a quantum computer</a>. FLOPX is not affiliated with any maker or author named here. Not security advice and not financial advice.</p>
@@ -105,9 +106,10 @@
   const n = (v) => Number(v).toLocaleString("en-US");
   // Analog machines do not run gate circuits, so they cannot run Shor's algorithm whatever their size.
   const ANALOG = new Set(["QuEra Aquila"]);
-  // Published estimates, as each paper's title or abstract states them (read 9 December 2026).
+  // Published estimates, as each paper's title or abstract states them (read 9 December 2026; Alice & Bob on 25 December).
   const NEED = [
     { q: 19397, name: "256-bit elliptic curve key", who: "Häner et al., 2026", how: "trapped ions, about 26 days", url: "https://eprint.iacr.org/2026/1916" },
+    { q: 22593, name: "RSA-2048", who: "Alice & Bob, 2026", how: "cat qubits, 3.14 days", url: "https://arxiv.org/abs/2610.37839" },
     { q: 500000, pre: "under ", name: "256-bit elliptic curve key", who: "Babbush et al., 2026", how: "superconducting, minutes", url: "https://arxiv.org/abs/2603.28846" },
     { q: 1000000, pre: "under ", name: "RSA-2048", who: "Gidney, 2025", how: "superconducting, under a week", url: "https://arxiv.org/abs/2505.15917" },
     { q: 20000000, name: "RSA-2048", who: "Gidney and Ekerå, 2019", how: "superconducting, 8 hours", url: "https://arxiv.org/abs/1905.09749" },
@@ -121,11 +123,11 @@
     const gate = have.filter((s) => !ANALOG.has(s.system)), top = gate[gate.length - 1];
     const rent = have.map((s) => `<div class="gp-row"><div class="gp-name">${esc(s.system)}<small>${ANALOG.has(s.system) ? "analog: does not run gate circuits" : "gate machine"}${s.perHour ? ` · $${n(s.perHour)} a reserved hour` : ""}</small></div><div class="gp-bar"><i style="width:${w(s.qubits)}%"></i></div><div class="gp-n">${n(s.qubits)}<small>qubits</small></div></div>`).join("");
     const need = NEED.map((e) => `<div class="gp-row need"><div class="gp-name">${esc(e.name)}<small><a href="${e.url}" target="_blank" rel="noopener">${esc(e.who)}</a> · ${esc(e.how)}</small></div><div class="gp-bar"><i style="width:${w(e.q)}%"></i></div><div class="gp-n">${e.pre ? `<small style="margin:0 0 4px">${e.pre.trim()}</small>` : ""}${n(e.q)}<small>qubits</small></div></div>`).join("");
-    $("g-map").innerHTML = `<div class="gp-h">You can rent today</div>${rent}<div class="gp-h" style="padding-top:26px">Published estimates of what it takes</div>${need}<div class="gp-scale"><span>10</span><span>1,000</span><span>100,000</span><span>10 million</span><span>100 million qubits</span></div>`;
+    $("g-map").innerHTML = `<div class="gp-h">You can rent today on AWS</div>${rent}<div class="gp-h" style="padding-top:26px">Published estimates of what it takes</div>${need}<div class="gp-scale"><span>10</span><span>1,000</span><span>100,000</span><span>10 million</span><span>100 million qubits</span></div>`;
     if (!top) return;
     const k = $("g-k").children, times = Math.round(NEED[0].q / top.qubits);
     k[0].querySelector("b").textContent = n(top.qubits);
-    k[0].querySelector("p").textContent = `Qubits of ${top.system}, the largest gate machine with a public price list. A larger machine is on the list, and it is analog.`;
+    k[0].querySelector("p").textContent = `Qubits of ${top.system}, the largest gate machine on AWS Braket. A larger machine is on the list, and it is analog.`;
     k[2].querySelector("b").textContent = n(times) + "×";
   }
   draw(FALLBACK);
