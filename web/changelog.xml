@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Thu, 24 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Fri, 25 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.78.1: A newer RSA-2048 estimate on the quantum gap page</title>
+<link>https://flopx.xyz/changelog#v0.78.1</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.78.1</guid>
+<pubDate>Fri, 25 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;A newer RSA-2048 estimate on the quantum gap page. Quantum gap now lists the 2026 paper by Alice &amp;amp; Bob: 22,593 cat qubits and 3.14 days, with the hardware it assumes. No such machine has been built.&lt;/p&gt;&lt;p&gt;Corrected on the same page: the 108-qubit machine is described as the largest gate machine on AWS, not the largest one you can rent anywhere.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/e5d317797a98cc8f613a09259c251b0ad0fdbf19"&gt;Commit e5d3177&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.78.0: Rent or buy a GPU?</title>
 <link>https://flopx.xyz/changelog#v0.78.0</link>
