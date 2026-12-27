@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What does it cost to train a model? · FLOPX</title>
+<meta name="description" content="Choose a GPU, how many and for how many days. See what the training run costs to rent at today's open price, and how many of those GPUs are free right now.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lux.css?v=11">
+<link rel="stylesheet" href="glass.css?v=2">
+<script>try{if(localStorage.getItem("flopxTheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+.tr-f{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 16px;max-width:1040px}
+.tr-f label{display:block;font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.tr-f select,.tr-f input{width:100%;border:1px solid var(--border);border-radius:12px;background:transparent;color:var(--text);padding:13px 14px;font:600 19px var(--mono)}
+.tr-f select option{color:#111}
+.tr-q{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px}
+.tr-q button{cursor:pointer;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--text);padding:12px 20px;font:500 16px var(--mono)}
+.tr-q button.on{background:var(--hi);color:#111;border-color:#111}
+.tr-card{padding:34px 36px 30px;margin-top:24px}
+.tr-k{display:flex;justify-content:space-between;align-items:center;gap:16px;font:500 14px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tr-k b{font-weight:500;color:#111;background:var(--hi);padding:3px 12px;border-radius:99px;white-space:nowrap}
+.qp .tr-card p.tr-big{font:700 120px/.95 var(--head);color:var(--text);margin:26px 0 0;max-width:none;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.tr-big small{display:block;font:700 34px/1.1 var(--head);letter-spacing:0;margin-top:14px;color:var(--muted)}
+.qp .tr-card p.tr-s{font:19px/1.5 var(--body,inherit);color:var(--muted);margin:18px 0 0;max-width:780px}
+.tr-s b{color:var(--text);font-weight:600}
+.tr-b{margin-top:30px;border-top:1px solid var(--border)}
+.tr-b div{padding:20px 0;border-bottom:1px solid var(--border)}
+.tr-b p{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:0!important;max-width:none!important}
+.tr-b span{font:500 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tr-b b{font:700 40px/1 var(--head);color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tr-b i{display:block;height:14px;margin-top:14px;border-radius:7px;background:var(--text);min-width:3px}
+.tr-b i.free{background:var(--hi);box-shadow:inset 0 0 0 1px #111}
+.tr-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.tr-act button,.tr-act a{cursor:pointer;border:1px solid #111;border-radius:99px;background:var(--hi);color:#111;padding:12px 22px;font:500 15px var(--mono);text-decoration:none}
+.tr-act .ghost{background:transparent;color:var(--text);border-color:var(--border)}
+.tr-hint{margin-top:14px;font:500 15px/1.5 var(--mono);color:var(--muted)}
+@media (max-width:800px){.tr-f{grid-template-columns:1fr}.qp .tr-card p.tr-big{font-size:52px}.tr-big small{font-size:22px}.tr-card{padding:24px 20px}.tr-b b{font-size:28px}.tr-q button{padding:11px 15px;font-size:15px}}
+</style>
+</head>
+<body data-page="Train">
+<header id="site-header"></header>
+<section class="phero hero"><div class="motif" id="motif"></div><div class="wrap heroin">
+  <div class="eyebrow">&gt; GPUs x days x today's price</div>
+  <h1>What does it cost<br>to train a model?</h1>
+  <p class="lede">Choose a GPU, how many and for how many days. See what the run costs to rent at today's open price, and how many of those GPUs are free right now.</p>
+</div></section>
+
+<main class="wrap qp">
+  <section class="sec">
+    <div class="num-eb">01 / The run</div>
+    <div class="tr-q" id="tr-q"></div>
+    <div class="tr-f">
+      <div><label for="tr-gpu">GPU</label><select id="tr-gpu"></select></div>
+      <div><label for="tr-n">How many</label><input id="tr-n" type="number" min="1" max="10000000" step="1" inputmode="numeric"></div>
+      <div><label for="tr-d">Days</label><input id="tr-d" type="number" min="0.1" max="3650" step="0.1" inputmode="decimal"></div>
+    </div>
+    <p class="tr-hint" id="tr-hint"></p>
+    <div class="panel tr-card" id="tr-out" hidden></div>
+    <div class="tr-act" id="tr-act" hidden>
+      <button type="button" id="tr-copy">Copy link</button>
+      <a class="ghost" id="tr-x" target="_blank" rel="noopener">Post on X</a>
+      <a class="ghost" id="tr-check">See rental prices</a>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="num-eb">02 / How it is counted</div>
+    <p><b>GPUs × days × 24 hours × price.</b> The price is the FLOPX index: the usual asking price for one hour of that GPU on open marketplaces, read every 5 minutes. The answer moves with it.</p>
+    <p><b>Free right now</b> is the number of GPUs the marketplaces we read report as available. They sit in different machines and places, so they are not one cluster. An order far larger than that could not be filled at this price, or at all: read the total as a yardstick, not a quote.</p>
+    <p><b>The same work on only the free ones</b> is plain division of GPU-hours. Real training slows down when it is spread over fewer or scattered GPUs.</p>
+    <p><b>The examples.</b> Grok: Elon Musk <a class="acc" href="https://x.com/elonmusk/status/2136508265571721228" target="_blank" rel="noopener">wrote on 25 December 2026</a> that a 3.6T model takes about 20 days on 220,000 GB300s; we price them as B300, the GPU inside. Llama 3.1 405B: Meta states <a class="acc" href="https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/MODEL_CARD.md" target="_blank" rel="noopener">30.84 million H100 GPU-hours</a> and <a class="acc" href="https://ai.meta.com/blog/meta-llama-3-1/" target="_blank" rel="noopener">over 16,000 GPUs</a>; the 80.3 days are worked out from those two. The result is what renting would cost today, not what either company paid.</p>
+    <p><b>What is left out.</b> Failed runs and experiments, data, storage, network, staff, and the discount a large buyer would negotiate.</p>
+    <p class="small">Running a model instead of training it: <a class="acc" href="run.html">Cost to run a model</a>. Buying the card: <a class="acc" href="rent-or-buy.html">Rent or buy</a>. Data: <a class="acc" href="/v1/index">GET /v1/index</a>, no key. What you type stays in your browser and in the link you copy. Not financial advice.</p>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="lux.js?v=6"></script><script src="page.js"></script><script src="train-math.js?v=1"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id), { RUNS, train, money, count, span } = FlopxTrain;
+  const BASE = location.protocol.startsWith("http") ? "" : "https://flopx.xyz";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const usd = (v) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: v < 1 ? 3 : 2 });
+  const num = (id) => ($(id).value.trim() === "" ? NaN : Number($(id).value));
+  const days = (d) => `${d.toLocaleString("en-US")} day${d === 1 ? "" : "s"}`;
+  const qs = new URLSearchParams(location.search);
+  let DATA = null;
+
+  function calc() {
+    if (!DATA) return;
+    const g = DATA.gpus.find((x) => x.gpu === $("tr-gpu").value), n = num("tr-n"), d = num("tr-d");
+    const r = train({ gpus: n, days: d, price: g.index, available: g.available });
+    $("tr-q").querySelectorAll("button").forEach((b) => { const p = RUNS[b.dataset.i]; b.classList.toggle("on", p.gpu === g.gpu && p.gpus === n && p.days === d); });
+    $("tr-hint").textContent = r ? "" : "Type a whole number of GPUs, up to 10 million, and up to 3,650 days.";
+    $("tr-out").hidden = $("tr-act").hidden = !r;
+    if (!r) return;
+    const free = r.share == null ? null : g.available, enough = r.share === 1;
+    const say = free == null ? "The marketplaces that list this GPU do not say how many are free."
+      : free === 0 ? `<b>None</b> of these GPUs is reported free right now.`
+      : enough ? (n === 1 ? `<b>${count(free)}</b> ${free === 1 ? "is" : "are"} reported free right now.` : `Enough of them are reported free right now, though not always in one machine.`)
+      : `Only <b>${count(free)}</b> of the ${count(n)} ${free === 1 ? "is" : "are"} reported free right now. On those alone, the same GPU-hours would take <b>${span(r.freeDays)}</b>.`;
+    $("tr-out").innerHTML = `<div class="tr-k"><span>${count(n)} × ${esc(g.label)} · ${days(d)}</span><b>${esc((DATA.updatedAt || "").slice(0, 16).replace("T", " "))} UTC</b></div>
+      <p class="tr-big">${money(r.cost)}<small>to rent at today's open price</small></p>
+      <p class="tr-s">${count(r.hours)} GPU-hours at <b>${usd(g.index)}</b> each. One day of it costs <b>${money(r.perDay)}</b>. ${say}${g.providers === 1 ? " This price comes from one marketplace only." : ""}</p>
+      ${free == null ? "" : `<div class="tr-b"><div><p><span>This run needs</span><b>${count(n)}</b></p><i style="width:${Math.min(1, n / Math.max(n, free)) * 100}%"></i></div><div><p><span>Free right now</span><b>${count(free)}</b></p>${free ? `<i class="free" style="width:${free / Math.max(n, free) * 100}%"></i>` : ""}</div></div>`}`;
+    const q = new URLSearchParams({ gpu: g.gpu, n, days: d }), link = "https://flopx.xyz/train?" + q;
+    history.replaceState(null, "", "?" + q);
+    $("tr-check").href = "check.html?gpu=" + encodeURIComponent(g.gpu);
+    $("tr-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(`${count(n)} × ${g.label} for ${days(d)}.\n\nRent at today's open price: ${money(r.cost)}\n${free == null ? "" : `Free to rent right now: ${count(free)}\n`}\nPrice your own training run: ${link}`);
+    $("tr-copy").onclick = () => navigator.clipboard.writeText(link).then(() => { $("tr-copy").textContent = "Copied"; setTimeout(() => ($("tr-copy").textContent = "Copy link"), 1500); });
+  }
+
+  fetch(BASE + "/v1/index").then((r) => r.json()).then((d) => {
+    if (!d.gpus) throw 0;
+    DATA = d;
+    const list = d.gpus.filter((x) => x.index > 0), has = (id) => list.some((x) => x.gpu === id);
+    $("tr-gpu").innerHTML = list.map((x) => `<option value="${esc(x.gpu)}">${esc(x.label)}</option>`).join("");
+    const set = (p) => { $("tr-gpu").value = p.gpu; $("tr-n").value = p.gpus; $("tr-d").value = p.days; };
+    $("tr-q").innerHTML = RUNS.map((p, i) => (has(p.gpu) ? `<button type="button" data-i="${i}">${esc(p.name)}</button>` : "")).join("");
+    $("tr-q").querySelectorAll("button").forEach((b) => (b.onclick = () => { set(RUNS[b.dataset.i]); calc(); }));
+    const first = RUNS.find((p) => has(p.gpu)) || { gpu: list[0].gpu, gpus: 8, days: 7 }, at = (k, or) => (Number(qs.get(k)) > 0 ? Number(qs.get(k)) : or);
+    set(has(qs.get("gpu")) ? { gpu: qs.get("gpu"), gpus: at("n", 8), days: at("days", 7) } : first);
+    $("tr-gpu").onchange = calc;
+    ["tr-n", "tr-d"].forEach((id) => ($(id).oninput = calc));
+    calc();
+  }).catch(() => { $("tr-out").innerHTML = `<p class="tr-s">Could not load the prices. Try again in a minute.</p>`; $("tr-out").hidden = false; });
+})();
+</script>
+</body>
+</html>

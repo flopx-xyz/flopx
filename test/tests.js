@@ -1,6 +1,7 @@
 // Runtime-agnostic tests: run in Node (test/node.test.js) or a browser (test/run.html).
 import { normalizeGpu, GPUS } from "../src/gpus.js";
 import "../web/own-math.js";
+import "../web/train-math.js";
 import { dailyText, dailyPost } from "../src/channel.js";
 import { median, quantile } from "../src/stats.js";
 import { parseGeckoPool, tokenStats, tokenStatsSafe, ownStats, STATS_MAX_AGE } from "../src/token.js";
@@ -1912,6 +1913,17 @@ tests.push(
     for (const bad of [{ card: 0 }, { card: NaN }, { hours: 0 }, { hours: 25 }, { kwh: -1 }, { rent: 0 }, { watts: 0 }, { resale: -1 }]) eq(own({ ...i, ...bad }), null, JSON.stringify(bad));
     eq([0.2, 1, 45, 400, 730.5, 3445].map(span), ["less than a day", "1 day", "45 days", "13 months", "2 years", "9.4 years"]);
     for (const id of Object.keys(WATTS)) eq(GPUS.some((g) => g.id === id), true, id);
+  }],
+  ["training run: cost, what the free GPUs cover, and inputs that make no sense", () => {
+    const { train, money, count, span, RUNS } = globalThis.FlopxTrain, i = { gpus: 220000, days: 20, price: 14.17, available: 100 };
+    const r = train(i); eq(r.hours, 105600000); eq(money(r.cost), "$1.5 billion"); eq(Math.round(r.freeDays), 44000); eq(span(r.freeDays), "120 years"); eq(r.share, 100 / 220000);
+    eq(train({ ...i, available: null }).share, null, "unknown is not zero"); eq(train({ ...i, available: 0 }).share, 0); eq(train({ ...i, available: 0 }).freeDays, null);
+    const small = train({ gpus: 8, days: 7, price: 2.56, available: 61 }); eq(money(small.cost), "$3,441"); eq(small.share, 1); eq(small.freeDays, null, "enough are free");
+    for (const bad of [{ gpus: 0 }, { gpus: 1.5 }, { gpus: NaN }, { gpus: 2e7 }, { days: 0 }, { days: 4000 }, { price: 0 }, { price: null }]) eq(train({ ...i, ...bad }), null, JSON.stringify(bad));
+    eq([18.6, 3441, 999499, 999500, 78950000, 999.6e6, 1.565e9].map(money), ["$18.60", "$3,441", "$999,499", "$1 million", "$79 million", "$1 billion", "$1.56 billion"]);
+    eq([1, 2.5, 45, 400, 44000].map(span), ["1 day", "2.5 days", "45 days", "13 months", "120 years"]); eq([48, 1344, 105600000].map(count), ["48", "1,344", "105.6 million"]);
+    for (const p of RUNS) eq(GPUS.some((g) => g.id === p.gpu), true, p.id);
+    const llama = RUNS.find((p) => p.id === "llama"); eq((llama.gpus * llama.days * 24 / 1e6).toFixed(2), "30.84", "the GPU-hours Meta states");
   }],
   ["daily Telegram post: honest moves, once a day, no double posts, silent without keys", async () => {
     const now = Date.parse("2026-12-25T08:04:00Z"), g = (gpu, index, change24h, more = {}) => ({ gpu, label: gpu, index, change24h, sourcesChanged24h: false, offers: 50, providers: 3, available: 10, ...more });
