@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Fri, 25 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sun, 27 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.79.0: What does it cost to train a model?</title>
+<link>https://flopx.xyz/changelog#v0.79.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.79.0</guid>
+<pubDate>Sun, 27 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;What does it cost to train a model? Choose a GPU, how many and for how many days. The new training cost page shows what the run costs to rent at the live index and how many of those GPUs are reported free right now.&lt;/p&gt;&lt;p&gt;Two published runs are ready to open: Grok, from the GPUs and days Elon Musk stated, and Llama 3.1 405B, from the GPU-hours Meta stated. The result is today's rent, not what either company paid.&lt;/p&gt;&lt;p&gt;The total is a yardstick, not a quote: free GPUs sit in different places, and a very large order could not be filled at this price. The page says so.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/75bb1e48bb7e767841a869e10789d9b995e24b21"&gt;Commit 75bb1e4&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.78.1: A newer RSA-2048 estimate on the quantum gap page</title>
 <link>https://flopx.xyz/changelog#v0.78.1</link>
