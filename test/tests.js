@@ -1940,4 +1940,11 @@ tests.push(
     kv = null; for (let i = 0; i < 3; i++) await dailyPost(env, idx, say(400), now); eq(await dailyPost(env, idx, say(200), now), "done", "three refusals, then quiet until tomorrow");
     const next = Date.parse("2026-12-26T08:04:00Z"); eq(await dailyPost(env, { ...idx, updatedAt: "2026-12-26T08:00:00Z" }, say(200), next), "sent", "a new day posts again");
   }],
+  ["rent links: every marketplace has a page, only for GPUs we know", async () => {
+    await import("../web/rent-links.js"); const { rentUrl, PAGES } = globalThis.FlopxRent, { ADAPTERS } = await import("../src/collect.js"), { GPUS: all } = await import("../src/gpus.js"), ids = new Set(all.map((g) => g.id));
+    for (const a of ADAPTERS) ok(rentUrl(a.id, "H100_SXM")?.startsWith("https://"), a.id);
+    for (const [m, p] of Object.entries(PAGES)) for (const g of Object.keys(p[3])) ok(ids.has(g), `${m} ${g}`);
+    eq([rentUrl("lium", "RTX4090"), rentUrl("akash", "RTX4090"), rentUrl("spheron", "A100_40G")], ["https://lium.io/gpu/rtx-4090", "https://akash.network/pricing/gpus/", "https://www.spheron.network/gpu-rental/"], "no page for the model: the general page, not a similar GPU");
+    eq([rentUrl("unknown", "RTX4090"), rentUrl("constructor", "RTX4090"), rentUrl("lium", "constructor")], [null, null, "https://lium.io/gpu-rental"]);
+  }],
 );

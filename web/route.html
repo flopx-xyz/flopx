@@ -29,7 +29,7 @@
 .qp .pc-card p.pc-s{font:17px/1.5 var(--body,inherit);color:var(--muted);margin:16px 0 0;max-width:760px}
 @media (max-width:800px){.pc-f{grid-template-columns:1fr 1fr}.pc-f button{grid-column:1/-1}.qp .pc-card p.pc-v{font-size:42px}.pc-card{padding:24px 20px}}
 .rt-list{margin-top:26px;border-top:1px solid var(--border)}
-.rt-row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:24px;align-items:center;padding:20px 0;border-bottom:1px solid var(--border)}
+.rt-row{display:grid;grid-template-columns:120px minmax(0,1fr) auto 190px;gap:24px;align-items:center;padding:20px 0;border-bottom:1px solid var(--border)}
 .rt-row:last-child{border-bottom:0}
 .rt-q{font:700 34px/1 var(--head);font-variant-numeric:tabular-nums}
 .rt-q small{display:block;margin-top:6px;font:500 14px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -42,7 +42,12 @@
 .rt-row.none .rt-p{text-decoration:line-through;text-decoration-thickness:2px}
 .pc-v u{text-decoration:none;background:linear-gradient(transparent 58%,var(--hi) 58%)}
 [data-theme="dark"] .pc-v u{background:none;color:var(--hi)}
-@media (max-width:700px){.rt-row{grid-template-columns:76px minmax(0,1fr) auto;gap:14px}.rt-q{font-size:28px}.rt-p{font-size:28px}.rt-m b{font-size:17px}}
+.rt-go{text-align:right}
+.rt-go a{display:inline-block;box-sizing:border-box;border:1px solid var(--border);border-radius:99px;color:var(--text);padding:12px 20px;font:500 15px var(--mono);text-decoration:none;white-space:nowrap}
+.rt-go a.main{background:var(--hi);border-color:#111;color:#111}
+.rt-go a:hover,.rt-go a:focus-visible{border-color:var(--text);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:900px){.rt-row{grid-template-columns:76px minmax(0,1fr) auto;gap:14px}.rt-go{grid-column:1/-1}.rt-go:empty{display:none}.rt-go a{display:block;text-align:center}}
+@media (max-width:700px){.rt-q{font-size:28px}.rt-p{font-size:28px}.rt-m b{font-size:17px}}
 </style>
 </head>
 <body data-page="Route">
@@ -74,6 +79,7 @@
     <p><b>Listed is not free.</b> A marketplace can show a GPU at a low price while someone already rents it. This page only takes GPUs the marketplace itself reports as free.</p>
     <p><b>Passed over.</b> “None free” means the marketplace says all of them are rented. “Free count not reported” means it does not say, so the GPU may or may not be there: worth a look, but not something to count on.</p>
     <p><b>It is a list, not a booking.</b> Offers are read about every 5 minutes, so a GPU can be gone by the time you get there. FLOPX does not rent or reserve anything.</p>
+    <p><b>The rent button.</b> It opens the marketplace's own page for that GPU, or its general page when it has none. You sign in, choose the machine and pay there. The links carry no referral code. Check the final price before you pay: the marketplace may also show spot machines, which cost less but can be stopped at any time.</p>
     <p><b>Several GPUs.</b> They may sit in different machines and regions. If your job needs them in one server, check that on the marketplace.</p>
     <p><b>Typical price.</b> Akash publishes one middle price for each GPU model, not a price per offer. The free one you get there may cost more or less.</p>
     <p class="small">For agents: <a class="acc" href="/v1/route?gpu=H100_SXM&count=8">GET /v1/route?gpu=&amp;count=&amp;max=</a>, free and without a key. Marketplaces left out of the index for sitting far from all the others are left out here too.</p>
@@ -81,7 +87,7 @@
 </main>
 
 <footer id="site-footer"></footer>
-<script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
+<script src="rent-links.js"></script><script src="snapshot.js"></script><script src="common.js"></script><script src="fx.js?v=4"></script>
 <script src="lux.js?v=6"></script><script src="page.js"></script>
 <script>
 (function () {
@@ -100,14 +106,22 @@
     const gap = r.cheapestFree - r.cheapestListed >= 0.01 ? ` The lowest listed price is ${usd(r.cheapestListed)}, but none at that price is reported free.` : "";
     return [`${n(r.count)} ${g} for <u>${usd(r.perHour)}</u> an hour`, (r.count > 1 ? `${usd(r.avgPrice)} each on average.` : "") + one + gap];
   }
+  // The first GPU to take gets the lime button; a listing without a free count gets a plain "look" link; a fully rented one gets none. One button per marketplace.
+  function go(r, s, seen) {
+    const u = s.ok || s.reason !== "none-free" ? window.FlopxRent.rentUrl(s.marketplace, r.gpu) : null;
+    if (!u || seen.has(u)) return '<div class="rt-go"></div>';
+    seen.add(u);
+    const main = s.ok && r.take[0] && s.marketplace === r.take[0].marketplace && s.price === r.take[0].price;
+    return `<div class="rt-go"><a${main ? ' class="main"' : ""} href="${esc(u)}" target="_blank" rel="noopener">${s.ok ? "Rent on" : "Look on"} ${esc(s.name.split(" ")[0])} ↗</a></div>`;
+  }
   function show(r) {
-    const [h, sub] = headline(r);
+    const [h, sub] = headline(r), seen = new Set();
     const steps = [...r.take.map((t) => ({ ...t, ok: 1 })), ...r.skipped].sort((a, b) => a.price - b.price || (a.ok ? 1 : -1));
     $("rt-out").innerHTML = `<div class="pc-k"><span>${esc(r.label)} · index ${usd(r.index)}</span><b>${esc(r.updatedAt.slice(0, 16).replace("T", " "))} UTC</b></div>
       <p class="pc-v">${h}</p><p class="pc-s">${sub}</p>
       ${steps.length ? `<div class="rt-list">${steps.map((s) => s.ok
-        ? `<div class="rt-row"><div class="rt-q">${n(s.take)}<small>take</small></div><div class="rt-m"><b>${esc(s.name)}</b><small>${n(s.free)} of ${n(s.listed)} free${s.typicalPrice ? ", typical price" : ""}</small></div><div class="rt-p">${usd(s.price)}<small>per GPU-hour</small></div></div>`
-        : `<div class="rt-row no${s.reason === "none-free" ? " none" : ""}"><div class="rt-q">pass over</div><div class="rt-m"><b>${esc(s.name)}</b><small>${s.reason === "none-free" ? `none of ${n(s.listed)} free` : `${n(s.listed)} listed, free count not reported`}</small></div><div class="rt-p">${usd(s.price)}</div></div>`).join("")}</div>` : ""}`;
+        ? `<div class="rt-row"><div class="rt-q">${n(s.take)}<small>take</small></div><div class="rt-m"><b>${esc(s.name)}</b><small>${n(s.free)} of ${n(s.listed)} free${s.typicalPrice ? ", typical price" : ""}</small></div><div class="rt-p">${usd(s.price)}<small>per GPU-hour</small></div>${go(r, s, seen)}</div>`
+        : `<div class="rt-row no${s.reason === "none-free" ? " none" : ""}"><div class="rt-q">pass over</div><div class="rt-m"><b>${esc(s.name)}</b><small>${s.reason === "none-free" ? `none of ${n(s.listed)} free` : `${n(s.listed)} listed, free count not reported`}</small></div><div class="rt-p">${usd(s.price)}</div>${go(r, s, seen)}</div>`).join("")}</div>` : ""}`;
     $("rt-out").hidden = false; $("rt-act").hidden = false;
   }
   function run(push) {
