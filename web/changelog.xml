@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Sun, 27 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 28 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.80.0: A rent button on the route page</title>
+<link>https://flopx.xyz/changelog#v0.80.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.80.0</guid>
+<pubDate>Mon, 28 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;A rent button on the route page. Route shows which free GPUs to take, cheapest first. Each marketplace now has a button that opens its own page for that GPU, or its general page when it has none.&lt;/p&gt;&lt;p&gt;You sign in, choose the machine and pay on the marketplace. FLOPX does not rent or reserve anything, and the links carry no referral code.&lt;/p&gt;&lt;p&gt;The answer of /v1/route has not changed.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/1906b54a4ad6de612d7db9b3e3ee88058e1e6fb2"&gt;Commit 1906b54&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.79.0: What does it cost to train a model?</title>
 <link>https://flopx.xyz/changelog#v0.79.0</link>
