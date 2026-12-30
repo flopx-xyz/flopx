@@ -2,6 +2,7 @@
 import { normalizeGpu, GPUS } from "../src/gpus.js";
 import "../web/own-math.js";
 import "../web/train-math.js";
+import "../web/power-math.js";
 import { dailyText, dailyPost } from "../src/channel.js";
 import { median, quantile } from "../src/stats.js";
 import { parseGeckoPool, tokenStats, tokenStatsSafe, ownStats, STATS_MAX_AGE } from "../src/token.js";
@@ -1913,6 +1914,14 @@ tests.push(
     for (const bad of [{ card: 0 }, { card: NaN }, { hours: 0 }, { hours: 25 }, { kwh: -1 }, { rent: 0 }, { watts: 0 }, { resale: -1 }]) eq(own({ ...i, ...bad }), null, JSON.stringify(bad));
     eq([0.2, 1, 45, 400, 730.5, 3445].map(span), ["less than a day", "1 day", "45 days", "13 months", "2 years", "9.4 years"]);
     for (const id of Object.keys(WATTS)) eq(GPUS.some((g) => g.id === id), true, id);
+  }],
+  ["power next to rent: cost, share, order and inputs that make no sense", () => {
+    const { power, rank, cents, pct, WATTS, PRICES } = globalThis.FlopxPower, i = { watts: 700, kwh: 0.14, rent: 2.56 };
+    const r = power(i); eq(cents(r.hour), "9.8¢"); eq(pct(r.share), "3.8%"); eq(r.evenKwh.toFixed(2), "3.66"); eq(Math.round(r.month), 72);
+    eq(cents(power({ ...i, extra: 50 }).hour), "14.7¢"); eq(power({ ...i, kwh: 0 }).hour, 0, "free power is allowed"); eq(cents(0.79), "79.0¢"); eq(cents(2.56), "$2.56"); eq(cents(0.996), "$1.00");
+    const l = rank([{ gpu: "H100_SXM", index: 2.56 }, { gpu: "B300", index: 14.5 }, { gpu: "RTX3060", index: 0.075 }, { gpu: "H200", index: null }], 0.14, 0);
+    eq(l.map((x) => x.g.gpu).join(), "RTX3060,H100_SXM", "no wattage or no price is left out"); eq(WATTS.B300, undefined, "no figure is made up"); eq(PRICES.length, 3);
+    for (const bad of [{ watts: 0 }, { watts: undefined }, { kwh: -1 }, { kwh: NaN }, { kwh: 11 }, { rent: 0 }, { rent: null }, { extra: -5 }, { extra: 301 }]) eq(power({ ...i, ...bad }), null, JSON.stringify(bad));
   }],
   ["training run: cost, what the free GPUs cover, and inputs that make no sense", () => {
     const { train, money, count, span, RUNS } = globalThis.FlopxTrain, i = { gpus: 220000, days: 20, price: 14.17, available: 100 };
