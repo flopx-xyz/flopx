@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Mon, 28 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 30 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.81.0: What does the power for a GPU cost?</title>
+<link>https://flopx.xyz/changelog#v0.81.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.81.0</guid>
+<pubDate>Wed, 30 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;What does the power for a GPU cost? Choose a GPU and what you pay for electricity. The new power page shows one hour of power next to one hour of rent at the live index, and how much of the rent it makes up for every GPU in the list.&lt;/p&gt;&lt;p&gt;Three US average prices are ready to use: industry, business and home, for October 2026, from the US Energy Information Administration. You can type your own and add a percentage for cooling.&lt;/p&gt;&lt;p&gt;The watts are the highest power NVIDIA states for one GPU. B300, MI300X and A100 40GB are not in the list, because no single figure could be confirmed. The page says so.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/4c2c91d906dbf53c0d4c7eccb66fc929df3036d6"&gt;Commit 4c2c91d&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.80.0: A rent button on the route page</title>
 <link>https://flopx.xyz/changelog#v0.80.0</link>
