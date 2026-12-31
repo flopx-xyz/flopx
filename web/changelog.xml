@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Wed, 30 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 31 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.81.1: The paid addresses /v1/baskets/custom and /v1/export now answer a plain request with their price and…</title>
+<link>https://flopx.xyz/changelog#v0.81.1</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.81.1</guid>
+<pubDate>Thu, 31 Dec 2026 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;The paid addresses /v1/baskets/custom and /v1/export now answer a plain request with their price and payment terms (HTTP 402), so x402 directories can read them. Before, they asked for a GPU first. Prices are the same, and a payment sent without a GPU is refused before anything is charged.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/47c2e7750e205f5d33d5494969e8f174c7ef3926"&gt;Commit 47c2e77&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.81.0: What does the power for a GPU cost?</title>
 <link>https://flopx.xyz/changelog#v0.81.0</link>
