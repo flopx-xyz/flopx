@@ -342,6 +342,7 @@ export async function handle(request, env, fetchFn = fetch) {
       if (p === "/v1/paid") return json({ note: `Pay per use with x402 on Robinhood Chain. Burning XFLOP is ${XFLOP_DISCOUNT * 100}% cheaper than USDG or ETH. Credit left over stays on the paying wallet.`,
         tools: PAID.map((t) => ({ ...t, priceUsd: usd(t.micro), priceUsdInXflop: usd(t.micro * (1 - XFLOP_DISCOUNT)), micro: undefined })), xflopDiscount: XFLOP_DISCOUNT, burnTo: DEAD, docs: "https://flopx.xyz/docs#paid" }, 200, 300);
       if (p === "/v1/export") {
+        if (bareUnpaid(request, url)) return (await gate(request, env, url, fetchFn, bareTool("export-gpu", "Add ?gpu=H100_SXM (an id from /v1/gpus) before you pay; ?gpu=all has its own price"))).response;
         const id = String(url.searchParams.get("gpu") || "").toUpperCase(), all = id === "ALL";
         if (!all && !GPU_BY_ID[id]) return json({ error: "send ?gpu=<id from /v1/gpus> or ?gpu=all" }, 400, 0);
         const preview = url.searchParams.has("preview");
@@ -387,6 +388,7 @@ export async function handle(request, env, fetchFn = fetch) {
         }
       }
       if (p === "/v1/baskets/custom") {
+        if (bareUnpaid(request, url)) return (await gate(request, env, url, fetchFn, bareTool("custom-basket", "Add ?gpus=H100_SXM,H200 (2 to 12 ids from /v1/gpus) before you pay"))).response;
         const gpus = [...new Set(String(url.searchParams.get("gpus") || "").toUpperCase().split(",").map((x) => x.trim()).filter(Boolean))];
         if (gpus.length < 2 || gpus.length > 12 || gpus.some((g) => !GPU_BY_ID[g])) return json({ error: "send ?gpus=H100_SXM,H200,... : 2 to 12 GPU ids from /v1/gpus" }, 400, 0);
         const tool = PAID.find((t) => t.id === "custom-basket");
@@ -946,6 +948,11 @@ const PAID = [
  * x402 gate for a paid tool: a 402 with payment options, or the charge result.
  * @returns {Promise<{response?: Response, paid?: {payer:string, balanceMicro:number, tx?:string}}>}
  */
+/** A plain GET of a paid address with no query and no payment: x402 directories probe it this way and expect
+ *  the price (402), not a 400. With a payment attached it still gets the 400, before anything is charged. */
+const bareUnpaid = (request, url) => request.method === "GET" && !url.search && !request.headers.get("payment-signature") && !request.headers.get("x-payment");
+const bareTool = (id, hint) => { const t = PAID.find((x) => x.id === id); return { ...t, what: `${t.what}. ${hint}` }; };
+
 async function gate(request, env, url, fetchFn, tool) {
   // The standard "exact" scheme is offered on every paid tool, at that tool's price, when the relayer is set.
   const payTo = env.X402_PAY_TO || PAY_TO, exact = !!env.X402_RELAYER_KEY;

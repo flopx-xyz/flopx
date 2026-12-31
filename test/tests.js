@@ -1581,6 +1581,13 @@ tests.push(
     eq(await prev.text(), "time_utc,gpu,usd_per_gpu_hour,min,max,providers,offers,rentable_now\n2026-12-05T06:00:00.000Z,H100_SXM,2.8812,2.56,6.76,3,154,99\n");
     eq((await handle(new Request("https://x.test/v1/export?gpu=NOPE"), env, down)).status, 400);
     eq((await handle(new Request("https://x.test/v1/baskets/custom?gpus=H100_SXM"), env, down)).status, 400);
+    // A bare address (how x402 directories probe) shows the price; with a payment attached it is a 400 and nothing is charged.
+    for (const [path, amount] of [["/v1/baskets/custom", "100000"], ["/v1/export", "500000"]]) {
+      const bare = await handle(new Request("https://x.test" + path), env, down), bj = await bare.json();
+      eq([bare.status, bj.accepts[0].amount, bj.resource.description.includes("before you pay"), !!bare.headers.get("payment-required")], [402, amount, true, true]);
+      eq((await handle(new Request("https://x.test" + path, { headers: { "payment-signature": "e30=" } }), env, down)).status, 400);
+    }
+    eq((await handle(new Request("https://x.test/v1/export?preview"), env, down)).status, 400);
     eq((await handle(new Request("https://x.test/v1/baskets/custom?gpus=H100_SXM,NOPE"), env, down)).status, 400);
     const cb = await handle(new Request("https://x.test/v1/baskets/custom?gpus=H100_SXM,H200"), env, down);
     eq([cb.status, (await cb.json()).accepts[0].amount], [402, "100000"]);
