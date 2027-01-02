@@ -6,7 +6,14 @@
 <atom:link href="https://flopx.xyz/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>Every change to the FLOPX GPU price index, its method and its API.</description>
 <language>en</language>
-<lastBuildDate>Thu, 31 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sat, 02 Jan 2027 23:00:00 GMT</lastBuildDate>
+<item>
+<title>v0.82.0: The home page now lists where you can see FLOPX prices</title>
+<link>https://flopx.xyz/changelog#v0.82.0</link>
+<guid isPermaLink="true">https://flopx.xyz/changelog#v0.82.0</guid>
+<pubDate>Sat, 02 Jan 2027 23:00:00 GMT</pubDate>
+<description>&lt;p&gt;The home page now lists where you can see FLOPX prices: Tidewell, Omen and Stockpit each show the H100 index in their own app. Every row links to the page where the price appears. A list of places, not a recommendation of the apps or their tokens.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/flopx-xyz/flopx/commit/d62c0f3547c3681f9240a1677d3ad5fa211c6288"&gt;Commit d62c0f3&lt;/a&gt;&lt;/p&gt;</description>
+</item>
 <item>
 <title>v0.81.1: The paid addresses /v1/baskets/custom and /v1/export now answer a plain request with their price and…</title>
 <link>https://flopx.xyz/changelog#v0.81.1</link>
